@@ -1,0 +1,64 @@
+/* Staff folder style (docs/ui.md): paper, ink, map table. */
+:root {
+  --paper: #e9e2d0;
+  --paper-light: #f4efe3;
+  --paper-dark: #d8cdb4;
+  --cardboard: #b9a887;
+  --ink: #1f2421;
+  --ink-muted: #4e534d;
+  --pencil: #7a7a72;
+  --table: #2b2e2a;
+  --table-light: #3b3f38;
+  --brass: #a8894a;
+  --stamp-red: #a3352c;
+  --ukraine: #3e5f8a;
+  --russia: #8a4a3c;
+  --font-head: 'PT Serif', Georgia, serif;
+  --font-body: 'PT Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-narrow: 'PT Sans Narrow', 'PT Sans', sans-serif;
+}
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+body { background: var(--table); color: var(--ink); font: 15px/1.4 var(--font-body); overflow: hidden; }
+.app { display: flex; flex-direction: column; height: 100%; }
+
+.topbar { display: flex; align-items: center; gap: 20px; padding: 6px 14px; background: var(--table); color: var(--paper-light); border-bottom: 2px solid var(--table-light); }
+.brand { font: 700 18px var(--font-head); letter-spacing: 0.12em; text-transform: uppercase; }
+.field { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--paper-dark); }
+.field select { background: var(--table-light); color: var(--paper-light); border: 1px solid #555a52; padding: 3px 6px; font: 14px var(--font-body); }
+.field.lang { margin-left: auto; }
+.clock { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.clock .date { font: 16px var(--font-mono); min-width: 150px; text-align: right; }
+.clock button { background: var(--table-light); color: var(--paper-light); border: 1px solid #555a52; min-width: 28px; height: 26px; cursor: pointer; font: 14px var(--font-body); }
+.clock button:hover { border-color: var(--brass); }
+.clock button.pause.paused { background: var(--brass); color: var(--ink); }
+.clock .speed { display: inline-flex; gap: 3px; }
+.clock .speed i { width: 6px; height: 14px; background: #555a52; display: inline-block; }
+.clock .speed i.on { background: var(--paper-light); }
+
+.map { position: relative; flex: 1; overflow: hidden; }
+.map canvas { display: block; }
+.map-labels { position: absolute; inset: 0; pointer-events: none; }
+.city-label { display: flex; align-items: center; gap: 4px; font: 13px var(--font-narrow); color: var(--ink); text-shadow: 0 0 3px var(--paper-light), 0 0 2px var(--paper-light); white-space: nowrap; }
+.city-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); border: 1px solid var(--paper-light); margin-left: -3px; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--paper-light); font: 18px var(--font-head); }
+.loading.error { color: #e3a19a; font: 14px var(--font-mono); padding: 20px; }
+.hover-name { position: absolute; left: 12px; top: 10px; background: var(--paper); border: 1px solid var(--cardboard); padding: 3px 8px; font-size: 14px; pointer-events: none; }
+
+.panel { background: var(--paper); border: 1px solid var(--cardboard); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+.province-panel { position: absolute; right: 14px; top: 14px; width: 300px; padding: 12px 16px 14px; }
+.panel-head { display: flex; align-items: start; justify-content: space-between; border-bottom: 1px solid var(--cardboard); margin-bottom: 8px; }
+.panel-head h2 { font: 700 20px var(--font-head); letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 6px; }
+.panel .close { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--ink-muted); line-height: 1; }
+.panel dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; font-size: 14px; }
+.panel dt { color: var(--ink-muted); }
+.panel dd { margin: 0; }
+.panel .num { font-family: var(--font-mono); font-size: 14px; }
+.side-UA { color: var(--ukraine); font-weight: 700; }
+.side-RU { color: var(--russia); font-weight: 700; }
+.stamp { margin-top: 10px; font: 12px var(--font-mono); color: var(--pencil); }
+
+.footer { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 16px; padding: 4px 12px; background: rgba(43, 46, 42, 0.85); color: var(--paper-dark); font-size: 12px; }
+.footer .warn { color: #e0c27a; }
+.footer .attribution { margin-left: auto; }
