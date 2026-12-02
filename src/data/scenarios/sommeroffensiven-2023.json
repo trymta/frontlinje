@@ -1,0 +1,166 @@
+{
+  "id": "sommeroffensiven-2023",
+  "nameKey": "scenario.sommeroffensiven_2023.name",
+  "startDate": "2023-06-01T00:00",
+  "front": {
+    "date": "2023-06",
+    "file": "front/2023-06.geojson",
+    "greyZoneKm": 3,
+    "calibration": {
+      "crimea": 100,
+      "luhansk": 97.9,
+      "donetsk": 57.6,
+      "zaporizhzhia": 72.8,
+      "kherson": 72,
+      "kharkiv": 1.9,
+      "mykolaiv": 0.6
+    },
+    "tolerancePp": 2,
+    "source": "estimate"
+  },
+  "segments": [
+    {
+      "id": "north",
+      "from": "Belarus border",
+      "to": "Kharkiv Oblast",
+      "sectors": {
+        "UA": [
+          "north_border"
+        ],
+        "RU": [
+          "border"
+        ]
+      }
+    },
+    {
+      "id": "kupiansk_kreminna",
+      "from": "Dvorichna",
+      "to": "Bilohorivka",
+      "sectors": {
+        "UA": [
+          "kupiansk_kreminna_lyman"
+        ],
+        "RU": [
+          "kupiansk_kreminna"
+        ]
+      }
+    },
+    {
+      "id": "bakhmut",
+      "from": "Bilohorivka",
+      "to": "Horlivka",
+      "sectors": {
+        "UA": [
+          "bakhmut"
+        ],
+        "RU": [
+          "bakhmut"
+        ]
+      }
+    },
+    {
+      "id": "donetsk",
+      "from": "Horlivka",
+      "to": "Vuhledar",
+      "sectors": {
+        "UA": [
+          "donetsk_avdiivka_marinka",
+          "velyka_novosilka",
+          "vuhledar"
+        ],
+        "RU": [
+          "donetsk",
+          "vuhledar"
+        ]
+      }
+    },
+    {
+      "id": "zaporizhzhia",
+      "from": "Velyka Novosilka",
+      "to": "Vasylivka",
+      "sectors": {
+        "UA": [
+          "zaporizhzhia_offensive"
+        ],
+        "RU": [
+          "zaporizhzhia"
+        ]
+      }
+    },
+    {
+      "id": "dnipro",
+      "from": "Vasylivka",
+      "to": "Kinburn Spit",
+      "sectors": {
+        "UA": [
+          "kherson"
+        ],
+        "RU": [
+          "kherson_left_bank"
+        ]
+      }
+    }
+  ],
+  "provinceControl": {
+    "UA01": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA14": {
+      "owner": "RU",
+      "controlPct": 44,
+      "greyZone": true
+    },
+    "UA23": {
+      "owner": "RU",
+      "controlPct": 27,
+      "greyZone": true
+    },
+    "UA44": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA65": {
+      "owner": "RU",
+      "controlPct": 27,
+      "greyZone": true
+    },
+    "UA85": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    }
+  },
+  "population": {
+    "attitudeByRegion": {
+      "west": 85,
+      "center": 65,
+      "south": 45,
+      "east": 40,
+      "donbas": 20,
+      "liberated": 30,
+      "crimea": -40,
+      "sevastopol": -50,
+      "dlnr": -30,
+      "occupied2022": 10
+    },
+    "occupied": {
+      "crimea": {
+        "integration": 72,
+        "resistance": 15
+      },
+      "dlnr": {
+        "integration": 60,
+        "resistance": 15
+      },
+      "occupied2022": {
+        "integration": 25,
+        "resistance": 35
+      },
+      "security": "high"
+    },
+    "source": "estimate"
+  }
+}

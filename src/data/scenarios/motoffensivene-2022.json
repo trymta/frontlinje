@@ -1,0 +1,168 @@
+{
+  "id": "motoffensivene-2022",
+  "nameKey": "scenario.motoffensivene_2022.name",
+  "startDate": "2022-09-01T00:00",
+  "front": {
+    "date": "2022-09",
+    "file": "front/2022-09.geojson",
+    "greyZoneKm": 2,
+    "calibration": {
+      "crimea": 100,
+      "luhansk": 99.5,
+      "donetsk": 58,
+      "zaporizhzhia": 72.8,
+      "kherson": 92,
+      "kharkiv": 40,
+      "mykolaiv": 4
+    },
+    "tolerancePp": 2,
+    "source": "estimate"
+  },
+  "segments": [
+    {
+      "id": "north",
+      "from": "Belarus border",
+      "to": "Sumy Oblast",
+      "sectors": {
+        "UA": [
+          "north_kyiv_chernihiv_sumy"
+        ],
+        "RU": [
+          "border_bryansk_kursk_belgorod"
+        ]
+      }
+    },
+    {
+      "id": "kharkiv_north",
+      "from": "Kozacha Lopan",
+      "to": "Staryi Saltiv",
+      "sectors": {
+        "UA": [
+          "kharkiv_balakliia_izium"
+        ],
+        "RU": [
+          "kharkiv_north_kupiansk"
+        ]
+      }
+    },
+    {
+      "id": "balakliia_izium",
+      "from": "Staryi Saltiv",
+      "to": "Dovhenke",
+      "sectors": {
+        "UA": [
+          "kharkiv_balakliia_izium"
+        ],
+        "RU": [
+          "kharkiv_north_kupiansk",
+          "izium"
+        ]
+      }
+    },
+    {
+      "id": "donbas",
+      "from": "Dovhenke",
+      "to": "Vuhledar",
+      "sectors": {
+        "UA": [
+          "donbas_siversk_bakhmut_avdiivka"
+        ],
+        "RU": [
+          "donbas"
+        ]
+      }
+    },
+    {
+      "id": "zaporizhzhia",
+      "from": "Vuhledar",
+      "to": "Vasylivka",
+      "sectors": {
+        "UA": [
+          "zaporizhzhia_vuhledar"
+        ],
+        "RU": [
+          "zaporizhzhia"
+        ]
+      }
+    },
+    {
+      "id": "kherson",
+      "from": "Kakhovka",
+      "to": "Kinburn Spit",
+      "sectors": {
+        "UA": [
+          "kherson_mykolaiv"
+        ],
+        "RU": [
+          "kherson_right_bank"
+        ]
+      }
+    }
+  ],
+  "provinceControl": {
+    "UA01": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA14": {
+      "owner": "RU",
+      "controlPct": 40,
+      "greyZone": true
+    },
+    "UA23": {
+      "owner": "RU",
+      "controlPct": 27,
+      "greyZone": true
+    },
+    "UA44": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA63": {
+      "owner": "UA",
+      "controlPct": 39,
+      "greyZone": true
+    },
+    "UA65": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA85": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    }
+  },
+  "population": {
+    "attitudeByRegion": {
+      "west": 85,
+      "center": 65,
+      "south": 45,
+      "east": 40,
+      "donbas": 20,
+      "crimea": -40,
+      "sevastopol": -50,
+      "dlnr": -30,
+      "occupied2022": 20
+    },
+    "occupied": {
+      "crimea": {
+        "integration": 70,
+        "resistance": 15
+      },
+      "dlnr": {
+        "integration": 55,
+        "resistance": 15
+      },
+      "occupied2022": {
+        "integration": 10,
+        "resistance": 40
+      },
+      "security": "high"
+    },
+    "source": "estimate"
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+data-raw/*
+!data-raw/terrain-overrides.json
+!data-raw/README.md
+reports/
+perf/results/
+*.log
+.DS_Store

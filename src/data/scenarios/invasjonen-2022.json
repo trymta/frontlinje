@@ -1,0 +1,130 @@
+{
+  "id": "invasjonen-2022",
+  "nameKey": "scenario.invasjonen_2022.name",
+  "startDate": "2022-02-24T04:00",
+  "front": {
+    "date": "2022-02",
+    "file": "front/2022-02.geojson",
+    "greyZoneKm": 2,
+    "calibration": {
+      "crimea": 100,
+      "luhansk": 31,
+      "donetsk": 33
+    },
+    "tolerancePp": 2,
+    "source": "estimate"
+  },
+  "segments": [
+    {
+      "id": "belarus_border",
+      "from": "Volyn",
+      "to": "Chernihiv Oblast",
+      "sectors": {
+        "UA": [
+          "kyiv_zhytomyr_chernihiv"
+        ],
+        "RU": [
+          "kyiv_from_north"
+        ]
+      }
+    },
+    {
+      "id": "northeast_border",
+      "from": "Chernihiv Oblast",
+      "to": "Sumy Oblast",
+      "sectors": {
+        "UA": [
+          "chernihiv_sumy"
+        ],
+        "RU": [
+          "kyiv_from_northeast"
+        ]
+      }
+    },
+    {
+      "id": "kharkiv_border",
+      "from": "Sumy Oblast",
+      "to": "Luhansk Oblast",
+      "sectors": {
+        "UA": [
+          "sumy_kharkiv"
+        ],
+        "RU": [
+          "kharkiv_sumy"
+        ]
+      }
+    },
+    {
+      "id": "donbas",
+      "from": "Stanytsia Luhanska",
+      "to": "Sea of Azov",
+      "sectors": {
+        "UA": [
+          "joint_forces_luhansk_donetsk"
+        ],
+        "RU": [
+          "donbas"
+        ]
+      }
+    },
+    {
+      "id": "crimea",
+      "from": "Perekop",
+      "to": "Chonhar",
+      "sectors": {
+        "UA": [
+          "kherson_zaporizhzhia"
+        ],
+        "RU": [
+          "south_from_crimea"
+        ]
+      }
+    }
+  ],
+  "provinceControl": {
+    "UA01": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA14": {
+      "owner": "UA",
+      "controlPct": 34,
+      "greyZone": true
+    },
+    "UA44": {
+      "owner": "UA",
+      "controlPct": 30,
+      "greyZone": true
+    },
+    "UA85": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    }
+  },
+  "population": {
+    "attitudeByRegion": {
+      "west": 71,
+      "center": 42,
+      "south": 8,
+      "east": -6,
+      "donbas": -15,
+      "crimea": -40,
+      "sevastopol": -50,
+      "dlnr": -30
+    },
+    "occupied": {
+      "crimea": {
+        "integration": 70,
+        "resistance": 10
+      },
+      "dlnr": {
+        "integration": 50,
+        "resistance": 15
+      },
+      "security": "medium"
+    },
+    "source": "estimate"
+  }
+}

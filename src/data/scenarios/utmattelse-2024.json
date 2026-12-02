@@ -1,0 +1,176 @@
+{
+  "id": "utmattelse-2024",
+  "nameKey": "scenario.utmattelse_2024.name",
+  "startDate": "2024-01-01T00:00",
+  "front": {
+    "date": "2024-01",
+    "file": "front/2024-01.geojson",
+    "greyZoneKm": 3,
+    "calibration": {
+      "crimea": 100,
+      "luhansk": 98.2,
+      "donetsk": 58.1,
+      "zaporizhzhia": 72.4,
+      "kherson": 72,
+      "kharkiv": 2,
+      "mykolaiv": 0.6
+    },
+    "tolerancePp": 2,
+    "source": "estimate"
+  },
+  "segments": [
+    {
+      "id": "north",
+      "from": "Belarus border",
+      "to": "Kharkiv Oblast",
+      "sectors": {
+        "UA": [
+          "north_border"
+        ],
+        "RU": [
+          "border"
+        ]
+      }
+    },
+    {
+      "id": "kupiansk_lyman",
+      "from": "Synkivka",
+      "to": "Bilohorivka",
+      "sectors": {
+        "UA": [
+          "kupiansk_lyman"
+        ],
+        "RU": [
+          "zapad_kupiansk"
+        ]
+      }
+    },
+    {
+      "id": "bakhmut",
+      "from": "Bilohorivka",
+      "to": "Horlivka",
+      "sectors": {
+        "UA": [
+          "bakhmut_chasiv_yar"
+        ],
+        "RU": [
+          "yug_bakhmut_chasiv_yar"
+        ]
+      }
+    },
+    {
+      "id": "avdiivka",
+      "from": "Horlivka",
+      "to": "Marinka",
+      "sectors": {
+        "UA": [
+          "avdiivka_marinka"
+        ],
+        "RU": [
+          "tsentr_avdiivka"
+        ]
+      }
+    },
+    {
+      "id": "vuhledar",
+      "from": "Marinka",
+      "to": "Staromaiorske",
+      "sectors": {
+        "UA": [
+          "vuhledar_velyka_novosilka"
+        ],
+        "RU": [
+          "vostok_vuhledar"
+        ]
+      }
+    },
+    {
+      "id": "zaporizhzhia",
+      "from": "Staromaiorske",
+      "to": "Vasylivka",
+      "sectors": {
+        "UA": [
+          "zaporizhzhia"
+        ],
+        "RU": [
+          "dnepr_zaporizhzhia_kherson"
+        ]
+      }
+    },
+    {
+      "id": "dnipro",
+      "from": "Vasylivka",
+      "to": "Kinburn Spit",
+      "sectors": {
+        "UA": [
+          "kherson_krynky"
+        ],
+        "RU": [
+          "dnepr_zaporizhzhia_kherson"
+        ]
+      }
+    }
+  ],
+  "provinceControl": {
+    "UA01": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA14": {
+      "owner": "RU",
+      "controlPct": 43,
+      "greyZone": true
+    },
+    "UA23": {
+      "owner": "RU",
+      "controlPct": 27,
+      "greyZone": true
+    },
+    "UA44": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA65": {
+      "owner": "RU",
+      "controlPct": 27,
+      "greyZone": true
+    },
+    "UA85": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    }
+  },
+  "population": {
+    "attitudeByRegion": {
+      "west": 80,
+      "center": 60,
+      "south": 40,
+      "east": 35,
+      "donbas": 15,
+      "liberated": 30,
+      "crimea": -45,
+      "sevastopol": -50,
+      "dlnr": -35,
+      "occupied2022": 5
+    },
+    "occupied": {
+      "crimea": {
+        "integration": 75,
+        "resistance": 15
+      },
+      "dlnr": {
+        "integration": 65,
+        "resistance": 10
+      },
+      "occupied2022": {
+        "integration": 35,
+        "resistance": 30
+      },
+      "security": "high"
+    },
+    "source": "estimate"
+  }
+}

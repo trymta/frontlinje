@@ -1,0 +1,288 @@
+{
+  "description": "Attitude per oblast at the start (-100 Moscow to +100 Kyiv). docs/data.md, Holdning per oblast ved start.",
+  "regions": {
+    "west": 71,
+    "center": 42,
+    "south": 8,
+    "east": -6,
+    "donbas": -15
+  },
+  "oblasts": [
+    {
+      "oblast": "lviv",
+      "region": "west",
+      "attitude": 80,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "ivano_frankivsk",
+      "region": "west",
+      "attitude": 80,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "ternopil",
+      "region": "west",
+      "attitude": 80,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "volyn",
+      "region": "west",
+      "attitude": 75,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "rivne",
+      "region": "west",
+      "attitude": 75,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "chernivtsi",
+      "region": "west",
+      "attitude": 60,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "zakarpattia",
+      "region": "west",
+      "attitude": 55,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "kyiv_city",
+      "region": "center",
+      "attitude": 55,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "kyiv_oblast",
+      "region": "center",
+      "attitude": 50,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "vinnytsia",
+      "region": "center",
+      "attitude": 50,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "khmelnytskyi",
+      "region": "center",
+      "attitude": 50,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "zhytomyr",
+      "region": "center",
+      "attitude": 40,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "cherkasy",
+      "region": "center",
+      "attitude": 40,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "chernihiv",
+      "region": "center",
+      "attitude": 35,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "poltava",
+      "region": "center",
+      "attitude": 35,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "kirovohrad",
+      "region": "center",
+      "attitude": 35,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "sumy",
+      "region": "center",
+      "attitude": 30,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "mykolaiv",
+      "region": "south",
+      "attitude": 10,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "kherson",
+      "region": "south",
+      "attitude": 10,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "odesa",
+      "region": "south",
+      "attitude": 5,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "zaporizhzhia",
+      "region": "south",
+      "attitude": 5,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "dnipropetrovsk",
+      "region": "east",
+      "attitude": 0,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "kharkiv",
+      "region": "east",
+      "attitude": -10,
+      "source": "estimate_from_region",
+      "surveys": [
+        "razumkov_2021_11",
+        "kiis_2021_06"
+      ]
+    },
+    {
+      "oblast": "donetsk",
+      "region": "donbas",
+      "attitude": -15,
+      "source": "estimate_from_region",
+      "surveys": []
+    },
+    {
+      "oblast": "luhansk",
+      "region": "donbas",
+      "attitude": -15,
+      "source": "estimate_from_region",
+      "surveys": []
+    }
+  ],
+  "occupied": [
+    {
+      "area": "crimea",
+      "attitude": -40,
+      "source": "estimate"
+    },
+    {
+      "area": "sevastopol",
+      "attitude": -50,
+      "source": "estimate"
+    },
+    {
+      "area": "dlnr",
+      "attitude": -30,
+      "source": "estimate"
+    },
+    {
+      "area": "ru_belgorod_kursk_bryansk",
+      "attitude": -60,
+      "source": "estimate",
+      "oblasts": [
+        "belgorod",
+        "kursk",
+        "bryansk"
+      ]
+    }
+  ],
+  "rallyEffect": {
+    "attackedOblasts": 20,
+    "southEastDonbas": 30,
+    "calibration": "three months after a historical invasion attitude in south and east is above +30"
+  }
+}

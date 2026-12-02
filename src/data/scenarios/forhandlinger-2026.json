@@ -1,0 +1,166 @@
+{
+  "id": "forhandlinger-2026",
+  "nameKey": "scenario.forhandlinger_2026.name",
+  "startDate": "2026-11-01T00:00",
+  "front": {
+    "date": "2026-11",
+    "file": "front/2026-11.geojson",
+    "greyZoneKm": 7.5,
+    "calibration": {
+      "crimea": 100,
+      "luhansk": 99.6,
+      "donetsk": 79.9,
+      "zaporizhzhia": 75.6,
+      "kherson": 71,
+      "kharkiv": 4.2,
+      "mykolaiv": 0.6,
+      "sumy": 0.8,
+      "dnipropetrovsk": 0.2
+    },
+    "tolerancePp": 2,
+    "source": "estimate"
+  },
+  "segments": [
+    {
+      "id": "north",
+      "from": "Sumy border",
+      "to": "Vovchansk",
+      "sectors": {
+        "UA": [
+          "north_kharkiv_sumy"
+        ],
+        "RU": [
+          "sever_kharkiv_sumy"
+        ]
+      }
+    },
+    {
+      "id": "kupiansk_lyman",
+      "from": "Vovchansk",
+      "to": "Siversk",
+      "sectors": {
+        "UA": [
+          "east_kupiansk_lyman_sloviansk"
+        ],
+        "RU": [
+          "zapad_kupiansk_lyman"
+        ]
+      }
+    },
+    {
+      "id": "kostiantynivka",
+      "from": "Siversk",
+      "to": "Kostiantynivka",
+      "sectors": {
+        "UA": [
+          "east_kupiansk_lyman_sloviansk",
+          "donetsk_kostiantynivka_dobropillia"
+        ],
+        "RU": [
+          "yug_siversk_bakhmut"
+        ]
+      }
+    },
+    {
+      "id": "dobropillia",
+      "from": "Kostiantynivka",
+      "to": "Oleksandrivka direction",
+      "sectors": {
+        "UA": [
+          "donetsk_kostiantynivka_dobropillia"
+        ],
+        "RU": [
+          "tsentr_pokrovsk_kostiantynivka"
+        ]
+      }
+    },
+    {
+      "id": "huliaipole",
+      "from": "Oleksandrivka direction",
+      "to": "Huliaipole",
+      "sectors": {
+        "UA": [
+          "south_huliaipole_orikhiv_kherson"
+        ],
+        "RU": [
+          "vostok_huliaipole_velyka_novosilka"
+        ]
+      }
+    },
+    {
+      "id": "zaporizhzhia_dnipro",
+      "from": "Huliaipole",
+      "to": "Kinburn Spit",
+      "sectors": {
+        "UA": [
+          "south_huliaipole_orikhiv_kherson"
+        ],
+        "RU": [
+          "dnepr_zaporizhzhia_kherson"
+        ]
+      }
+    }
+  ],
+  "provinceControl": {
+    "UA01": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA14": {
+      "owner": "RU",
+      "controlPct": 21,
+      "greyZone": true
+    },
+    "UA23": {
+      "owner": "RU",
+      "controlPct": 23,
+      "greyZone": true
+    },
+    "UA44": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA65": {
+      "owner": "RU",
+      "controlPct": 27,
+      "greyZone": true
+    },
+    "UA85": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    }
+  },
+  "population": {
+    "attitudeByRegion": {
+      "west": 75,
+      "center": 55,
+      "south": 35,
+      "east": 30,
+      "donbas": 10,
+      "liberated": 30,
+      "crimea": -45,
+      "sevastopol": -55,
+      "dlnr": -35,
+      "occupied2022": -5
+    },
+    "occupied": {
+      "crimea": {
+        "integration": 80,
+        "resistance": 10
+      },
+      "dlnr": {
+        "integration": 70,
+        "resistance": 10
+      },
+      "occupied2022": {
+        "integration": 50,
+        "resistance": 20
+      },
+      "security": "high"
+    },
+    "source": "estimate"
+  }
+}
