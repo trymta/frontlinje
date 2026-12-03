@@ -10,9 +10,30 @@ export type FlatRing = number[];
 /** A polygon: outer ring first, then holes. */
 export type FlatPolygon = FlatRing[];
 
+/**
+ * Points inside a province where battalions stand (docs/kamp.md, section 2 and 11). Integers in
+ * map units. Made once by scripts/build-map.ts (scripts/lib/anchors.ts).
+ */
+export interface ProvinceAnchors {
+  /** Front places towards each neighbour (by province id); as many as the front width. */
+  front: Record<string, [number, number][]>;
+  /** Reserves, rest. */
+  rear: [number, number][];
+  /** Tube and rocket artillery, 5–15 km behind the border near a road where possible. */
+  artillery: [number, number][];
+  /** Settlements: the province centre first, then big cities. */
+  towns: { x: number; y: number; name: string }[];
+  /** Main roads crossing the border, and bridges. */
+  junctions: { x: number; y: number; bridge: boolean }[];
+  /** Good defensive places. */
+  strongpoints: { x: number; y: number; kind: 'height' | 'forest_edge' }[];
+}
+
 export interface MapProvince extends ProvinceStatic {
   /** Polygons of the province in map units. */
   polygons: FlatPolygon[];
+  /** Anchor points for battalions (phase 3b). */
+  anchors?: ProvinceAnchors;
   /** Display name of the raion (the `raion` field holds its id). */
   raionName?: string;
 }
