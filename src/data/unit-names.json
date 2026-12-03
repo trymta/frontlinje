@@ -1,0 +1,65 @@
+{
+  "comment": "Name lists from Navnelister in docs/data.md. pattern is Norwegian, patternEn English ({ord} = English ordinal). names are in the order the formations were raised. since is the first month a name may be used. range allows any number in the series (used for generated names). Territorial brigade oblasts are an estimate to be checked.",
+  "UA": {
+    "tank_brigade": { "pattern": "{n}. stridsvognbrigade", "patternEn": "{ord} Tank Brigade", "names": [1, 4, 17, 3, 5, 14] },
+    "mech_brigade": {
+      "pattern": "{n}. mekaniserte brigade", "patternEn": "{ord} Mechanized Brigade",
+      "names": [14, 24, 28, 30, 53, 54, 72, 92, 93, 60, 61, 62, 63, 15, 33, 65, 66, 110, 115, 116, 117, 118, 21, 22, 23, 31, 32, 41, 42, 43, 44, 47, 67, 141, 142, 143, 144, 150, 151, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170],
+      "since": {
+        "65": "2022-04", "66": "2022-04", "110": "2022-04", "115": "2022-04", "116": "2022-04", "117": "2022-04", "118": "2022-04",
+        "21": "2022-10", "22": "2022-10", "23": "2022-10", "31": "2022-10", "32": "2022-10", "41": "2022-10", "42": "2022-10", "43": "2022-10", "44": "2022-10", "47": "2022-10", "67": "2022-10",
+        "141": "2023-01", "142": "2023-01", "143": "2023-01", "144": "2023-01", "150": "2023-01", "151": "2023-01", "153": "2023-01", "154": "2023-01", "155": "2023-01",
+        "156": "2024-01", "157": "2024-01", "158": "2024-01", "159": "2024-01", "160": "2024-01",
+        "161": "2025-01", "162": "2025-01", "163": "2025-01", "164": "2025-01", "165": "2025-01", "166": "2025-01", "167": "2025-01", "168": "2025-01", "169": "2025-01", "170": "2025-01"
+      },
+      "extendFrom": 171
+    },
+    "tank_battalion": { "pattern": "{n}. separate stridsvognbataljon", "patternEn": "{ord} Separate Tank Battalion", "names": [12, 16], "source": "estimate" },
+    "motorized_brigade": { "pattern": "{n}. motoriserte brigade", "patternEn": "{ord} Motorized Brigade", "names": [56, 57, 58, 59, 11] },
+    "mountain_brigade": { "pattern": "{n}. fjellangrepsbrigade", "patternEn": "{ord} Mountain Assault Brigade", "names": [10, 128] },
+    "jaeger_brigade": { "pattern": "{n}. jegerbrigade", "patternEn": "{ord} Jaeger Brigade", "names": [61, 68, 71, 152], "since": { "61": "2022-03", "68": "2022-03", "71": "2022-03", "152": "2023-01" } },
+    "assault_brigade": { "pattern": "{n}. stormbrigade", "patternEn": "{ord} Assault Brigade", "names": [3, 5, 92], "since": { "3": "2022-11", "5": "2022-11", "92": "2024-01" } },
+    "assault_regiment": { "pattern": "{n}. stormregiment", "patternEn": "{ord} Assault Regiment", "names": [225, 425], "since": { "225": "2024-01", "425": "2024-01" } },
+    "air_assault_brigade": { "pattern": "{n}. luftangrepsbrigade", "patternEn": "{ord} Air Assault Brigade", "names": [25, 79, 80, 81, 95, 45, 46, 77, 82], "since": { "45": "2022-03", "46": "2022-03", "77": "2022-10", "82": "2022-10" } },
+    "marine_brigade": { "pattern": "{n}. marineinfanteribrigade", "patternEn": "{ord} Marine Brigade", "names": [35, 36, 37, 38], "since": { "37": "2022-06", "38": "2023-01" } },
+    "artillery_brigade": { "pattern": "{n}. artilleribrigade", "patternEn": "{ord} Artillery Brigade", "names": [26, 40, 43, 44, 55, 15, 406, 38, 45, 32, 47, 48, 49, 148], "since": { "38": "2022-03", "45": "2022-03", "32": "2023-01", "47": "2023-01", "48": "2023-01", "49": "2023-01", "148": "2023-01" } },
+    "rocket_brigade": { "pattern": "{n}. rakettartilleribrigade", "patternEn": "{ord} Rocket Artillery Brigade", "names": [27, 107] },
+    "missile_brigade": { "pattern": "{n}. missilbrigade", "patternEn": "{ord} Missile Brigade", "names": [19] },
+    "ng_brigade": { "pattern": "{n}. brigade i Nasjonalgarden", "patternEn": "{ord} National Guard Brigade", "names": [1, 2, 3, 4, 5, 11, 13, 14, 15, 17, 18, 21, 22, 23, 25, 31] },
+    "ng_regiment": { "pattern": "Azov-regimentet", "patternEn": "Azov Regiment", "names": [12] },
+    "territorial_brigade": {
+      "pattern": "{n}. territorialforsvarsbrigade", "patternEn": "{ord} Territorial Defence Brigade",
+      "names": [100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 127, 128, 129, 241],
+      "since": { "125": "2022-03", "127": "2022-03", "128": "2022-03", "129": "2022-03", "241": "2022-03" },
+      "oblasts": {
+        "100": "volyn", "101": "zakarpattia", "102": "ivano_frankivsk", "103": "lviv", "104": "rivne", "105": "ternopil", "106": "khmelnytskyi", "107": "chernivtsi",
+        "108": "dnipropetrovsk", "109": "donetsk", "110": "zaporizhzhia", "111": "luhansk", "112": "kyiv_city", "113": "kharkiv", "114": "kyiv_oblast", "115": "zhytomyr",
+        "116": "poltava", "117": "sumy", "118": "cherkasy", "119": "chernihiv", "120": "vinnytsia", "121": "kirovohrad", "122": "odesa", "123": "mykolaiv", "124": "kherson"
+      },
+      "source": "estimate"
+    },
+    "corps": { "pattern": "{n}. armékorps", "patternEn": "{ord} Army Corps", "names": [9, 10, 11, 12, 7, 30, 1, 2, 3, 8, 14, 15, 16, 17, 18, 19, 20, 21], "since": { "9": "2022-10", "10": "2022-10", "11": "2023-01", "12": "2024-01", "7": "2024-01", "30": "2024-01", "1": "2025-01", "2": "2025-01", "3": "2025-01", "8": "2025-01", "14": "2025-01", "15": "2025-01", "16": "2025-01", "17": "2025-01", "18": "2025-01", "19": "2025-01", "20": "2025-01", "21": "2025-01" } },
+    "drone_brigade": { "pattern": "{n}. dronebrigade", "patternEn": "{ord} Unmanned Systems Brigade", "names": [414, 59, 9, 383, 385], "since": { "414": "2024-01", "59": "2025-01", "9": "2025-01", "383": "2025-01", "385": "2025-01" } }
+  },
+  "RU": {
+    "army": { "pattern": "{n}. armé", "patternEn": "{ord} Army", "names": [2, 5, 6, 8, 20, 29, 35, 36, 41, 49, 58, 18, 25, 51], "since": { "18": "2023-01", "25": "2023-06", "51": "2023-01" } },
+    "guards_tank_army": { "pattern": "{n}. gardestridsvognarmé", "patternEn": "{ord} Guards Tank Army", "names": [1] },
+    "army_corps": { "pattern": "{n}. armékorps", "patternEn": "{ord} Army Corps", "names": [11, 14, 22, 68, 3, 40, 44], "since": { "3": "2022-08", "40": "2023-01", "44": "2024-01" } },
+    "mr_division": { "pattern": "{n}. motoriserte rifledivisjon", "patternEn": "{ord} Motor Rifle Division", "names": [2, 3, 18, 19, 20, 42, 127, 144, 150, 6, 67, 70, 27, 68, 69, 72, 71, 84], "since": { "6": "2023-01", "67": "2023-01", "70": "2023-01", "27": "2024-01", "68": "2024-01", "69": "2024-01", "72": "2024-01", "71": "2025-01", "84": "2026-01" } },
+    "tank_division": { "pattern": "{n}. stridsvogndivisjon", "patternEn": "{ord} Tank Division", "names": [4, 90, 47], "since": { "47": "2022-10" } },
+    "vdv_division": { "pattern": "{n}. luftbårne divisjon", "patternEn": "{ord} Airborne Division", "names": [7, 76, 98, 106, 104, 44], "since": { "104": "2023-01", "44": "2024-01" } },
+    "tank_brigade": { "pattern": "{n}. stridsvognbrigade", "patternEn": "{ord} Tank Brigade", "names": [5, 6] },
+    "mr_brigade": { "pattern": "{n}. motoriserte riflebrigade", "patternEn": "{ord} Motor Rifle Brigade", "names": [15, 21, 25, 27, 30, 34, 35, 36, 37, 38, 55, 57, 64, 69, 74, 80, 128, 136, 138, 200, 205, 72], "since": { "72": "2023-01" } },
+    "coastal_brigade": { "pattern": "{n}. kystforsvarsbrigade", "patternEn": "{ord} Coastal Defence Brigade", "names": [126] },
+    "air_assault_brigade": { "pattern": "{n}. luftangrepsbrigade", "patternEn": "{ord} Air Assault Brigade", "names": [11, 31, 56, 83] },
+    "naval_infantry_brigade": { "pattern": "{n}. marineinfanteribrigade", "patternEn": "{ord} Naval Infantry Brigade", "names": [40, 61, 155, 336, 810] },
+    "naval_infantry_division": { "pattern": "{n}. marineinfanteridivisjon", "patternEn": "{ord} Naval Infantry Division", "names": [55, 120], "since": { "55": "2025-01", "120": "2025-01" } },
+    "mr_regiment": { "pattern": "{n}. motoriserte rifleregiment", "patternEn": "{ord} Motor Rifle Regiment", "names": [], "range": [1001, 1999] },
+    "artillery_brigade": { "pattern": "{n}. artilleribrigade", "patternEn": "{ord} Artillery Brigade", "names": [288, 291, 17, 52], "since": { "17": "2023-01", "52": "2023-01" }, "range": [200, 299] },
+    "rocket_brigade": { "pattern": "{n}. rakettartilleribrigade", "patternEn": "{ord} Rocket Artillery Brigade", "names": [79], "range": [200, 299] },
+    "dnr_brigade": { "pattern": "{n}. brigade (1. armékorps)", "patternEn": "{ord} Brigade (1st Army Corps)", "names": [1, 3, 5, 100] },
+    "dnr_regiment": { "pattern": "{n}. regiment (1. armékorps)", "patternEn": "{ord} Regiment (1st Army Corps)", "names": [9, 11] },
+    "lnr_brigade": { "pattern": "{n}. brigade (2. armékorps)", "patternEn": "{ord} Brigade (2nd Army Corps)", "names": [2, 4, 7] },
+    "lnr_regiment": { "pattern": "{n}. regiment (2. armékorps)", "patternEn": "{ord} Regiment (2nd Army Corps)", "names": [6] }
+  }
+}

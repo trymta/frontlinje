@@ -225,13 +225,21 @@ const K06: Rule = {
     const traits = new Set(asArr(asRec(ctx.optional['generals'])['_traits']).map(String));
     for (const [id, s] of Object.entries(ctx.scenarios)) {
       (asArr(s['commanders']) as CommanderRow[]).forEach((c, i) => {
-        if (c.person && !(c.person in people))
+        if (c.person && (c.person.startsWith('_') || !(c.person in people)))
           out.push({ rule: 'K06', severity: 'error', file: scenarioFile(id), path: `commanders[${i}].person`, message: `unknown person '${c.person}'` });
         for (const t of c.traits ?? [])
           if (traits.size && !traits.has(t))
             out.push({ rule: 'K06', severity: 'error', file: scenarioFile(id), path: `commanders[${i}].traits`, message: `unknown trait '${t}'` });
       });
     }
+    // The people's own traits must come from chapter 34 as well.
+    if (traits.size)
+      for (const [pid, p] of Object.entries(asRec(ctx.optional['generals']))) {
+        if (pid.startsWith('_')) continue;
+        for (const t of asArr(asRec(p)['traits']).map(String))
+          if (!traits.has(t))
+            out.push({ rule: 'K06', severity: 'error', file: 'src/data/generals.json', path: `${pid}.traits`, message: `unknown trait '${t}'` });
+      }
     return out;
   },
 };
@@ -272,7 +280,15 @@ const K08: Rule = {
         const lists = Object.values(asRec(names[u.side ?? ''])).map(asRec);
         const match = lists.find((l) => {
           const pattern = str(l['pattern']) ?? '';
-          return asArr(l['names']).some((n) => pattern.replace('{n}', String(n)) === u.name);
+          if (asArr(l['names']).some((n) => pattern.replace('{n}', String(n)) === u.name)) return true;
+          // A list with a range accepts any number in it (generated names, e.g. regiments 1001–1999).
+          const range = asArr(l['range']).map(num);
+          if (range.length !== 2 || !pattern.includes('{n}')) return false;
+          const [pre, post] = pattern.split('{n}') as [string, string];
+          const name = u.name ?? '';
+          if (!name.startsWith(pre) || !name.endsWith(post)) return false;
+          const n = name.slice(pre.length, name.length - post.length);
+          return /^\d+$/.test(n) && Number(n) >= range[0]! && Number(n) <= range[1]!;
         });
         if (!match) {
           out.push({ rule: 'K08', severity: 'error', file: scenarioFile(id), path: `units[${i}].name`, message: `'${u.name}' is not in the ${u.side} name list` });

@@ -1,0 +1,34 @@
+{
+  "comment": "Unit types for phase 2 (docs/design.md, Fase 2). Fixed stats per type until phase 4 derives them from equipment. speedKmDay is the operational march speed in Formler og startverdier (Bevegelse). Attack and defence are relative values per full-strength formation, hardness is 0-100 (share of armoured targets), supplyPerDay is tonnes per day. All values are estimates to be tuned.",
+  "types": {
+    "mech":        { "symbol": "mech",        "speedKmDay": 60, "softAttack": 30, "hardAttack": 14, "defense": 34, "hardness": 60, "supplyPerDay": 90 },
+    "tank":        { "symbol": "tank",        "speedKmDay": 55, "softAttack": 32, "hardAttack": 30, "defense": 26, "hardness": 80, "supplyPerDay": 120 },
+    "infantry":    { "symbol": "motorized",   "speedKmDay": 60, "softAttack": 22, "hardAttack": 6,  "defense": 32, "hardness": 25, "supplyPerDay": 50 },
+    "air_assault": { "symbol": "air_assault", "speedKmDay": 60, "softAttack": 26, "hardAttack": 8,  "defense": 30, "hardness": 35, "supplyPerDay": 60 },
+    "marines":     { "symbol": "marines",     "speedKmDay": 55, "softAttack": 26, "hardAttack": 10, "defense": 32, "hardness": 45, "supplyPerDay": 70 },
+    "artillery":   { "symbol": "artillery",   "speedKmDay": 45, "softAttack": 44, "hardAttack": 8,  "defense": 8,  "hardness": 20, "supplyPerDay": 150 },
+    "territorial": { "symbol": "infantry",    "speedKmDay": 30, "softAttack": 12, "hardAttack": 3,  "defense": 24, "hardness": 0,  "supplyPerDay": 25 },
+    "special":     { "symbol": "special",     "speedKmDay": 50, "softAttack": 20, "hardAttack": 6,  "defense": 16, "hardness": 10, "supplyPerDay": 30 }
+  },
+  "templates": {
+    "MEK22": { "type": "mech",        "echelon": "brigade",   "men": 4500, "side": "UA" },
+    "SV22":  { "type": "tank",        "echelon": "brigade",   "men": 2900, "side": "UA" },
+    "MOT22": { "type": "infantry",    "echelon": "brigade",   "men": 3000, "side": "UA" },
+    "FJELL": { "type": "mech",        "echelon": "brigade",   "men": 3500, "side": "UA" },
+    "LA22":  { "type": "air_assault", "echelon": "brigade",   "men": 2500, "side": "UA" },
+    "MAR":   { "type": "marines",     "echelon": "brigade",   "men": 3000, "side": "UA" },
+    "ART":   { "type": "artillery",   "echelon": "brigade",   "men": 1500, "side": "UA" },
+    "RAK":   { "type": "artillery",   "echelon": "brigade",   "men": 1200, "side": "UA", "symbol": "rocket" },
+    "TER":   { "type": "territorial", "echelon": "brigade",   "men": 2800, "side": "UA" },
+    "NG":    { "type": "infantry",    "echelon": "brigade",   "men": 2000, "side": "UA" },
+    "SVBN":  { "type": "tank",        "echelon": "battalion", "men": 200,  "side": "UA" },
+    "MSL":   { "type": "artillery",   "echelon": "brigade",   "men": 1000, "side": "UA", "symbol": "rocket" },
+    "BTGM":  { "type": "mech",        "echelon": "btg",       "men": 800,  "side": "RU" },
+    "BTGS":  { "type": "tank",        "echelon": "btg",       "men": 600,  "side": "RU" },
+    "BTGL":  { "type": "air_assault", "echelon": "btg",       "men": 700,  "side": "RU" },
+    "ARTB":  { "type": "artillery",   "echelon": "brigade",   "men": 2000, "side": "RU" },
+    "RAKB":  { "type": "artillery",   "echelon": "brigade",   "men": 1200, "side": "RU", "symbol": "rocket" },
+    "DLNR":  { "type": "infantry",    "echelon": "brigade",   "men": 1500, "side": "RU" }
+  },
+  "source": "estimate"
+}

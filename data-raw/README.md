@@ -18,3 +18,14 @@ Natural Earth oblasts for Russia and Belarus.
 ```json
 { "provinces": { "UA1408005": "urban" } }
 ```
+
+`river-overrides.json` flags neighbour pairs whose border crosses a rule river that the
+automatic check misses, such as hromadas facing each other across a Dnipro reservoir:
+
+```json
+{ "pairs": [{ "a": "UA3204007", "b": "UA3212013", "river": "Dnipro" }] }
+```
+
+Borders through the Dnipro reservoirs (Natural Earth lakes that the Dnipro lake centreline
+runs through) count as Dnipro crossings automatically. Crossings inside a city province that
+spans both banks, and over dams, stay free: those are the bridges.

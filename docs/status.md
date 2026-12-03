@@ -1,5 +1,88 @@
 # Status mellom øktene
 
+## Fase 2: Klokke, enheter og bevegelse (desember 2026)
+
+**Modell og innsats:** Opus 5.5 på medium i Claude Code på nett, én økt for hele fasen.
+
+### Gjort
+
+- **Enhetstyper og maler** i `src/data/unit-types.json`: mech, tank, infantry, air_assault, marines,
+  artillery, territorial og special med fart, myk og hard angrep, forsvar, hardhet og forsyningsbehov.
+  Malene (MEK22, SV22, BTGM, TER osv.) har type, nivå, mannskap og side.
+- **Navnelister** i `src/data/unit-names.json` og **kommandører** i `src/data/generals.json`.
+- **Slagorden 24.02.2022** i `scripts/lib/oob-2022.ts`, skrevet inn i `scenarios/invasjonen-2022.json`
+  av `build-scenarios`: 221 enheter (UA 69, RU 152, hvorav 122 BTG-er), med sektor og kommandør.
+- **Bevegelse** i `src/sim/movement.ts` etter formelen i docs/design.md. Halve avstanden telles i
+  provinsen enheten forlater og halve i den den går inn i, hver med sitt terreng og sin vei.
+  Elv uten bru gir +48 t. Gjørme i mars–april og oktober–november, vinter i desember–februar.
+  Enheter flytter én etappe om gangen, og tid til overs går videre til neste etappe.
+- **A\*** i `src/sim/pathfinding.ts` med faste uavgjort-regler (f, h, id), så rutene blir like hver gang.
+- Enheter kan bare gå inn i provinser egen side holder. Russland holder Belarus.
+- **Kartet:** NATO-lignende brikker (blå rektangel for Ukraina, rød rombe for Russland sett fra
+  Ukraina), nivåmerke, styrke- og organisasjonsstolpe, tall på stabler. Rutepil med ETA.
+- **Styring:** venstreklikk velger, dra en boks for å velge flere, Shift legger til, dobbeltklikk
+  velger alle av samme mal i synet. Høyreklikk gir flytteordre, og å holde høyre knapp viser ruten
+  før du slipper. Ctrl+1–9 lagrer gruppe, 1–9 velger, to trykk sentrerer. M flytter,
+  Backspace avbryter, Esc fjerner valget. Ordrepanel nederst med status og ETA.
+- Sidevalg i toppfeltet (Ukraina eller Russland).
+- `npm run screenshots` tar skjermbildene til PR-en.
+
+### Rettelser i kartet
+
+- **Belarus hadde ingen naboer i Russland.** Begge filene fra geoBoundaries hadde samme kildenavn,
+  så grensen ble ikke funnet. Nå har Belarus eget kildenavn. Gomel–Brjansk, Mogiljov–Smolensk og
+  Vitebsk–Smolensk henger sammen, så russiske enheter kan gå fra Belarus til Russland.
+- **Dnipro-reservoarene telte ikke som elv.** Hromadaer på hver sin side av Kremenchuk- og
+  Kakhovka-reservoaret hadde fri kryssing. Innsjøer som Dnipro-linjen går gjennom teller nå som
+  Dnipro, og to par som ikke ble fanget opp står i `data-raw/river-overrides.json`.
+  146 elvegrenser (var 134), 4895 nabopar (var 4884).
+
+### Tester
+
+- `tests/unit/movement.test.ts`: faktorer og håndregnede etappetider for alle terreng, elv,
+  vinter og gjørme, og at A\*-heuristikken aldri er større enn den ekte tiden.
+- `tests/unit/pathfinding.test.ts`: rutenett, A\* gir samme kostnad som Dijkstra på det ekte kartet.
+- `tests/unit/units.test.ts`: slagordenen, enheter står i eget område, en gruppe krysser kartet,
+  myr tar mer enn dobbelt så lang tid, ruter går rundt myr, Dnipro gir minst +48 t, gjørme er
+  tregere, ingen inngang i fiendens provinser, snu og stopp midt i en etappe, determinisme og
+  samme sjekksum etter lagring og lasting.
+- `tests/property/map.test.ts`: grensen Belarus–Russland og at reservoarene er Dnipro-kryssinger.
+- K03, K06, K07 og K08 er slått på. K06 sjekker også at egenskapene i `generals.json` finnes i lista.
+
+### Port for fase 2
+
+| Krav | Status |
+| --- | --- |
+| En gruppe kan sendes over kartet | Test grønn, og vist i skjermbildene (Kyiv–Poltava ca. 11 døgn i februar) |
+| Merkbart lengre gjennom myr | Myr tar mer enn 2× tiden på slette, test grønn |
+| Merkbart lengre over Dnipro | Minst +48 t per kryssing uten bru, test grønn |
+| Tester for A\* og bevegelsestid | 3 nye testfiler |
+| K03, K06, K07, K08 | Grønne (0 feil) |
+
+### Valg jeg tok som du bør se på
+
+- **Byer og demninger fungerer som bruer.** Kryssinger inne i bysprovinsene (Kyiv, Dnipro,
+  Zaporizjzja, Kherson) og over demningene ved Vysjhorod, Svitlovodsk og Nova Kakhovka har ingen
+  elvestraff. Ellers ville ingen bru over Dnipro finnes i spillet. Kan endres i
+  `data-raw/river-overrides.json`.
+- **Vei:** `roadQuality` 0 gir faktor 0,5, 50 gir 0,7 og 100 gir 1,0, lineært imellom. Alle provinser
+  har 50 til veinettet kommer. Det gjør farten lav: rundt 30 km/døgn for mekanisert på slette om
+  vinteren. Gjørme rammer bare andelen utenfor vei.
+- **Navn som ikke står i docs/data.md:** 69. brigade (RU), stridsvognbataljonene 12 og 16 (UA),
+  egne lister for DNR/LNR, og artilleri- og rakettnummer 210–238 som er oppdiktet.
+  Oblastene til territorialbrigadene 100–124 er et anslag.
+- **Ny ordre midt i en etappe** velger det raskeste av å fortsette og å snu. Avbryt snur hvis
+  under halve etappen er gått, ellers fullføres den.
+- **Venstre dra velger nå med boks.** Kartet flyttes med midtknappen, Alt+dra, piltaster eller WASD.
+- `SAVE_VERSION` er 2, siden tilstanden har fått enheter.
+
+### Gjenstår
+
+- Angrep, grav ned og hold linjen (knappene er der, men slått av til fase 3).
+- Pongtongbruer med ingeniører (tallet 12 t ligger i `balance.json`, ikke i bruk ennå).
+- Vær (bare «klart» i dag).
+- Russiske styrker nord for Kyiv står samlet i Gomel. Bør spres ut langs grensen når fronten kommer.
+
 ## Fase 1: Oppsett og kart (desember 2026)
 
 **Modell og innsats:** Opus 5.5 i Claude Code på nett, én økt for hele fasen (kapittel 71.3 anbefaler opus på high for første økt).

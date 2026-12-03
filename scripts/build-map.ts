@@ -26,6 +26,7 @@ import {
   geoPolygons,
   interiorPoint,
   pointInMulti,
+  pointInPoly,
   polyArea,
   projectQ,
   segDist2,
@@ -337,7 +338,9 @@ async function loadRussiaBelarus(neAdmin1: RawFeature[]): Promise<SourceProvince
   }
   if (gbBy1) {
     console.log(`Belarus oblasts from ${path.relative(ROOT, gbBy1)}`);
-    addAdm1(await readFeatures(gbBy1), 'BY', 'geoboundaries', (f) => prop(f, 'shapeName'));
+    // Its own source label: the Belarus and Russia files do not share vertices, so their common
+    // border has to be found by distance (nearBorders), like the borders with Ukraine.
+    addAdm1(await readFeatures(gbBy1), 'BY', 'geoboundaries-blr', (f) => prop(f, 'shapeName'));
   } else {
     addAdm1(
       neAdmin1.filter((f) => prop(f, 'adm0_a3') === 'BLR'),
@@ -589,8 +592,43 @@ function loadRivers(): RiverLine[] {
   return out;
 }
 
+/** A reservoir on a rule river (the Dnipro cascade): borders through it cross the river. */
+interface Reservoir {
+  river: string;
+  poly: Poly;
+  box: [number, number, number, number];
+}
+
+/**
+ * Lakes that a rule river's lake centreline runs through. The hromada borders across the
+ * Dnipro reservoirs are often far from the centreline (Kremenchuk is 20 km wide), so they
+ * would otherwise not count as a river crossing.
+ */
+function loadReservoirs(rivers: RiverLine[]): Reservoir[] {
+  const file = path.join(NE, 'ne_10m_lakes.geojson');
+  if (!fs.existsSync(file)) return [];
+  const out: Reservoir[] = [];
+  for (const f of JSON.parse(fs.readFileSync(file, 'utf8')).features as RawFeature[]) {
+    for (const lonLatPoly of geoPolygons(f.geometry)) {
+      if (!lonLatPoly[0]!.some((c) => inExtent(c))) continue;
+      const poly = lonLatPoly.map((ring) => ring.map((c) => projectQ(c)));
+      const box = bboxOf(poly[0]!);
+      const river = rivers.find(
+        (r) => r.rule && r.pts.some((pt) => pt[0] >= box[0] && pt[0] <= box[2] && pt[1] >= box[1] && pt[1] <= box[3] && pointInPoly(pt, poly)),
+      )?.rule;
+      if (river) out.push({ river, poly, box });
+    }
+  }
+  return out;
+}
+
 /** Share of the shared border that runs along a rule river → that river's name. */
-function riverOnBorder(edges: [XY, XY][], rivers: RiverLine[], riverGrid: Map<string, [XY, XY, string][]>): string | undefined {
+function riverOnBorder(
+  edges: [XY, XY][],
+  rivers: RiverLine[],
+  riverGrid: Map<string, [XY, XY, string][]>,
+  reservoirs: Reservoir[] = [],
+): string | undefined {
   const cell = 10 * COORD_UNITS_PER_KM;
   const tol = 3 * COORD_UNITS_PER_KM;
   const lenBy = new Map<string, number>();
@@ -609,6 +647,10 @@ function riverOnBorder(edges: [XY, XY][], rivers: RiverLine[], riverGrid: Map<st
             best = name;
             break;
           }
+    if (!best)
+      best =
+        reservoirs.find((r) => mid[0] >= r.box[0] && mid[0] <= r.box[2] && mid[1] >= r.box[1] && mid[1] <= r.box[3] && pointInPoly(mid, r.poly))
+          ?.river ?? null;
     if (best) lenBy.set(best, (lenBy.get(best) ?? 0) + len);
   }
   void rivers;
@@ -708,10 +750,20 @@ async function main() {
     ? (JSON.parse(fs.readFileSync(overridesFile, 'utf8')) as TerrainOverrides)
     : {};
 
+  const reservoirs = loadReservoirs(rivers);
+  console.log(`Reservoirs on rule rivers: ${reservoirs.length} (${[...new Set(reservoirs.map((r) => r.river))].join(', ')})`);
+  // data-raw/river-overrides.json flags crossings the automatic check misses.
+  const riverOverridesFile = path.join(RAW, 'river-overrides.json');
+  const riverOverrides = new Map<string, string>();
+  if (fs.existsSync(riverOverridesFile))
+    for (const o of (JSON.parse(fs.readFileSync(riverOverridesFile, 'utf8')) as { pairs: { a: string; b: string; river: string }[] }).pairs) {
+      if (!pairs.has(pairKey(o.a, o.b))) throw new Error(`river-overrides.json: ${o.a} and ${o.b} are not neighbours`);
+      riverOverrides.set(pairKey(o.a, o.b), o.river);
+    }
   const neighborsOf = new Map<string, { id: string; river?: string }[]>();
   for (const [key, edges] of pairs) {
     const [a, b] = key.split('#') as [string, string];
-    const river = riverOnBorder(edges, rivers, riverGrid);
+    const river = riverOverrides.get(key) ?? riverOnBorder(edges, rivers, riverGrid, reservoirs);
     const add = (x: string, y: string) => {
       let l = neighborsOf.get(x);
       if (!l) neighborsOf.set(x, (l = []));
@@ -837,7 +889,7 @@ async function main() {
     attribution: [
       'Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.',
       ...(ua.source === 'ocha' ? ['Ukraine administrative boundaries: OCHA COD-AB (CC BY-IGO).'] : []),
-      ...(others.some((o) => o.source === 'geoboundaries') ? ['geoBoundaries (CC BY 4.0), Runfola et al. 2020.'] : []),
+      ...(others.some((o) => o.source.startsWith('geoboundaries')) ? ['geoBoundaries (CC BY 4.0), Runfola et al. 2020.'] : []),
     ],
   };
 

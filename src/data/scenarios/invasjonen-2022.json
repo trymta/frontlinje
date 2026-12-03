@@ -341,5 +341,4978 @@
       "security": "medium"
     },
     "source": "estimate"
-  }
+  },
+  "units": [
+    {
+      "id": "ua_1_tank",
+      "side": "UA",
+      "name": "1. stridsvognbrigade",
+      "nameRef": {
+        "list": "tank_brigade",
+        "n": 1
+      },
+      "template": "SV22",
+      "province": "UA7410003",
+      "sector": "chernihiv_sumy",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bm",
+          "t64bv"
+        ]
+      },
+      "note": "Defends Chernihiv (Honcharivske)",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_4_tank",
+      "side": "UA",
+      "name": "4. stridsvognbrigade",
+      "nameRef": {
+        "list": "tank_brigade",
+        "n": 4
+      },
+      "template": "SV22",
+      "province": "UA3206005",
+      "sector": "kyiv_defence",
+      "commander": null,
+      "manning": 60,
+      "equipmentFill": 60,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bm",
+          "t64bv"
+        ]
+      },
+      "note": "Reserve, partly filled",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_17_tank",
+      "side": "UA",
+      "name": "17. stridsvognbrigade",
+      "nameRef": {
+        "list": "tank_brigade",
+        "n": 17
+      },
+      "template": "SV22",
+      "province": "UA1206017",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Kryvyi Rih",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_14_mech",
+      "side": "UA",
+      "name": "14. mekaniserte brigade",
+      "nameRef": {
+        "list": "mech_brigade",
+        "n": 14
+      },
+      "template": "MEK22",
+      "province": "UA0702001",
+      "sector": "west",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72av",
+          "t72b1"
+        ]
+      },
+      "note": "Volodymyr, sent east",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_24_mech",
+      "side": "UA",
+      "name": "24. mekaniserte brigade",
+      "nameRef": {
+        "list": "mech_brigade",
+        "n": 24
+      },
+      "template": "MEK22",
+      "province": "UA4412001",
+      "sector": "joint_forces_luhansk_donetsk",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Zolote (Hirska hromada)",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_28_mech",
+      "side": "UA",
+      "name": "28. mekaniserte brigade",
+      "nameRef": {
+        "list": "mech_brigade",
+        "n": 28
+      },
+      "template": "MEK22",
+      "province": "UA6510017",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Home base Chornomorsk",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_30_mech",
+      "side": "UA",
+      "name": "30. mekaniserte brigade",
+      "nameRef": {
+        "list": "mech_brigade",
+        "n": 30
+      },
+      "template": "MEK22",
+      "province": "UA1808015",
+      "sector": "kyiv_zhytomyr_chernihiv",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Zviahel, sent east",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_53_mech",
+      "side": "UA",
+      "name": "53. mekaniserte brigade",
+      "nameRef": {
+        "list": "mech_brigade",
+        "n": 53
+      },
+      "template": "MEK22",
+      "province": "UA1404005",
+      "sector": "joint_forces_luhansk_donetsk",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Vuhledar",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_54_mech",
+      "side": "UA",
+      "name": "54. mekaniserte brigade",
+      "nameRef": {
+        "list": "mech_brigade",
+        "n": 54
+      },
+      "template": "MEK22",
+      "province": "UA1402005",
+      "sector": "joint_forces_luhansk_donetsk",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Svitlodarsk",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_72_mech",
+      "side": "UA",
+      "name": "72. mekaniserte brigade",
+      "nameRef": {
+        "list": "mech_brigade",
+        "n": 72
+      },
+      "template": "MEK22",
+      "province": "UA3202001",
+      "sector": "kyiv_defence",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Bila Tserkva, defends Kyiv",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_92_mech",
+      "side": "UA",
+      "name": "92. mekaniserte brigade",
+      "nameRef": {
+        "list": "mech_brigade",
+        "n": 92
+      },
+      "template": "MEK22",
+      "province": "UA6314017",
+      "sector": "sumy_kharkiv",
+      "commander": null,
+      "manning": 90,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Defends Kharkiv (Chuhuiv)",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_93_mech",
+      "side": "UA",
+      "name": "93. mekaniserte brigade",
+      "nameRef": {
+        "list": "mech_brigade",
+        "n": 93
+      },
+      "template": "MEK22",
+      "province": "UA5904011",
+      "sector": "sumy_kharkiv",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Okhtyrka",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_56_mot",
+      "side": "UA",
+      "name": "56. motoriserte brigade",
+      "nameRef": {
+        "list": "motorized_brigade",
+        "n": 56
+      },
+      "template": "MOT22",
+      "province": "UA1414005",
+      "sector": "joint_forces_luhansk_donetsk",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Mariupol",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_57_mot",
+      "side": "UA",
+      "name": "57. motoriserte brigade",
+      "nameRef": {
+        "list": "motorized_brigade",
+        "n": 57
+      },
+      "template": "MOT22",
+      "province": "UA4416003",
+      "sector": "joint_forces_luhansk_donetsk",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ua_58_mot",
+      "side": "UA",
+      "name": "58. motoriserte brigade",
+      "nameRef": {
+        "list": "motorized_brigade",
+        "n": 58
+      },
+      "template": "MOT22",
+      "province": "UA5902007",
+      "sector": "chernihiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Konotop",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_59_mot",
+      "side": "UA",
+      "name": "59. motoriserte brigade",
+      "nameRef": {
+        "list": "motorized_brigade",
+        "n": 59
+      },
+      "template": "MOT22",
+      "province": "UA6506017",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ua_10_mtn",
+      "side": "UA",
+      "name": "10. fjellangrepsbrigade",
+      "nameRef": {
+        "list": "mountain_brigade",
+        "n": 10
+      },
+      "template": "FJELL",
+      "province": "UA4412005",
+      "sector": "joint_forces_luhansk_donetsk",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72av",
+          "t72b1"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ua_128_mtn",
+      "side": "UA",
+      "name": "128. fjellangrepsbrigade",
+      "nameRef": {
+        "list": "mountain_brigade",
+        "n": 128
+      },
+      "template": "FJELL",
+      "province": "UA2310007",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Has the 16th Tank Battalion",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_16_tank_bn",
+      "side": "UA",
+      "name": "16. separate stridsvognbataljon",
+      "nameRef": {
+        "list": "tank_battalion",
+        "n": 16
+      },
+      "template": "SVBN",
+      "province": "UA2310007",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Under the 128th",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_12_tank_bn",
+      "side": "UA",
+      "name": "12. separate stridsvognbataljon",
+      "nameRef": {
+        "list": "tank_battalion",
+        "n": 12
+      },
+      "template": "SVBN",
+      "province": "UA1402001",
+      "sector": "joint_forces_luhansk_donetsk",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72amt"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ua_25_aa",
+      "side": "UA",
+      "name": "25. luftangrepsbrigade",
+      "nameRef": {
+        "list": "air_assault_brigade",
+        "n": 25
+      },
+      "template": "LA22",
+      "province": "UA1416001",
+      "sector": "joint_forces_luhansk_donetsk",
+      "commander": null,
+      "manning": 90,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "25th Airborne, Avdiivka",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_79_aa",
+      "side": "UA",
+      "name": "79. luftangrepsbrigade",
+      "nameRef": {
+        "list": "air_assault_brigade",
+        "n": 79
+      },
+      "template": "LA22",
+      "province": "UA1416013",
+      "sector": "joint_forces_luhansk_donetsk",
+      "commander": null,
+      "manning": 90,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Marinka",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_80_aa",
+      "side": "UA",
+      "name": "80. luftangrepsbrigade",
+      "nameRef": {
+        "list": "air_assault_brigade",
+        "n": 80
+      },
+      "template": "LA22",
+      "province": "UA4416009",
+      "sector": "joint_forces_luhansk_donetsk",
+      "commander": null,
+      "manning": 90,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Shchastia",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_81_aa",
+      "side": "UA",
+      "name": "81. luftangrepsbrigade",
+      "nameRef": {
+        "list": "air_assault_brigade",
+        "n": 81
+      },
+      "template": "LA22",
+      "province": "UA1412007",
+      "sector": "joint_forces_luhansk_donetsk",
+      "commander": null,
+      "manning": 90,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "81st Airmobile, Kostiantynivka",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_95_aa",
+      "side": "UA",
+      "name": "95. luftangrepsbrigade",
+      "nameRef": {
+        "list": "air_assault_brigade",
+        "n": 95
+      },
+      "template": "LA22",
+      "province": "UA1804019",
+      "sector": "kyiv_zhytomyr_chernihiv",
+      "commander": null,
+      "manning": 90,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Zhytomyr, sent to Kyiv",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_35_mar",
+      "side": "UA",
+      "name": "35. marineinfanteribrigade",
+      "nameRef": {
+        "list": "marine_brigade",
+        "n": 35
+      },
+      "template": "MAR",
+      "province": "UA6508003",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 90,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80bv"
+        ]
+      },
+      "note": "Base Odesa",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_36_mar",
+      "side": "UA",
+      "name": "36. marineinfanteribrigade",
+      "nameRef": {
+        "list": "marine_brigade",
+        "n": 36
+      },
+      "template": "MAR",
+      "province": "UA1414005",
+      "sector": "joint_forces_luhansk_donetsk",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 70,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Mariupol, base Mykolaiv",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_26_art",
+      "side": "UA",
+      "name": "26. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 26
+      },
+      "template": "ART",
+      "province": "UA1802003",
+      "sector": "west",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_40_art",
+      "side": "UA",
+      "name": "40. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 40
+      },
+      "template": "ART",
+      "province": "UA4808013",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_43_art",
+      "side": "UA",
+      "name": "43. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 43
+      },
+      "template": "ART",
+      "province": "UA3204011",
+      "sector": "kyiv_defence",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_44_art",
+      "side": "UA",
+      "name": "44. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 44
+      },
+      "template": "ART",
+      "province": "UA6104007",
+      "sector": "west",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_55_art",
+      "side": "UA",
+      "name": "55. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 55
+      },
+      "template": "ART",
+      "province": "UA2306007",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_406_art",
+      "side": "UA",
+      "name": "406. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 406
+      },
+      "template": "ART",
+      "province": "UA4806015",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 90,
+      "experience": 2,
+      "note": "Navy",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_27_rkt",
+      "side": "UA",
+      "name": "27. rakettartilleribrigade",
+      "nameRef": {
+        "list": "rocket_brigade",
+        "n": 27
+      },
+      "template": "RAK",
+      "province": "UA5908027",
+      "sector": "sumy_kharkiv",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_107_rkt",
+      "side": "UA",
+      "name": "107. rakettartilleribrigade",
+      "nameRef": {
+        "list": "rocket_brigade",
+        "n": 107
+      },
+      "template": "RAK",
+      "province": "UA5302011",
+      "sector": "west",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_12_ng",
+      "side": "UA",
+      "name": "Azov-regimentet",
+      "nameRef": {
+        "list": "ng_regiment",
+        "n": 12
+      },
+      "template": "NG",
+      "province": "UA1414005",
+      "sector": "joint_forces_luhansk_donetsk",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "Azov Regiment, Mariupol",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_4_ng",
+      "side": "UA",
+      "name": "4. brigade i Nasjonalgarden",
+      "nameRef": {
+        "list": "ng_brigade",
+        "n": 4
+      },
+      "template": "NG",
+      "province": "UA3208011",
+      "sector": "kyiv_defence",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t64bv"
+        ]
+      },
+      "note": "4th Rapid Reaction Brigade",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_19_msl",
+      "side": "UA",
+      "name": "19. missilbrigade",
+      "nameRef": {
+        "list": "missile_brigade",
+        "n": 19
+      },
+      "template": "MSL",
+      "province": "UA6804047",
+      "sector": "west",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_3_tank",
+      "side": "UA",
+      "name": "3. stridsvognbrigade",
+      "nameRef": {
+        "list": "tank_brigade",
+        "n": 3
+      },
+      "template": "SV22",
+      "province": "UA6312027",
+      "sector": "sumy_kharkiv",
+      "commander": null,
+      "manning": 15,
+      "equipmentFill": 0,
+      "experience": 1,
+      "note": "Cadre, Kharkiv",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_5_tank",
+      "side": "UA",
+      "name": "5. stridsvognbrigade",
+      "nameRef": {
+        "list": "tank_brigade",
+        "n": 5
+      },
+      "template": "SV22",
+      "province": "UA5110027",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 15,
+      "equipmentFill": 0,
+      "experience": 1,
+      "note": "Cadre, Odesa",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_60_mech",
+      "side": "UA",
+      "name": "60. mekaniserte brigade",
+      "nameRef": {
+        "list": "mech_brigade",
+        "n": 60
+      },
+      "template": "MEK22",
+      "province": "UA1206017",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 15,
+      "equipmentFill": 0,
+      "experience": 1,
+      "note": "Cadre, home base",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_61_mech",
+      "side": "UA",
+      "name": "61. mekaniserte brigade",
+      "nameRef": {
+        "list": "mech_brigade",
+        "n": 61
+      },
+      "template": "MEK22",
+      "province": "UA7404025",
+      "sector": "chernihiv_sumy",
+      "commander": null,
+      "manning": 15,
+      "equipmentFill": 0,
+      "experience": 1,
+      "note": "Cadre, home base",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_62_mech",
+      "side": "UA",
+      "name": "62. mekaniserte brigade",
+      "nameRef": {
+        "list": "mech_brigade",
+        "n": 62
+      },
+      "template": "MEK22",
+      "province": "UA1802003",
+      "sector": "west",
+      "commander": null,
+      "manning": 15,
+      "equipmentFill": 0,
+      "experience": 1,
+      "note": "Cadre, home base",
+      "source": "estimate"
+    },
+    {
+      "id": "ua_63_mech",
+      "side": "UA",
+      "name": "63. mekaniserte brigade",
+      "nameRef": {
+        "list": "mech_brigade",
+        "n": 63
+      },
+      "template": "MEK22",
+      "province": "UA4806015",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 15,
+      "equipmentFill": 0,
+      "experience": 1,
+      "note": "Cadre, home base",
+      "source": "estimate"
+    },
+    {
+      "id": "ru_38_mrb_btg1",
+      "side": "RU",
+      "name": "38. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 38,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_38_mrb_btg2",
+      "side": "RU",
+      "name": "38. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 38,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_64_mrb_btg1",
+      "side": "RU",
+      "name": "64. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 64,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_64_mrb_btg2",
+      "side": "RU",
+      "name": "64. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 64,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_69_mrb_btg1",
+      "side": "RU",
+      "name": "69. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 69,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_37_mrb_btg1",
+      "side": "RU",
+      "name": "37. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 37,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_37_mrb_btg2",
+      "side": "RU",
+      "name": "37. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 37,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_5_tb_btg1",
+      "side": "RU",
+      "name": "5. stridsvognbrigade",
+      "nameRef": {
+        "list": "tank_brigade",
+        "n": 5,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_5_tb_btg2",
+      "side": "RU",
+      "name": "5. stridsvognbrigade",
+      "nameRef": {
+        "list": "tank_brigade",
+        "n": 5,
+        "sub": 2
+      },
+      "template": "BTGS",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_57_mrb_btg1",
+      "side": "RU",
+      "name": "57. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 57,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_57_mrb_btg2",
+      "side": "RU",
+      "name": "57. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 57,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_127_mrd_btg1",
+      "side": "RU",
+      "name": "127. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 127,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_127_mrd_btg2",
+      "side": "RU",
+      "name": "127. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 127,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_36_mrb_btg1",
+      "side": "RU",
+      "name": "36. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 36,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_36_mrb_btg2",
+      "side": "RU",
+      "name": "36. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 36,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_155_nib_btg1",
+      "side": "RU",
+      "name": "155. marineinfanteribrigade",
+      "nameRef": {
+        "list": "naval_infantry_brigade",
+        "n": 155,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80bv"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_155_nib_btg2",
+      "side": "RU",
+      "name": "155. marineinfanteribrigade",
+      "nameRef": {
+        "list": "naval_infantry_brigade",
+        "n": 155,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80bv"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_76_vdd_btg1",
+      "side": "RU",
+      "name": "76. luftbårne divisjon",
+      "nameRef": {
+        "list": "vdv_division",
+        "n": 76,
+        "sub": 1
+      },
+      "template": "BTGL",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_76_vdd_btg2",
+      "side": "RU",
+      "name": "76. luftbårne divisjon",
+      "nameRef": {
+        "list": "vdv_division",
+        "n": 76,
+        "sub": 2
+      },
+      "template": "BTGL",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_76_vdd_btg3",
+      "side": "RU",
+      "name": "76. luftbårne divisjon",
+      "nameRef": {
+        "list": "vdv_division",
+        "n": 76,
+        "sub": 3
+      },
+      "template": "BTGL",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_98_vdd_btg1",
+      "side": "RU",
+      "name": "98. luftbårne divisjon",
+      "nameRef": {
+        "list": "vdv_division",
+        "n": 98,
+        "sub": 1
+      },
+      "template": "BTGL",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_98_vdd_btg2",
+      "side": "RU",
+      "name": "98. luftbårne divisjon",
+      "nameRef": {
+        "list": "vdv_division",
+        "n": 98,
+        "sub": 2
+      },
+      "template": "BTGL",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_106_vdd_btg1",
+      "side": "RU",
+      "name": "106. luftbårne divisjon",
+      "nameRef": {
+        "list": "vdv_division",
+        "n": 106,
+        "sub": 1
+      },
+      "template": "BTGL",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_106_vdd_btg2",
+      "side": "RU",
+      "name": "106. luftbårne divisjon",
+      "nameRef": {
+        "list": "vdv_division",
+        "n": 106,
+        "sub": 2
+      },
+      "template": "BTGL",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_106_vdd_btg3",
+      "side": "RU",
+      "name": "106. luftbårne divisjon",
+      "nameRef": {
+        "list": "vdv_division",
+        "n": 106,
+        "sub": 3
+      },
+      "template": "BTGL",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_11_aab_btg1",
+      "side": "RU",
+      "name": "11. luftangrepsbrigade",
+      "nameRef": {
+        "list": "air_assault_brigade",
+        "n": 11,
+        "sub": 1
+      },
+      "template": "BTGL",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_11_aab_btg2",
+      "side": "RU",
+      "name": "11. luftangrepsbrigade",
+      "nameRef": {
+        "list": "air_assault_brigade",
+        "n": 11,
+        "sub": 2
+      },
+      "template": "BTGL",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_31_aab_btg1",
+      "side": "RU",
+      "name": "31. luftangrepsbrigade",
+      "nameRef": {
+        "list": "air_assault_brigade",
+        "n": 31,
+        "sub": 1
+      },
+      "template": "BTGL",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_31_aab_btg2",
+      "side": "RU",
+      "name": "31. luftangrepsbrigade",
+      "nameRef": {
+        "list": "air_assault_brigade",
+        "n": 31,
+        "sub": 2
+      },
+      "template": "BTGL",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_35_mrb_btg1",
+      "side": "RU",
+      "name": "35. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 35,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_bryansk_klimovsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_35_mrb_btg2",
+      "side": "RU",
+      "name": "35. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 35,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_bryansk_klimovsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_55_mrb_btg1",
+      "side": "RU",
+      "name": "55. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 55,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_bryansk_starodubsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_55_mrb_btg2",
+      "side": "RU",
+      "name": "55. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 55,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_bryansk_starodubsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_74_mrb_btg1",
+      "side": "RU",
+      "name": "74. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 74,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_bryansk_pogarsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_74_mrb_btg2",
+      "side": "RU",
+      "name": "74. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 74,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_bryansk_pogarsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_90_td_btg1",
+      "side": "RU",
+      "name": "90. stridsvogndivisjon",
+      "nameRef": {
+        "list": "tank_division",
+        "n": 90,
+        "sub": 1
+      },
+      "template": "BTGS",
+      "province": "ru_bryansk_trubchevsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80bv",
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_90_td_btg2",
+      "side": "RU",
+      "name": "90. stridsvogndivisjon",
+      "nameRef": {
+        "list": "tank_division",
+        "n": 90,
+        "sub": 2
+      },
+      "template": "BTGS",
+      "province": "ru_bryansk_suzemsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80bv",
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_90_td_btg3",
+      "side": "RU",
+      "name": "90. stridsvogndivisjon",
+      "nameRef": {
+        "list": "tank_division",
+        "n": 90,
+        "sub": 3
+      },
+      "template": "BTGS",
+      "province": "ru_bryansk_trubchevsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80bv",
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_90_td_btg4",
+      "side": "RU",
+      "name": "90. stridsvogndivisjon",
+      "nameRef": {
+        "list": "tank_division",
+        "n": 90,
+        "sub": 4
+      },
+      "template": "BTGM",
+      "province": "ru_bryansk_suzemsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_15_mrb_btg1",
+      "side": "RU",
+      "name": "15. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 15,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_kursk_glushkovsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_15_mrb_btg2",
+      "side": "RU",
+      "name": "15. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 15,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_kursk_glushkovsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_21_mrb_btg1",
+      "side": "RU",
+      "name": "21. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 21,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_kursk_rylsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_21_mrb_btg2",
+      "side": "RU",
+      "name": "21. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 21,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_kursk_rylsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_30_mrb_btg1",
+      "side": "RU",
+      "name": "30. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 30,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_kursk_sudzhansky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_30_mrb_btg2",
+      "side": "RU",
+      "name": "30. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 30,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_kursk_sudzhansky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_4_td_btg1",
+      "side": "RU",
+      "name": "4. stridsvogndivisjon",
+      "nameRef": {
+        "list": "tank_division",
+        "n": 4,
+        "sub": 1
+      },
+      "template": "BTGS",
+      "province": "ru_belgorod_grayvoronsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80u",
+          "t80bvm"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_4_td_btg2",
+      "side": "RU",
+      "name": "4. stridsvogndivisjon",
+      "nameRef": {
+        "list": "tank_division",
+        "n": 4,
+        "sub": 2
+      },
+      "template": "BTGS",
+      "province": "ru_belgorod_grayvoronsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80u",
+          "t80bvm"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_4_td_btg3",
+      "side": "RU",
+      "name": "4. stridsvogndivisjon",
+      "nameRef": {
+        "list": "tank_division",
+        "n": 4,
+        "sub": 3
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_krasnoyaruzhsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80u"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_4_td_btg4",
+      "side": "RU",
+      "name": "4. stridsvogndivisjon",
+      "nameRef": {
+        "list": "tank_division",
+        "n": 4,
+        "sub": 4
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_krasnoyaruzhsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80u"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_2_mrd_btg1",
+      "side": "RU",
+      "name": "2. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 2,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_belgorodsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_2_mrd_btg2",
+      "side": "RU",
+      "name": "2. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 2,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_belgorodsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_2_mrd_btg3",
+      "side": "RU",
+      "name": "2. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 2,
+        "sub": 3
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_belgorodsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_2_mrd_btg4",
+      "side": "RU",
+      "name": "2. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 2,
+        "sub": 4
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_belgorodsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_27_mrb_btg1",
+      "side": "RU",
+      "name": "27. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 27,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_yakovlevsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_27_mrb_btg2",
+      "side": "RU",
+      "name": "27. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 27,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_yakovlevsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_6_tb_btg1",
+      "side": "RU",
+      "name": "6. stridsvognbrigade",
+      "nameRef": {
+        "list": "tank_brigade",
+        "n": 6,
+        "sub": 1
+      },
+      "template": "BTGS",
+      "province": "ru_belgorod_shebekinsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_6_tb_btg2",
+      "side": "RU",
+      "name": "6. stridsvognbrigade",
+      "nameRef": {
+        "list": "tank_brigade",
+        "n": 6,
+        "sub": 2
+      },
+      "template": "BTGS",
+      "province": "ru_belgorod_shebekinsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_25_mrb_btg1",
+      "side": "RU",
+      "name": "25. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 25,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_borisovsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_25_mrb_btg2",
+      "side": "RU",
+      "name": "25. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 25,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_borisovsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_138_mrb_btg1",
+      "side": "RU",
+      "name": "138. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 138,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_volokonovsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_138_mrb_btg2",
+      "side": "RU",
+      "name": "138. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 138,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_volokonovsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_3_mrd_btg1",
+      "side": "RU",
+      "name": "3. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 3,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_voronezh_olkhovatsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_3_mrd_btg2",
+      "side": "RU",
+      "name": "3. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 3,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_voronezh_olkhovatsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_3_mrd_btg3",
+      "side": "RU",
+      "name": "3. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 3,
+        "sub": 3
+      },
+      "template": "BTGM",
+      "province": "ru_voronezh_olkhovatsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_3_mrd_btg4",
+      "side": "RU",
+      "name": "3. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 3,
+        "sub": 4
+      },
+      "template": "BTGM",
+      "province": "ru_voronezh_olkhovatsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_3_mrd_btg5",
+      "side": "RU",
+      "name": "3. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 3,
+        "sub": 5
+      },
+      "template": "BTGM",
+      "province": "ru_voronezh_olkhovatsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_144_mrd_btg1",
+      "side": "RU",
+      "name": "144. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 144,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_voronezh_kantemirovsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_144_mrd_btg2",
+      "side": "RU",
+      "name": "144. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 144,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_voronezh_kantemirovsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_144_mrd_btg3",
+      "side": "RU",
+      "name": "144. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 144,
+        "sub": 3
+      },
+      "template": "BTGM",
+      "province": "ru_voronezh_kantemirovsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_144_mrd_btg4",
+      "side": "RU",
+      "name": "144. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 144,
+        "sub": 4
+      },
+      "template": "BTGM",
+      "province": "ru_voronezh_kantemirovsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_200_mrb_btg1",
+      "side": "RU",
+      "name": "200. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 200,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_belgorod",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80bvm"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_200_mrb_btg2",
+      "side": "RU",
+      "name": "200. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 200,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_belgorod",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80bvm"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_11_ak_btg1",
+      "side": "RU",
+      "name": "11. armékorps",
+      "nameRef": {
+        "list": "army_corps",
+        "n": 11,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_valuysky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_11_ak_btg2",
+      "side": "RU",
+      "name": "11. armékorps",
+      "nameRef": {
+        "list": "army_corps",
+        "n": 11,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_belgorod_valuysky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_150_mrd_btg1",
+      "side": "RU",
+      "name": "150. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 150,
+        "sub": 1
+      },
+      "template": "BTGS",
+      "province": "ru_rostov_kuybyshevsky",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_150_mrd_btg2",
+      "side": "RU",
+      "name": "150. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 150,
+        "sub": 2
+      },
+      "template": "BTGS",
+      "province": "ru_rostov_kuybyshevsky",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_150_mrd_btg3",
+      "side": "RU",
+      "name": "150. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 150,
+        "sub": 3
+      },
+      "template": "BTGM",
+      "province": "ru_rostov_matveyevo_kurgansky",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_150_mrd_btg4",
+      "side": "RU",
+      "name": "150. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 150,
+        "sub": 4
+      },
+      "template": "BTGM",
+      "province": "ru_rostov_matveyevo_kurgansky",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_150_mrd_btg5",
+      "side": "RU",
+      "name": "150. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 150,
+        "sub": 5
+      },
+      "template": "BTGM",
+      "province": "ru_rostov_matveyevo_kurgansky",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_150_mrd_btg6",
+      "side": "RU",
+      "name": "150. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 150,
+        "sub": 6
+      },
+      "template": "BTGM",
+      "province": "ru_rostov_matveyevo_kurgansky",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_20_mrd_btg1",
+      "side": "RU",
+      "name": "20. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 20,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_rostov_kamensky",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_20_mrd_btg2",
+      "side": "RU",
+      "name": "20. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 20,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_rostov_kamensky",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_20_mrd_btg3",
+      "side": "RU",
+      "name": "20. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 20,
+        "sub": 3
+      },
+      "template": "BTGM",
+      "province": "ru_rostov_kamensky",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_19_mrd_btg1",
+      "side": "RU",
+      "name": "19. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 19,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "UA0114",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_19_mrd_btg2",
+      "side": "RU",
+      "name": "19. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 19,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "UA0114",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_19_mrd_btg3",
+      "side": "RU",
+      "name": "19. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 19,
+        "sub": 3
+      },
+      "template": "BTGM",
+      "province": "UA0114",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_42_mrd_btg1",
+      "side": "RU",
+      "name": "42. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 42,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "UA0106",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_42_mrd_btg2",
+      "side": "RU",
+      "name": "42. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 42,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "UA0106",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_42_mrd_btg3",
+      "side": "RU",
+      "name": "42. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 42,
+        "sub": 3
+      },
+      "template": "BTGM",
+      "province": "UA0106",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_42_mrd_btg4",
+      "side": "RU",
+      "name": "42. motoriserte rifledivisjon",
+      "nameRef": {
+        "list": "mr_division",
+        "n": 42,
+        "sub": 4
+      },
+      "template": "BTGM",
+      "province": "UA0106",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_136_mrb_btg1",
+      "side": "RU",
+      "name": "136. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 136,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "UA0112",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_136_mrb_btg2",
+      "side": "RU",
+      "name": "136. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 136,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "UA0112",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3",
+          "t90a"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_34_mrb_btg1",
+      "side": "RU",
+      "name": "34. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 34,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "UA0106",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_34_mrb_btg2",
+      "side": "RU",
+      "name": "34. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 34,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "UA0106",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_205_mrb_btg1",
+      "side": "RU",
+      "name": "205. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 205,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "UA0114",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_205_mrb_btg2",
+      "side": "RU",
+      "name": "205. motoriserte riflebrigade",
+      "nameRef": {
+        "list": "mr_brigade",
+        "n": 205,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "UA0114",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_126_cdb_btg1",
+      "side": "RU",
+      "name": "126. kystforsvarsbrigade",
+      "nameRef": {
+        "list": "coastal_brigade",
+        "n": 126,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "UA0116",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_126_cdb_btg2",
+      "side": "RU",
+      "name": "126. kystforsvarsbrigade",
+      "nameRef": {
+        "list": "coastal_brigade",
+        "n": 126,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "UA0116",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_810_nib_btg1",
+      "side": "RU",
+      "name": "810. marineinfanteribrigade",
+      "nameRef": {
+        "list": "naval_infantry_brigade",
+        "n": 810,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "UA8500000",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80bv"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_810_nib_btg2",
+      "side": "RU",
+      "name": "810. marineinfanteribrigade",
+      "nameRef": {
+        "list": "naval_infantry_brigade",
+        "n": 810,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "UA8500000",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80bv"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_336_nib_btg1",
+      "side": "RU",
+      "name": "336. marineinfanteribrigade",
+      "nameRef": {
+        "list": "naval_infantry_brigade",
+        "n": 336,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "UA0118",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80bv"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_336_nib_btg2",
+      "side": "RU",
+      "name": "336. marineinfanteribrigade",
+      "nameRef": {
+        "list": "naval_infantry_brigade",
+        "n": 336,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "UA0118",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t80bv"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_7_vdd_btg1",
+      "side": "RU",
+      "name": "7. luftbårne divisjon",
+      "nameRef": {
+        "list": "vdv_division",
+        "n": 7,
+        "sub": 1
+      },
+      "template": "BTGL",
+      "province": "UA0104",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_7_vdd_btg2",
+      "side": "RU",
+      "name": "7. luftbårne divisjon",
+      "nameRef": {
+        "list": "vdv_division",
+        "n": 7,
+        "sub": 2
+      },
+      "template": "BTGL",
+      "province": "UA0104",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_7_vdd_btg3",
+      "side": "RU",
+      "name": "7. luftbårne divisjon",
+      "nameRef": {
+        "list": "vdv_division",
+        "n": 7,
+        "sub": 3
+      },
+      "template": "BTGL",
+      "province": "UA0104",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_7_vdd_btg4",
+      "side": "RU",
+      "name": "7. luftbårne divisjon",
+      "nameRef": {
+        "list": "vdv_division",
+        "n": 7,
+        "sub": 4
+      },
+      "template": "BTGL",
+      "province": "UA0104",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_56_aab_btg1",
+      "side": "RU",
+      "name": "56. luftangrepsbrigade",
+      "nameRef": {
+        "list": "air_assault_brigade",
+        "n": 56,
+        "sub": 1
+      },
+      "template": "BTGL",
+      "province": "UA0112",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_56_aab_btg2",
+      "side": "RU",
+      "name": "56. luftangrepsbrigade",
+      "nameRef": {
+        "list": "air_assault_brigade",
+        "n": 56,
+        "sub": 2
+      },
+      "template": "BTGL",
+      "province": "UA0112",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 85,
+      "equipmentFill": 100,
+      "experience": 3,
+      "prefer": {
+        "tank": [
+          "t72b3"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_20_army_btg1",
+      "side": "RU",
+      "name": "20. armé",
+      "nameRef": {
+        "list": "army",
+        "n": 20,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_smolensk",
+      "sector": "reserve",
+      "commander": null,
+      "manning": 75,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_20_army_btg2",
+      "side": "RU",
+      "name": "20. armé",
+      "nameRef": {
+        "list": "army",
+        "n": 20,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_smolensk",
+      "sector": "reserve",
+      "commander": null,
+      "manning": 75,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_20_army_btg3",
+      "side": "RU",
+      "name": "20. armé",
+      "nameRef": {
+        "list": "army",
+        "n": 20,
+        "sub": 3
+      },
+      "template": "BTGM",
+      "province": "ru_smolensk",
+      "sector": "reserve",
+      "commander": null,
+      "manning": 75,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_20_army_btg4",
+      "side": "RU",
+      "name": "20. armé",
+      "nameRef": {
+        "list": "army",
+        "n": 20,
+        "sub": 4
+      },
+      "template": "BTGM",
+      "province": "ru_smolensk",
+      "sector": "reserve",
+      "commander": null,
+      "manning": 75,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_41_army_btg1",
+      "side": "RU",
+      "name": "41. armé",
+      "nameRef": {
+        "list": "army",
+        "n": 41,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_smolensk",
+      "sector": "reserve",
+      "commander": null,
+      "manning": 75,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_41_army_btg2",
+      "side": "RU",
+      "name": "41. armé",
+      "nameRef": {
+        "list": "army",
+        "n": 41,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_smolensk",
+      "sector": "reserve",
+      "commander": null,
+      "manning": 75,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_41_army_btg3",
+      "side": "RU",
+      "name": "41. armé",
+      "nameRef": {
+        "list": "army",
+        "n": 41,
+        "sub": 3
+      },
+      "template": "BTGM",
+      "province": "ru_smolensk",
+      "sector": "reserve",
+      "commander": null,
+      "manning": 75,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_49_army_btg1",
+      "side": "RU",
+      "name": "49. armé",
+      "nameRef": {
+        "list": "army",
+        "n": 49,
+        "sub": 1
+      },
+      "template": "BTGM",
+      "province": "ru_krasnodar",
+      "sector": "reserve",
+      "commander": null,
+      "manning": 75,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_49_army_btg2",
+      "side": "RU",
+      "name": "49. armé",
+      "nameRef": {
+        "list": "army",
+        "n": 49,
+        "sub": 2
+      },
+      "template": "BTGM",
+      "province": "ru_krasnodar",
+      "sector": "reserve",
+      "commander": null,
+      "manning": 75,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_49_army_btg3",
+      "side": "RU",
+      "name": "49. armé",
+      "nameRef": {
+        "list": "army",
+        "n": 49,
+        "sub": 3
+      },
+      "template": "BTGM",
+      "province": "ru_krasnodar",
+      "sector": "reserve",
+      "commander": null,
+      "manning": 75,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_49_army_btg4",
+      "side": "RU",
+      "name": "49. armé",
+      "nameRef": {
+        "list": "army",
+        "n": 49,
+        "sub": 4
+      },
+      "template": "BTGM",
+      "province": "ru_krasnodar",
+      "sector": "reserve",
+      "commander": null,
+      "manning": 75,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_49_army_btg5",
+      "side": "RU",
+      "name": "49. armé",
+      "nameRef": {
+        "list": "army",
+        "n": 49,
+        "sub": 5
+      },
+      "template": "BTGM",
+      "province": "ru_krasnodar",
+      "sector": "reserve",
+      "commander": null,
+      "manning": 75,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_49_army_btg6",
+      "side": "RU",
+      "name": "49. armé",
+      "nameRef": {
+        "list": "army",
+        "n": 49,
+        "sub": 6
+      },
+      "template": "BTGM",
+      "province": "ru_krasnodar",
+      "sector": "reserve",
+      "commander": null,
+      "manning": 75,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_49_army_btg7",
+      "side": "RU",
+      "name": "49. armé",
+      "nameRef": {
+        "list": "army",
+        "n": 49,
+        "sub": 7
+      },
+      "template": "BTGM",
+      "province": "ru_krasnodar",
+      "sector": "reserve",
+      "commander": null,
+      "manning": 75,
+      "equipmentFill": 100,
+      "experience": 2,
+      "prefer": {
+        "tank": [
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_dnr_1_1",
+      "side": "RU",
+      "name": "1. brigade (1. armékorps)",
+      "nameRef": {
+        "list": "dnr_brigade",
+        "n": 1,
+        "sub": 1
+      },
+      "template": "DLNR",
+      "province": "UA1406003",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 60,
+      "equipmentFill": 100,
+      "experience": 1,
+      "prefer": {
+        "tank": [
+          "t64bv",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_dnr_1_2",
+      "side": "RU",
+      "name": "1. brigade (1. armékorps)",
+      "nameRef": {
+        "list": "dnr_brigade",
+        "n": 1,
+        "sub": 2
+      },
+      "template": "DLNR",
+      "province": "UA1408011",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 60,
+      "equipmentFill": 100,
+      "experience": 1,
+      "prefer": {
+        "tank": [
+          "t64bv",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_dnr_3_1",
+      "side": "RU",
+      "name": "3. brigade (1. armékorps)",
+      "nameRef": {
+        "list": "dnr_brigade",
+        "n": 3,
+        "sub": 1
+      },
+      "template": "DLNR",
+      "province": "UA1406005",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 60,
+      "equipmentFill": 100,
+      "experience": 1,
+      "prefer": {
+        "tank": [
+          "t64bv",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_dnr_3_2",
+      "side": "RU",
+      "name": "3. brigade (1. armékorps)",
+      "nameRef": {
+        "list": "dnr_brigade",
+        "n": 3,
+        "sub": 2
+      },
+      "template": "DLNR",
+      "province": "UA1406007",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 60,
+      "equipmentFill": 100,
+      "experience": 1,
+      "prefer": {
+        "tank": [
+          "t64bv",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_dnr_5",
+      "side": "RU",
+      "name": "5. brigade (1. armékorps)",
+      "nameRef": {
+        "list": "dnr_brigade",
+        "n": 5
+      },
+      "template": "DLNR",
+      "province": "UA1408003",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 60,
+      "equipmentFill": 100,
+      "experience": 1,
+      "prefer": {
+        "tank": [
+          "t64bv",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_dnr_100",
+      "side": "RU",
+      "name": "100. brigade (1. armékorps)",
+      "nameRef": {
+        "list": "dnr_brigade",
+        "n": 100
+      },
+      "template": "DLNR",
+      "province": "UA1410003",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 60,
+      "equipmentFill": 100,
+      "experience": 1,
+      "prefer": {
+        "tank": [
+          "t64bv",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_dnr_9",
+      "side": "RU",
+      "name": "9. regiment (1. armékorps)",
+      "nameRef": {
+        "list": "dnr_regiment",
+        "n": 9
+      },
+      "template": "DLNR",
+      "province": "UA1410007",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 60,
+      "equipmentFill": 100,
+      "experience": 1,
+      "prefer": {
+        "tank": [
+          "t64bv",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_dnr_11",
+      "side": "RU",
+      "name": "11. regiment (1. armékorps)",
+      "nameRef": {
+        "list": "dnr_regiment",
+        "n": 11
+      },
+      "template": "DLNR",
+      "province": "UA1408007",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 60,
+      "equipmentFill": 100,
+      "experience": 1,
+      "prefer": {
+        "tank": [
+          "t64bv",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_lnr_2_1",
+      "side": "RU",
+      "name": "2. brigade (2. armékorps)",
+      "nameRef": {
+        "list": "lnr_brigade",
+        "n": 2,
+        "sub": 1
+      },
+      "template": "DLNR",
+      "province": "UA4406001",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 60,
+      "equipmentFill": 100,
+      "experience": 1,
+      "prefer": {
+        "tank": [
+          "t64bv",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_lnr_2_2",
+      "side": "RU",
+      "name": "2. brigade (2. armékorps)",
+      "nameRef": {
+        "list": "lnr_brigade",
+        "n": 2,
+        "sub": 2
+      },
+      "template": "DLNR",
+      "province": "UA4402005",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 60,
+      "equipmentFill": 100,
+      "experience": 1,
+      "prefer": {
+        "tank": [
+          "t64bv",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_lnr_4_1",
+      "side": "RU",
+      "name": "4. brigade (2. armékorps)",
+      "nameRef": {
+        "list": "lnr_brigade",
+        "n": 4,
+        "sub": 1
+      },
+      "template": "DLNR",
+      "province": "UA4402001",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 60,
+      "equipmentFill": 100,
+      "experience": 1,
+      "prefer": {
+        "tank": [
+          "t64bv",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_lnr_4_2",
+      "side": "RU",
+      "name": "4. brigade (2. armékorps)",
+      "nameRef": {
+        "list": "lnr_brigade",
+        "n": 4,
+        "sub": 2
+      },
+      "template": "DLNR",
+      "province": "UA4402003",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 60,
+      "equipmentFill": 100,
+      "experience": 1,
+      "prefer": {
+        "tank": [
+          "t64bv",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_lnr_7",
+      "side": "RU",
+      "name": "7. brigade (2. armékorps)",
+      "nameRef": {
+        "list": "lnr_brigade",
+        "n": 7
+      },
+      "template": "DLNR",
+      "province": "UA4406003",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 60,
+      "equipmentFill": 100,
+      "experience": 1,
+      "prefer": {
+        "tank": [
+          "t64bv",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_lnr_6",
+      "side": "RU",
+      "name": "6. regiment (2. armékorps)",
+      "nameRef": {
+        "list": "lnr_regiment",
+        "n": 6
+      },
+      "template": "DLNR",
+      "province": "UA4404001",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 60,
+      "equipmentFill": 100,
+      "experience": 1,
+      "prefer": {
+        "tank": [
+          "t64bv",
+          "t72b"
+        ]
+      },
+      "source": "estimate"
+    },
+    {
+      "id": "ru_210_artb",
+      "side": "RU",
+      "name": "210. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 210
+      },
+      "template": "ARTB",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ru_212_artb",
+      "side": "RU",
+      "name": "212. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 212
+      },
+      "template": "ARTB",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ru_214_artb",
+      "side": "RU",
+      "name": "214. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 214
+      },
+      "template": "ARTB",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ru_216_artb",
+      "side": "RU",
+      "name": "216. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 216
+      },
+      "template": "ARTB",
+      "province": "ru_bryansk_trubchevsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ru_288_artb",
+      "side": "RU",
+      "name": "288. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 288
+      },
+      "template": "ARTB",
+      "province": "ru_belgorod_belgorodsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ru_218_artb",
+      "side": "RU",
+      "name": "218. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 218
+      },
+      "template": "ARTB",
+      "province": "ru_voronezh_olkhovatsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ru_291_artb",
+      "side": "RU",
+      "name": "291. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 291
+      },
+      "template": "ARTB",
+      "province": "ru_rostov_matveyevo_kurgansky",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ru_220_artb",
+      "side": "RU",
+      "name": "220. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 220
+      },
+      "template": "ARTB",
+      "province": "ru_rostov_kamensky",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ru_222_artb",
+      "side": "RU",
+      "name": "222. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 222
+      },
+      "template": "ARTB",
+      "province": "UA0106",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ru_224_artb",
+      "side": "RU",
+      "name": "224. artilleribrigade",
+      "nameRef": {
+        "list": "artillery_brigade",
+        "n": 224
+      },
+      "template": "ARTB",
+      "province": "UA0114",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ru_230_rakb",
+      "side": "RU",
+      "name": "230. rakettartilleribrigade",
+      "nameRef": {
+        "list": "rocket_brigade",
+        "n": 230
+      },
+      "template": "RAKB",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ru_232_rakb",
+      "side": "RU",
+      "name": "232. rakettartilleribrigade",
+      "nameRef": {
+        "list": "rocket_brigade",
+        "n": 232
+      },
+      "template": "RAKB",
+      "province": "by_gomel",
+      "sector": "kyiv_from_north",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ru_234_rakb",
+      "side": "RU",
+      "name": "234. rakettartilleribrigade",
+      "nameRef": {
+        "list": "rocket_brigade",
+        "n": 234
+      },
+      "template": "RAKB",
+      "province": "ru_kursk_rylsky",
+      "sector": "kyiv_from_northeast",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ru_236_rakb",
+      "side": "RU",
+      "name": "236. rakettartilleribrigade",
+      "nameRef": {
+        "list": "rocket_brigade",
+        "n": 236
+      },
+      "template": "RAKB",
+      "province": "ru_belgorod_belgorodsky",
+      "sector": "kharkiv_sumy",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ru_238_rakb",
+      "side": "RU",
+      "name": "238. rakettartilleribrigade",
+      "nameRef": {
+        "list": "rocket_brigade",
+        "n": 238
+      },
+      "template": "RAKB",
+      "province": "ru_rostov_kuybyshevsky",
+      "sector": "donbas",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ru_79_rakb",
+      "side": "RU",
+      "name": "79. rakettartilleribrigade",
+      "nameRef": {
+        "list": "rocket_brigade",
+        "n": 79
+      },
+      "template": "RAKB",
+      "province": "UA0106",
+      "sector": "south_from_crimea",
+      "commander": null,
+      "manning": 80,
+      "equipmentFill": 100,
+      "experience": 2,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_100_ter",
+      "side": "UA",
+      "name": "100. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 100
+      },
+      "template": "TER",
+      "province": "UA0708017",
+      "sector": "west",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_101_ter",
+      "side": "UA",
+      "name": "101. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 101
+      },
+      "template": "TER",
+      "province": "UA2110023",
+      "sector": "west",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_102_ter",
+      "side": "UA",
+      "name": "102. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 102
+      },
+      "template": "TER",
+      "province": "UA2604019",
+      "sector": "west",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_103_ter",
+      "side": "UA",
+      "name": "103. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 103
+      },
+      "template": "TER",
+      "province": "UA4606025",
+      "sector": "west",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_104_ter",
+      "side": "UA",
+      "name": "104. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 104
+      },
+      "template": "TER",
+      "province": "UA5606047",
+      "sector": "west",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_105_ter",
+      "side": "UA",
+      "name": "105. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 105
+      },
+      "template": "TER",
+      "province": "UA6104007",
+      "sector": "west",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_106_ter",
+      "side": "UA",
+      "name": "106. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 106
+      },
+      "template": "TER",
+      "province": "UA6804047",
+      "sector": "west",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_107_ter",
+      "side": "UA",
+      "name": "107. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 107
+      },
+      "template": "TER",
+      "province": "UA7306061",
+      "sector": "west",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_108_ter",
+      "side": "UA",
+      "name": "108. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 108
+      },
+      "template": "TER",
+      "province": "UA1202001",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_109_ter",
+      "side": "UA",
+      "name": "109. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 109
+      },
+      "template": "TER",
+      "province": "UA1412009",
+      "sector": "joint_forces_luhansk_donetsk",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_110_ter",
+      "side": "UA",
+      "name": "110. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 110
+      },
+      "template": "TER",
+      "province": "UA2306007",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_111_ter",
+      "side": "UA",
+      "name": "111. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 111
+      },
+      "template": "TER",
+      "province": "UA4412011",
+      "sector": "joint_forces_luhansk_donetsk",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_112_ter",
+      "side": "UA",
+      "name": "112. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 112
+      },
+      "template": "TER",
+      "province": "UA8000000",
+      "sector": "kyiv_defence",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_113_ter",
+      "side": "UA",
+      "name": "113. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 113
+      },
+      "template": "TER",
+      "province": "UA6312027",
+      "sector": "sumy_kharkiv",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_114_ter",
+      "side": "UA",
+      "name": "114. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 114
+      },
+      "template": "TER",
+      "province": "UA3206005",
+      "sector": "kyiv_defence",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_115_ter",
+      "side": "UA",
+      "name": "115. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 115
+      },
+      "template": "TER",
+      "province": "UA1804019",
+      "sector": "kyiv_zhytomyr_chernihiv",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_116_ter",
+      "side": "UA",
+      "name": "116. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 116
+      },
+      "template": "TER",
+      "province": "UA5308037",
+      "sector": "sumy_kharkiv",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_117_ter",
+      "side": "UA",
+      "name": "117. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 117
+      },
+      "template": "TER",
+      "province": "UA5908027",
+      "sector": "sumy_kharkiv",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_118_ter",
+      "side": "UA",
+      "name": "118. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 118
+      },
+      "template": "TER",
+      "province": "UA7108049",
+      "sector": "west",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_119_ter",
+      "side": "UA",
+      "name": "119. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 119
+      },
+      "template": "TER",
+      "province": "UA7410039",
+      "sector": "chernihiv_sumy",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_120_ter",
+      "side": "UA",
+      "name": "120. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 120
+      },
+      "template": "TER",
+      "province": "UA0502003",
+      "sector": "west",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_121_ter",
+      "side": "UA",
+      "name": "121. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 121
+      },
+      "template": "TER",
+      "province": "UA3504021",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_122_ter",
+      "side": "UA",
+      "name": "122. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 122
+      },
+      "template": "TER",
+      "province": "UA5110027",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_123_ter",
+      "side": "UA",
+      "name": "123. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 123
+      },
+      "template": "TER",
+      "province": "UA4806015",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    },
+    {
+      "id": "ua_124_ter",
+      "side": "UA",
+      "name": "124. territorialforsvarsbrigade",
+      "nameRef": {
+        "list": "territorial_brigade",
+        "n": 124
+      },
+      "template": "TER",
+      "province": "UA6510015",
+      "sector": "kherson_zaporizhzhia",
+      "commander": null,
+      "manning": 30,
+      "equipmentFill": 0,
+      "experience": 1,
+      "source": "estimate"
+    }
+  ],
+  "commanders": [
+    {
+      "hq": "ua_supreme_command",
+      "side": "UA",
+      "person": "ua_zaluzhnyi",
+      "role": "field",
+      "sectors": [
+        "all"
+      ]
+    },
+    {
+      "hq": "ua_general_staff",
+      "side": "UA",
+      "person": "ua_shaptala",
+      "role": "staff",
+      "sectors": []
+    },
+    {
+      "hq": "ua_land_forces_kyiv",
+      "side": "UA",
+      "person": "ua_syrskyi",
+      "role": "field",
+      "sectors": [
+        "kyiv_defence"
+      ]
+    },
+    {
+      "hq": "ua_joint_forces",
+      "side": "UA",
+      "person": "ua_pavliuk",
+      "role": "field",
+      "sectors": [
+        "joint_forces_luhansk_donetsk"
+      ]
+    },
+    {
+      "hq": "ua_oc_south",
+      "side": "UA",
+      "person": "ua_kovalchuk",
+      "role": "field",
+      "sectors": [
+        "kherson_zaporizhzhia"
+      ]
+    },
+    {
+      "hq": "ua_oc_north",
+      "side": "UA",
+      "person": null,
+      "generate": true,
+      "role": "field",
+      "sectors": [
+        "kyiv_zhytomyr_chernihiv",
+        "chernihiv_sumy"
+      ]
+    },
+    {
+      "hq": "ua_oc_east",
+      "side": "UA",
+      "person": null,
+      "generate": true,
+      "role": "field",
+      "sectors": [
+        "sumy_kharkiv"
+      ]
+    },
+    {
+      "hq": "ua_oc_west",
+      "side": "UA",
+      "person": null,
+      "generate": true,
+      "role": "field",
+      "sectors": [
+        "west"
+      ]
+    },
+    {
+      "hq": "ru_general_staff",
+      "side": "RU",
+      "person": "ru_gerasimov",
+      "role": "staff",
+      "sectors": [
+        "all"
+      ],
+      "note": "No joint commander of the operation until April 2022 (-10 % coordination between axes)"
+    },
+    {
+      "hq": "ru_eastern_md",
+      "side": "RU",
+      "person": "ru_chaiko",
+      "role": "field",
+      "sectors": [
+        "kyiv_from_north"
+      ]
+    },
+    {
+      "hq": "ru_central_md",
+      "side": "RU",
+      "person": "ru_lapin",
+      "role": "field",
+      "sectors": [
+        "kyiv_from_northeast"
+      ]
+    },
+    {
+      "hq": "ru_western_md",
+      "side": "RU",
+      "person": "ru_zhuravlyov",
+      "role": "field",
+      "sectors": [
+        "kharkiv_sumy"
+      ]
+    },
+    {
+      "hq": "ru_southern_md",
+      "side": "RU",
+      "person": "ru_dvornikov",
+      "role": "field",
+      "sectors": [
+        "donbas",
+        "south_from_crimea"
+      ]
+    },
+    {
+      "hq": "ru_8_gda",
+      "side": "RU",
+      "person": "ru_mordvichev",
+      "role": "field",
+      "sectors": [
+        "donbas"
+      ]
+    },
+    {
+      "hq": "ru_1_gta",
+      "side": "RU",
+      "person": "ru_kisel",
+      "role": "field",
+      "sectors": [
+        "kharkiv_sumy"
+      ],
+      "note": "Reported"
+    },
+    {
+      "hq": "ru_vdv",
+      "side": "RU",
+      "person": "ru_serdyukov",
+      "role": "field",
+      "sectors": [
+        "kyiv_from_north",
+        "south_from_crimea"
+      ],
+      "note": "Leads the VDV formations on both axes"
+    },
+    {
+      "hq": "ru_wagner",
+      "side": "RU",
+      "person": "ru_prigozhin",
+      "role": "field",
+      "sectors": [],
+      "note": "No formations of its own before September 2022"
+    }
+  ]
 }

@@ -1,6 +1,7 @@
 // The order queue. The player (via the UI) and the AI both send orders here; only the
 // simulation applies them, at the start of the tick they are scheduled for.
 
+import { orderMove, stopMove } from './movement';
 import type { Command, GameState, Order, Side } from './types';
 
 /** Queue a command. It takes effect at the start of the next tick unless `atTick` is later. */
@@ -32,6 +33,19 @@ export function applyCommand(state: GameState, order: Order): void {
       break;
     case 'setPaused':
       state.paused = c.paused;
+      break;
+    case 'move':
+      // Sorted so a group order gives the same result whatever order the units were picked in.
+      for (const id of [...new Set(c.unitIds)].sort()) {
+        const u = state.units[id];
+        if (u && u.side === order.issuer) orderMove(state, u, c.target);
+      }
+      break;
+    case 'stop':
+      for (const id of [...new Set(c.unitIds)].sort()) {
+        const u = state.units[id];
+        if (u && u.side === order.issuer) stopMove(u);
+      }
       break;
     default: {
       const never: never = c;

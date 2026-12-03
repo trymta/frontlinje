@@ -6,8 +6,10 @@ import { scenarioSchema } from '../sim/scenario';
 import { createGameState } from '../sim/state';
 import { applyPendingOrders, step } from '../sim/tick';
 import { dateAtTick, formatIsoDate } from '../sim/time';
+import { remainingCentihours, routeFor, unitIds, unitSpeed } from '../sim/movement';
+import { templateInfo, UNIT_TYPE_STATS } from '../sim/unitTypes';
 import type { GameState, ProvinceStatic } from '../sim/types';
-import type { ClockSnapshot, ControlSnapshot, FromWorker, ToWorker } from './protocol';
+import type { ClockSnapshot, ControlSnapshot, FromWorker, RouteView, ToWorker, UnitView } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -45,6 +47,75 @@ function control(s: GameState): ControlSnapshot {
   return { owner, controlPct, greyZone };
 }
 
+function unitViews(s: GameState): UnitView[] {
+  return unitIds(s).map((id) => {
+    const u = s.units[id]!;
+    const t = templateInfo(u.template);
+    const m = u.move;
+    return {
+      id,
+      side: u.side,
+      name: u.name,
+      template: u.template,
+      type: u.type,
+      symbol: t.symbol ?? UNIT_TYPE_STATS[u.type].symbol,
+      echelon: t.echelon,
+      men: u.men,
+      menFull: t.men,
+      manning: u.manning,
+      equipmentFill: u.equipmentFill,
+      org: u.org,
+      sector: u.sector,
+      province: u.province,
+      legTo: m?.legTo ?? null,
+      legProgress: m && m.legTo !== null && m.legTotal > 0 ? Math.floor((m.legElapsed * 1000) / m.legTotal) : 0,
+      returning: m?.returning ?? false,
+      path: m ? [...m.path] : [],
+      target: m?.target ?? null,
+      etaHours: Math.ceil(remainingCentihours(s, u) / 100),
+    };
+  });
+}
+
+/** Changes whenever something about the units that the UI shows has changed. */
+function unitsKey(s: GameState): string {
+  let h = 0;
+  for (const id of unitIds(s)) {
+    const u = s.units[id]!;
+    const m = u.move;
+    const str = `${u.province}|${m ? `${m.legTo}|${m.legElapsed}|${m.returning}|${m.path.length}|${m.target}` : ''}`;
+    for (let i = 0; i < str.length; i++) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0;
+  }
+  return String(h);
+}
+
+let lastUnitsKey = '';
+function postUnitsIfChanged(s: GameState) {
+  const key = unitsKey(s);
+  if (key === lastUnitsKey) return;
+  lastUnitsKey = key;
+  post({ type: 'units', units: unitViews(s) });
+}
+
+function routePreview(s: GameState, queryId: number, ids: string[], target: string): FromWorker {
+  const routes: RouteView[] = [];
+  const unreachable: string[] = [];
+  for (const id of [...ids].sort()) {
+    const u = s.units[id];
+    if (!u || u.side !== s.playerSide) continue;
+    // Preview from where the unit stands, or from the province it is entering.
+    const from = u.move?.legTo && !u.move.returning ? u.move.legTo : u.province;
+    const r = routeFor(s, u.side, unitSpeed(u), from, target);
+    if (!r) {
+      unreachable.push(id);
+      continue;
+    }
+    const leg = u.move?.legTo && !u.move.returning ? u.move.legTotal - u.move.legElapsed : 0;
+    routes.push({ unitId: id, path: [from, ...r.path], etaHours: Math.ceil((leg + r.cost) / 100) });
+  }
+  return { type: 'route', queryId, target, routes, unreachable };
+}
+
 function controlKey(c: ControlSnapshot): string {
   let h = 0;
   for (let i = 0; i < c.owner.length; i++) h = (Math.imul(h, 31) + c.owner[i]! * 7 + c.controlPct[i]! + c.greyZone[i]! * 101) | 0;
@@ -57,7 +128,10 @@ function loop() {
   last = now;
   if (!state) return;
   if (state.paused) {
-    applyPendingOrders(state);
+    if (state.orderQueue.length) {
+      applyPendingOrders(state);
+      postUnitsIfChanged(state);
+    }
     return;
   }
   carry += dt * TICKS_PER_SECOND[state.speed]!;
@@ -66,6 +140,7 @@ function loop() {
   if (n === 0 && state.orderQueue.length) applyPendingOrders(state);
   while (n-- > 0) step(state);
   post({ type: 'clock', clock: clock(state) });
+  postUnitsIfChanged(state);
   const c = control(state);
   const key = controlKey(c);
   if (key !== lastControlKey) {
@@ -87,14 +162,22 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
       state = createGameState(provinces, scenario, { seed: msg.seed, playerSide: msg.playerSide });
       const c = control(state);
       lastControlKey = controlKey(c);
-      post({ type: 'ready', scenarioId: scenario.id, clock: clock(state), control: c }, [c.owner.buffer, c.controlPct.buffer, c.greyZone.buffer]);
+      lastUnitsKey = unitsKey(state);
+      post({ type: 'ready', scenarioId: scenario.id, clock: clock(state), control: c, units: unitViews(state) }, [
+        c.owner.buffer,
+        c.controlPct.buffer,
+        c.greyZone.buffer,
+      ]);
       last = performance.now();
     } else if (msg.type === 'order' && state) {
       enqueueOrder(state, state.playerSide, msg.command);
       if (state.paused) {
         applyPendingOrders(state);
         post({ type: 'clock', clock: clock(state) });
+        postUnitsIfChanged(state);
       }
+    } else if (msg.type === 'routeQuery' && state) {
+      post(routePreview(state, msg.queryId, msg.unitIds, msg.target));
     }
   } catch (err) {
     post({ type: 'error', message: err instanceof Error ? err.message : String(err) });

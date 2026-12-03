@@ -1,0 +1,109 @@
+// Unit plates with simplified APP-6 symbols (chapter 49.6 in docs/spilldesign2.md).
+// Own units are rectangles, enemies rhombi. The plate is 30 × 22 px, the symbol 18 × 12 px,
+// with the echelon mark above and strength and organisation bars below.
+
+import { COLORS } from './palette';
+
+export interface PlateSpec {
+  side: 'UA' | 'RU';
+  own: boolean;
+  symbol: string;
+  echelon: string;
+  /** Number of formations in the stack (shown when more than one). */
+  count: number;
+  /** 0–100 */
+  strength: number;
+  /** 0–100 */
+  org: number;
+  selected: number;
+  moving: boolean;
+}
+
+const ECHELON_MARK: Record<string, string> = {
+  battalion: 'II',
+  btg: 'II',
+  regiment: 'III',
+  brigade: 'X',
+  division: 'XX',
+  corps: 'XXX',
+};
+
+/** Symbol drawn in an 18 × 12 box with its top-left corner at (x, y). */
+function symbolPath(symbol: string, x: number, y: number): string {
+  const w = 18;
+  const h = 12;
+  const cross = `M${x} ${y}L${x + w} ${y + h}M${x + w} ${y}L${x} ${y + h}`;
+  const oval = `<ellipse cx="${x + w / 2}" cy="${y + h / 2}" rx="${w / 2 - 3}" ry="${h / 2 - 2}" fill="none"/>`;
+  const dot = `<circle cx="${x + w / 2}" cy="${y + h / 2}" r="2.6" fill="currentColor" stroke="none"/>`;
+  switch (symbol) {
+    case 'infantry':
+      return `<path d="${cross}"/>`;
+    case 'mech':
+      return `<path d="${cross}"/>${oval}`;
+    case 'motorized':
+      return `<path d="${cross}M${x + w / 2} ${y}L${x + w / 2} ${y + h}"/>`;
+    case 'tank':
+      return oval;
+    case 'artillery':
+      return dot;
+    case 'rocket':
+      return `${dot}<path d="M${x + w / 2} ${y + h / 2 - 3}L${x + w / 2} ${y + 1}M${x + w / 2 - 2.5} ${y + 3.5}L${x + w / 2} ${y + 1}L${x + w / 2 + 2.5} ${y + 3.5}"/>`;
+    case 'air_assault':
+      return `<path d="${cross}M${x + 4} ${y + 2.5}Q${x + 6.5} ${y - 1} ${x + 9} ${y + 2.5}Q${x + 11.5} ${y - 1} ${x + 14} ${y + 2.5}"/>`;
+    case 'marines':
+      return `<path d="${cross}M${x + w / 2} ${y + h - 5}L${x + w / 2} ${y + h}M${x + w / 2 - 3} ${y + h - 1.5}Q${x + w / 2} ${y + h + 1.5} ${x + w / 2 + 3} ${y + h - 1.5}"/>`;
+    case 'special':
+      return `<text x="${x + w / 2}" y="${y + h - 2}" font-size="8" text-anchor="middle" fill="currentColor" stroke="none">SOF</text>`;
+    default:
+      return `<path d="${cross}"/>`;
+  }
+}
+
+const sideColor = (side: 'UA' | 'RU') => (side === 'UA' ? COLORS.ukraine : COLORS.russia);
+const sideFill = (side: 'UA' | 'RU') => (side === 'UA' ? '#C9D3E0' : '#E2CCC6');
+
+/** SVG markup for a plate. 38 × 40 px including the echelon mark, count badge and bars. */
+export function plateSvg(p: PlateSpec): string {
+  const W = 38;
+  const H = 40;
+  const ox = 4; // plate left
+  const oy = 9; // plate top
+  const stroke = sideColor(p.side);
+  const fill = sideFill(p.side);
+  const ring = p.selected ? COLORS.brass : 'none';
+  let frame: string;
+  if (p.own) {
+    frame = `<rect x="${ox}" y="${oy}" width="30" height="22" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+    if (p.selected) frame = `<rect x="${ox - 3}" y="${oy - 3}" width="36" height="28" rx="3" fill="none" stroke="${ring}" stroke-width="2.5"/>` + frame;
+  } else {
+    const cx = ox + 15;
+    const cy = oy + 11;
+    const pts = `${cx},${cy - 13} ${cx + 15},${cy} ${cx},${cy + 13} ${cx - 15},${cy}`;
+    frame = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+    if (p.selected)
+      frame = `<polygon points="${cx},${cy - 17} ${cx + 19},${cy} ${cx},${cy + 17} ${cx - 19},${cy}" fill="none" stroke="${ring}" stroke-width="2.5"/>` + frame;
+  }
+  const symW = p.own ? 18 : 14;
+  const symbol = p.own ? symbolPath(p.symbol, ox + 6, oy + 5) : `<g transform="translate(${ox + 15 - symW / 2} ${oy + 6}) scale(${symW / 18})">${symbolPath(p.symbol, 0, 0)}</g>`;
+  const mark = ECHELON_MARK[p.echelon] ?? '';
+  const bars =
+    `<rect x="${ox}" y="${oy + 25}" width="30" height="3" fill="#00000033"/>` +
+    `<rect x="${ox}" y="${oy + 25}" width="${(30 * Math.max(0, Math.min(100, p.strength))) / 100}" height="3" fill="#5E7D3A"/>` +
+    `<rect x="${ox}" y="${oy + 29}" width="30" height="3" fill="#00000033"/>` +
+    `<rect x="${ox}" y="${oy + 29}" width="${(30 * Math.max(0, Math.min(100, p.org))) / 100}" height="3" fill="#B8912F"/>`;
+  const badge =
+    p.count > 1
+      ? `<circle cx="${W - 5}" cy="8" r="6.5" fill="${COLORS.ink}"/><text x="${W - 5}" y="10.8" font-size="8.5" font-weight="700" text-anchor="middle" fill="${COLORS.frontLight}">${p.count > 99 ? '99' : p.count}</text>`
+      : '';
+  const moving = p.moving ? `<path d="M${ox - 3} ${oy + 11}l-3 -3v6z" fill="${COLORS.ink}"/>` : '';
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
+    frame +
+    `<g stroke="${COLORS.ink}" stroke-width="1.3" fill="none" color="${COLORS.ink}" stroke-linecap="round">${symbol}</g>` +
+    `<text x="${ox + 15}" y="${oy - 2}" font-size="7.5" font-weight="700" text-anchor="middle" fill="${COLORS.ink}" letter-spacing="0.5">${mark}</text>` +
+    bars +
+    badge +
+    moving +
+    `</svg>`
+  );
+}

@@ -82,6 +82,24 @@ describe('map.json', () => {
   it('crosses the Dnipro somewhere', () => {
     expect(map.provinces.some((p) => p.neighbors.some((n) => n.river === 'Dnipro'))).toBe(true);
   });
+
+  it('Belarus borders Russia (Gomel–Bryansk, Mogilev and Vitebsk–Smolensk)', () => {
+    const ruNeighbours = (id: string) => byId.get(id)!.neighbors.filter((n) => n.id.startsWith('ru_')).map((n) => n.id);
+    expect(ruNeighbours('by_gomel').some((id) => id.startsWith('ru_bryansk_'))).toBe(true);
+    expect(ruNeighbours('by_mogilev')).toContain('ru_smolensk');
+    expect(ruNeighbours('by_vitebsk')).toContain('ru_smolensk');
+  });
+
+  it('borders across the Dnipro reservoirs count as Dnipro crossings', () => {
+    const river = (a: string, b: string) => byId.get(a)!.neighbors.find((n) => n.id === b)?.river;
+    expect(river('UA7108047', 'UA7104013')).toBe('Dnipro'); // Kremenchuk reservoir
+    expect(river('UA3212013', 'UA3204007')).toBe('Dnipro'); // Kaniv reservoir (override)
+    expect(river('UA1208015', 'UA2304011')).toBe('Dnipro'); // Kakhovka reservoir (override)
+  });
+
+  it('every province centre is an integer point', () => {
+    for (const p of map.provinces) expect(p.center.every((v) => Number.isInteger(v)), p.id).toBe(true);
+  });
 });
 
 describe('translations', () => {

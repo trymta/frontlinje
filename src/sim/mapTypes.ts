@@ -13,8 +13,6 @@ export type FlatPolygon = FlatRing[];
 export interface MapProvince extends ProvinceStatic {
   /** Polygons of the province in map units. */
   polygons: FlatPolygon[];
-  /** A point inside the province, in map units. */
-  center: [number, number];
   /** Display name of the raion (the `raion` field holds its id). */
   raionName?: string;
 }
