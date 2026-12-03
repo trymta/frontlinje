@@ -23,7 +23,7 @@ export interface ControlSnapshot {
   owner: Uint8Array;
   controlPct: Uint8Array;
   greyZone: Uint8Array;
-  /** Fortification levels in hundredths (0–500). */
+  /** Fortification levels in hundredths (0–500), rounded down from the simulation's finer scale. */
   trenches: Uint16Array;
   mines: Uint16Array;
   obstacles: Uint16Array;
@@ -112,6 +112,15 @@ export interface PlanView {
   executing: boolean;
 }
 
+/** An entry in the message feed. Unit ids are resolved to names by the worker where it can. */
+export interface EventView {
+  tick: number;
+  key: string;
+  params: Record<string, string | number>;
+  /** The unit an event is about, if the player has seen it. */
+  unit?: { side: Side; name: UnitName; template: string };
+}
+
 export interface WorldSnapshot {
   battles: BattleView[];
   bridges: BridgeView[];
@@ -121,6 +130,8 @@ export interface WorldSnapshot {
   night: boolean;
   casualties: Record<Side, Casualties>;
   prisoners: Record<Side, number>;
+  /** The latest events, newest last. */
+  events: EventView[];
 }
 
 export interface RouteView {

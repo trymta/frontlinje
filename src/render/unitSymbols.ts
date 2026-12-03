@@ -17,6 +17,8 @@ export interface PlateSpec {
   org: number;
   selected: number;
   moving: boolean;
+  /** Every formation in the stack is dug in: a trench line under the plate. */
+  dug?: boolean;
 }
 
 const ECHELON_MARK: Record<string, string> = {
@@ -52,6 +54,10 @@ function symbolPath(symbol: string, x: number, y: number): string {
       return `<path d="${cross}M${x + 4} ${y + 2.5}Q${x + 6.5} ${y - 1} ${x + 9} ${y + 2.5}Q${x + 11.5} ${y - 1} ${x + 14} ${y + 2.5}"/>`;
     case 'marines':
       return `<path d="${cross}M${x + w / 2} ${y + h - 5}L${x + w / 2} ${y + h}M${x + w / 2 - 3} ${y + h - 1.5}Q${x + w / 2} ${y + h + 1.5} ${x + w / 2 + 3} ${y + h - 1.5}"/>`;
+    case 'engineer':
+      return `<path d="M${x + 3} ${y + h - 3}L${x + 3} ${y + 4}L${x + w - 3} ${y + 4}L${x + w - 3} ${y + h - 3}M${x + w / 2} ${y + 4}L${x + w / 2} ${y + h - 3}"/>`;
+    case 'unknown':
+      return `<text x="${x + w / 2}" y="${y + h - 1}" font-size="11" font-weight="700" text-anchor="middle" fill="currentColor" stroke="none">?</text>`;
     case 'special':
       return `<text x="${x + w / 2}" y="${y + h - 2}" font-size="8" text-anchor="middle" fill="currentColor" stroke="none">SOF</text>`;
     default:
@@ -96,6 +102,8 @@ export function plateSvg(p: PlateSpec): string {
       ? `<circle cx="${W - 5}" cy="8" r="6.5" fill="${COLORS.ink}"/><text x="${W - 5}" y="10.8" font-size="8.5" font-weight="700" text-anchor="middle" fill="${COLORS.frontLight}">${p.count > 99 ? '99' : p.count}</text>`
       : '';
   const moving = p.moving ? `<path d="M${ox - 3} ${oy + 11}l-3 -3v6z" fill="${COLORS.ink}"/>` : '';
+  // Trench symbol: a line with teeth towards the enemy, under the bars.
+  const dug = p.dug ? `<path d="M${ox} ${oy + 35}H${ox + 30}M${ox + 4} ${oy + 35}v-2M${ox + 11} ${oy + 35}v-2M${ox + 18} ${oy + 35}v-2M${ox + 25} ${oy + 35}v-2" stroke="${COLORS.road}" stroke-width="1.6" fill="none"/>` : '';
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
     frame +
@@ -104,6 +112,7 @@ export function plateSvg(p: PlateSpec): string {
     bars +
     badge +
     moving +
+    dug +
     `</svg>`
   );
 }

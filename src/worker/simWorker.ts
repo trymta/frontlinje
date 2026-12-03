@@ -11,8 +11,8 @@ import { manningBp } from '../sim/combat';
 import { isNight } from '../sim/environment';
 import { intelMap } from '../sim/intel';
 import { templateInfo, UNIT_TYPE_STATS } from '../sim/unitTypes';
-import type { GameState, ProvinceStatic } from '../sim/types';
-import type { ClockSnapshot, ControlSnapshot, FromWorker, RouteView, ToWorker, UnitView, WorldSnapshot } from './protocol';
+import { FORT_LEVEL, type GameState, type ProvinceStatic } from '../sim/types';
+import type { ClockSnapshot, ControlSnapshot, EventView, FromWorker, RouteView, ToWorker, UnitView, WorldSnapshot } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -49,9 +49,9 @@ function control(s: GameState): ControlSnapshot {
     owner[i] = p.owner === 'RU' ? 1 : 0;
     controlPct[i] = p.controlPct;
     greyZone[i] = p.greyZone ? 1 : 0;
-    trenches[i] = p.fortifications.trenches;
-    mines[i] = p.fortifications.mines;
-    obstacles[i] = p.fortifications.obstacles;
+    trenches[i] = Math.floor((p.fortifications.trenches * 100) / FORT_LEVEL);
+    mines[i] = Math.floor((p.fortifications.mines * 100) / FORT_LEVEL);
+    obstacles[i] = Math.floor((p.fortifications.obstacles * 100) / FORT_LEVEL);
   });
   return { owner, controlPct, greyZone, trenches, mines, obstacles };
 }
@@ -106,8 +106,17 @@ function world(s: GameState): WorldSnapshot {
     night: isNight(s),
     casualties: { UA: { ...s.casualties.UA }, RU: { ...s.casualties.RU } },
     prisoners: { ...s.prisoners },
+    events: s.eventLog.slice(-EVENTS_SHOWN).map((e): EventView => {
+      const params = { ...(e.params ?? {}) };
+      const seen = typeof params['unit'] === 'string' ? seenUnits.get(params['unit']) : undefined;
+      return seen ? { tick: e.tick, key: e.key, params, unit: seen } : { tick: e.tick, key: e.key, params };
+    }),
   };
 }
+
+const EVENTS_SHOWN = 6;
+/** Names of units the player has identified, so events about them can name them after they are gone. */
+const seenUnits = new Map<string, NonNullable<EventView['unit']>>();
 
 let lastWorldKey = '';
 function postWorldIfChanged(s: GameState) {
@@ -188,6 +197,7 @@ function unitViews(s: GameState): UnitView[] {
       // Identified enemies: type and size, not their orders.
       Object.assign(v, { path: [], target: null, etaHours: 0, attackTarget: null, attackType: null, prepareIn: 0, plan: null, sector: '' });
     }
+    if (lv === 'identified') seenUnits.set(id, { side: u.side, name: u.name, template: u.template });
     out.push(v);
   }
   return out;
@@ -196,6 +206,11 @@ function unitViews(s: GameState): UnitView[] {
 /** Changes whenever something about the units that the UI shows has changed. */
 function unitsKey(s: GameState): string {
   let h = 0;
+  // Intel changes with night, weather and battles even when no unit moves.
+  for (const [id, lv] of intelMap(s, s.playerSide)) {
+    const str = `${id}${lv}`;
+    for (let i = 0; i < str.length; i++) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0;
+  }
   for (const id of unitIds(s)) {
     const u = s.units[id]!;
     const m = u.move;
@@ -284,6 +299,7 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
       const provinces: ProvinceStatic[] = msg.provinces;
       order = provinces.map((p) => p.id);
       state = createGameState(provinces, scenario, { seed: msg.seed, playerSide: msg.playerSide }, msg.bridges);
+      seenUnits.clear();
       const c = control(state);
       lastControlKey = controlKey(c);
       lastUnitsKey = unitsKey(state);

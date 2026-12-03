@@ -39,3 +39,14 @@ open where a road from OpenStreetMap crosses it (a bridge or a dam).
 
 `center-overrides.json` sets the centre (lon, lat) of a large province where the middle of its
 area is a poor place for units, such as Gomel oblast.
+
+`bridge-names.json` names the bridges and dams that `build-map` finds where a main road from
+OpenStreetMap crosses the Dnipro (or another rule river), and gives them fixed ids such as
+`inf_paton_bridge`. A name matches the OSM road name (`osm`, an empty string matches unnamed
+crossings) and optionally the provinces on each side. Bridges without an entry get numbered ids
+from north to south, such as `inf_br_dnipro_3`. Game text for the names lives in the
+translation files under `bridge.<id>`.
+
+`extra-crossings.json` adds crossings that the rule rivers and roads do not find, such as the
+Kerch bridge between Crimea and Krasnodar krai: a neighbour pair, the river, the road class and
+a bridge id.
