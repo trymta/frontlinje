@@ -15,6 +15,8 @@ export const unitTypeSchema = z.object({
   defense: z.number().int().min(0),
   hardness: z.number().int().min(0).max(100),
   supplyPerDay: z.number().int().min(0),
+  droneExposure: z.number().int().min(0).max(100),
+  heavy: z.boolean(),
 });
 
 export const templateSchema = z.object({
@@ -23,6 +25,9 @@ export const templateSchema = z.object({
   men: z.number().int().positive(),
   side: z.enum(['UA', 'RU']),
   symbol: z.string().optional(),
+  /** Battalions in the formation (front width, dig points), engineer battalions among them. */
+  battalions: z.number().int().min(1),
+  engineers: z.number().int().min(0),
 });
 
 export const unitTypesFileSchema = z.object({

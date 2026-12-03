@@ -995,6 +995,11 @@
       "controlPct": 0,
       "greyZone": false
     },
+    "UA6506017_rb": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
     "UA6506019": {
       "owner": "RU",
       "controlPct": 0,
@@ -1072,7 +1077,7 @@
     },
     "UA6510001": {
       "owner": "RU",
-      "controlPct": 21,
+      "controlPct": 20,
       "greyZone": true
     },
     "UA6510003": {
@@ -1106,6 +1111,11 @@
       "greyZone": true
     },
     "UA6510015": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA6510015_lb": {
       "owner": "RU",
       "controlPct": 0,
       "greyZone": false

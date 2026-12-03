@@ -19,6 +19,8 @@ const RASTER_KM = 0.25;
 const SAMPLE_KM = 0.2;
 /** On a river border that is not between opposite banks, a crossing needs a bridge this close. */
 const BRIDGE_NEAR_KM = 2;
+/** A road crossing of a river border counts as a bridge object if an OSM bridge is this close. */
+const ON_BRIDGE_KM = 0.7;
 /** A crossing is named after the nearest named bridge this close. */
 const NAME_NEAR_KM = 5;
 /** Water between two provinces (outside every polygon) a road may cross in one go. */
@@ -156,11 +158,24 @@ export function borderBanks(
   return [cnt[0]! / cnt[1]!, cnt[2]! / cnt[3]!];
 }
 
+/** One place where a main road crosses a river border. */
+export interface RiverCrossing {
+  /** Point on the border where the road crosses, in map units. */
+  p: XY;
+  cls: RoadClass;
+  /** True if the road part is an OSM bridge or one is close by (false on dams and on land). */
+  onBridge: boolean;
+  /** OSM name of the bridge (or of the road, or of a bridge close by), '' if none. */
+  name: string;
+}
+
 export interface RoadAnalysis {
   /** Best road class across each neighbour border (pair key). */
   edgeRoad: Map<string, RoadClass>;
   /** River borders that a road crosses on a bridge or dam, with the bridge's name. */
   edgeBridge: Map<string, string>;
+  /** Every road crossing of each river border (pair key), in road order. */
+  edgeCrossings: Map<string, RiverCrossing[]>;
   /** km of road inside each province by class. */
   roadKm: Map<string, Record<RoadClass, number>>;
 }
@@ -210,6 +225,7 @@ export function analyseRoads(opts: {
 
   const edgeRoad = new Map<string, RoadClass>();
   const edgeBridge = new Map<string, string>();
+  const edgeCrossings = new Map<string, RiverCrossing[]>();
   const roadKm = new Map<string, Record<RoadClass, number>>();
   const maxGap = MAX_GAP_KM / SAMPLE_KM;
 
@@ -250,10 +266,20 @@ export function analyseRoads(opts: {
             const mid: XY = [(lastPt![0] + p[0]) / 2, (lastPt![1] + p[1]) / 2];
             const near = bridgeNear(mid, BRIDGE_NEAR_KM);
             ok = r.bridge || near !== null || opposite(key);
+            // Every crossing that becomes a bridge object must be on a bridge or dam: a road on
+            // the bank that crosses the coarse river line on land is not one.
+            // (A border with no such crossing keeps its other crossings: those are dams.)
+            const onBridge = r.bridge || bridgeNear(mid, ON_BRIDGE_KM) !== null;
+            if (ok) {
+              let list = edgeCrossings.get(key);
+              if (!list) edgeCrossings.set(key, (list = []));
+              list.push({ p: mid, cls: r.cls, onBridge, name: (r.bridge && r.name) || bridgeNear(mid, ON_BRIDGE_KM) || r.name || '' });
+            }
             if (ok) {
               const name = (r.bridge && r.name) || near || bridgeNear(mid, NAME_NEAR_KM) || r.name || '';
               const cur = edgeRoad.get(key);
               if (!cur || RANK[r.cls] > RANK[cur] || !edgeBridge.get(key)) edgeBridge.set(key, name || edgeBridge.get(key) || '');
+
             }
           }
           if (ok) {
@@ -267,7 +293,7 @@ export function analyseRoads(opts: {
       gap = 0;
     }
   }
-  return { edgeRoad, edgeBridge, roadKm };
+  return { edgeRoad, edgeBridge, edgeCrossings, roadKm };
 }
 
 /** Points along a line at most `step` apart, including every vertex. */

@@ -1,0 +1,21 @@
+{
+  "comment": "Fixed ids for known bridges and dams, matched on the OpenStreetMap name (a substring of it) and, where the name is not unique, on a province the bridge touches. Display names are in src/data/i18n (bridge.<id>). Bridges not listed here get inf_br_<river>_<n>, numbered from north to south.",
+  "bridges": [
+    { "id": "inf_pivnichnyi_bridge", "osm": ["Степана Бандери", "Північний міст"], "province": "UA8000000" },
+    { "id": "inf_podilskyi_bridge", "osm": ["Подільський"], "province": "UA8000000" },
+    { "id": "inf_metro_bridge", "osm": ["міст Метро"], "province": "UA8000000" },
+    { "id": "inf_paton_bridge", "osm": ["міст Патона"], "province": "UA8000000" },
+    { "id": "inf_darnytskyi_bridge", "osm": ["Дарницький"], "province": "UA8000000" },
+    { "id": "inf_pivdennyi_bridge_kyiv", "osm": ["Південний міст"], "province": "UA8000000" },
+    { "id": "inf_kyiv_hpp_dam", "osm": [""], "province": "UA3210001", "kind": "dam" },
+    { "id": "inf_kaniv_dam", "osm": [""], "province": "UA7108015_lb", "kind": "dam" },
+    { "id": "inf_cherkasy_dam", "osm": ["Черкаська дамба"], "kind": "dam" },
+    { "id": "inf_kriukiv_bridge", "osm": ["Крюківський міст"] },
+    { "id": "inf_kamianske_bridge", "osm": ["Лівобережний міст"], "province": "UA1202019" },
+    { "id": "inf_dnipro_old_bridge", "osm": ["Старий міст"], "province": "UA1202001" },
+    { "id": "inf_pivdennyi_bridge_dnipro", "osm": ["Південний міст"], "province": "UA1202001" },
+    { "id": "inf_dniprohes_dam", "osm": ["Соборний проспект"], "province": "UA2306007", "kind": "dam" },
+    { "id": "inf_kakhovka_dam", "osm": [""], "province": "UA6506017", "kind": "dam" },
+    { "id": "inf_antonivskyi_bridge", "osm": ["Антонівський міст"] }
+  ]
+}

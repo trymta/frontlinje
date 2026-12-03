@@ -17,6 +17,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import * as shapefile from 'shapefile';
+import polygonClipping, { type MultiPolygon as PcMulti } from 'polygon-clipping';
 import {
   COORD_UNITS_PER_KM,
   PROJECTION,
@@ -38,9 +39,9 @@ import {
   type XY,
 } from './lib/geo';
 import { OBLAST_BY_CODE, OBLAST_BY_ISO, RU_BORDER_OBLASTS, UA_OBLASTS } from './lib/oblasts';
-import type { MapData, MapProvince, MapRiver, MapCity, FlatPolygon } from '../src/sim/mapTypes';
-import type { Country, Neighbor, ProvinceLevel, Terrain } from '../src/sim/types';
-import { analyseRoads, borderBanks, drawRoads, loadRoads, ProvinceRaster, westRaster, type RoadAnalysis, type RoadFeature } from './lib/roads';
+import type { MapBridge, MapData, MapProvince, MapRiver, MapCity, FlatPolygon } from '../src/sim/mapTypes';
+import type { Country, Neighbor, ProvinceLevel, RoadClass, Terrain } from '../src/sim/types';
+import { analyseRoads, borderBanks, drawRoads, loadRoads, ProvinceRaster, westRaster, type RiverCrossing, type RoadAnalysis, type RoadFeature } from './lib/roads';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const RAW = path.join(ROOT, 'data-raw');
@@ -89,6 +90,10 @@ interface SourceProvince {
   coarse: boolean;
   source: string;
   polys: Poly[];
+  /** Set on the two parts of a province split at the Dnipro (see splitAtDnipro). */
+  bank?: 'left' | 'right';
+  /** Id of the province a split part came from (for the override files). */
+  parent?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -708,6 +713,11 @@ async function main() {
   const provs = [...ua.provinces, ...others].filter((p) => p.polys.length);
   console.log(`Provinces: ${ua.provinces.length} in Ukraine, ${others.length} in Russia and Belarus`);
 
+  const rivers = loadRivers();
+  const roadsFile = path.join(RAW, 'osm', 'roads.geojson');
+  const roads = fs.existsSync(roadsFile) ? loadRoads(roadsFile) : [];
+  splitAtDnipro(provs, dniproLine(rivers), roads);
+
   const topo = buildTopology(provs);
   const pairs = sharedEdges(provs, topo);
   const added = nearBorders(provs, pairs, 2.0, 2.0);
@@ -715,7 +725,6 @@ async function main() {
 
   const simplified = simplifyAll(provs, topo);
 
-  const rivers = loadRivers();
   const riverGrid = new Map<string, [XY, XY, string][]>();
   const cell = 10 * COORD_UNITS_PER_KM;
   for (const r of rivers) {
@@ -783,8 +792,6 @@ async function main() {
   // Dnipro line: if the two sides are on opposite banks, the border is a Dnipro crossing,
   // whatever its shape; a Dnipro flag where both sides are on the same bank is dropped. This
   // also handles provinces that span both banks (Kyiv, Kremenchuk, Kherson, ...).
-  const roadsFile = path.join(RAW, 'osm', 'roads.geojson');
-  const roads = fs.existsSync(roadsFile) ? loadRoads(roadsFile) : [];
   const dniproOpposite = new Set<string>();
   const line = dniproLine(rivers);
   if (line.length) {
@@ -843,7 +850,7 @@ async function main() {
   }
 
   // Main roads and bridges from OpenStreetMap (data-raw/osm/roads.geojson).
-  let roadInfo: RoadAnalysis = { edgeRoad: new Map(), edgeBridge: new Map(), roadKm: new Map() };
+  let roadInfo: RoadAnalysis = { edgeRoad: new Map(), edgeBridge: new Map(), edgeCrossings: new Map(), roadKm: new Map() };
   if (roads.length) {
     roadInfo = analyseRoads({
       roads,
@@ -863,19 +870,48 @@ async function main() {
     }
   } else console.log('Roads: data-raw/osm/roads.geojson missing, no roads or bridges (run scripts/fetch-osm-roads.py)');
 
+  const bridges = buildBridges(riverByPair, roadInfo);
+  const bridgesByPair = new Map<string, string[]>();
+  for (const br of bridges) {
+    const k = pairKey(br.a, br.b);
+    bridgesByPair.set(k, [...(bridgesByPair.get(k) ?? []), br.id]);
+  }
+  console.log(`Bridges: ${bridges.length} on ${bridgesByPair.size} river borders`);
+  for (const br of bridges.filter((b) => b.river === 'Dnipro'))
+    console.log(`  ${br.id}: ${br.osmName || '(unnamed)'} (${br.road}) ${provs[idIndex.get(br.a)!]!.name} – ${provs[idIndex.get(br.b)!]!.name}`);
+
   const neighborsOf = new Map<string, Neighbor[]>();
   for (const key of pairs.keys()) {
     const [a, b] = key.split('#') as [string, string];
     const river = riverByPair.get(key);
     const road = roadInfo.edgeRoad.get(key);
-    const bridge = river && road ? roadInfo.edgeBridge.get(key) || 'bridge' : undefined;
+    const onBridges = river && road ? bridgesByPair.get(key) : undefined;
     const add = (x: string, y: string) => {
       let l = neighborsOf.get(x);
       if (!l) neighborsOf.set(x, (l = []));
-      l.push({ id: y, ...(river ? { river } : {}), ...(road ? { road } : {}), ...(bridge ? { bridge } : {}) });
+      l.push({ id: y, ...(river ? { river } : {}), ...(road ? { road } : {}), ...(onBridges ? { bridges: [...onBridges] } : {}) });
     };
     add(a, b);
     add(b, a);
+  }
+
+  // Crossings over water that is not a shared border (the Kerch bridge).
+  const extraFile = path.join(RAW, 'extra-crossings.json');
+  if (fs.existsSync(extraFile)) {
+    type Extra = { id: string; kind: 'bridge' | 'dam'; a: string; b: string; river: string; road: RoadClass; lonLat: LonLat; osmName: string };
+    for (const x of (JSON.parse(fs.readFileSync(extraFile, 'utf8')) as { crossings: Extra[] }).crossings) {
+      if (!idIndex.has(x.a) || !idIndex.has(x.b)) throw new Error(`extra-crossings.json: unknown province in ${x.id}`);
+      if (pairs.has(pairKey(x.a, x.b))) throw new Error(`extra-crossings.json: ${x.a} and ${x.b} are already neighbours`);
+      const [a, b] = x.a < x.b ? [x.a, x.b] : [x.b, x.a];
+      const [px, py] = projectQ(x.lonLat);
+      bridges.push({ id: x.id, kind: x.kind, river: x.river, a, b, x: px, y: py, road: x.road, osmName: x.osmName });
+      for (const [p, q] of [[a, b], [b, a]] as const) {
+        let l = neighborsOf.get(p);
+        if (!l) neighborsOf.set(p, (l = []));
+        l.push({ id: q, river: x.river, road: x.road, bridges: [x.id] });
+      }
+      console.log(`Extra crossing: ${x.id} ${x.a} – ${x.b}`);
+    }
   }
 
   const provinceOfPoint = (xy: XY): string | null => provs.find((p) => pointInMulti(xy, p.polys))?.id ?? null;
@@ -897,7 +933,7 @@ async function main() {
     const center = override ? projectQ(override) : interiorPoint(simplified[i]!);
     if (override && !pointInMulti(center, p.polys)) throw new Error(`center-overrides.json: ${p.id} centre is outside the province`);
     const population = popBy.get(p.id) ?? 0;
-    const terrain = overrides.provinces?.[p.id] ?? terrainRule(center, population / Math.max(areaKm2, 1));
+    const terrain = overrides.provinces?.[p.id] ?? (p.parent ? overrides.provinces?.[p.parent] : undefined) ?? terrainRule(center, population / Math.max(areaKm2, 1));
     const neighbors = (neighborsOf.get(p.id) ?? []).sort((x, y) => (x.id < y.id ? -1 : 1));
     return {
       id: p.id,
@@ -907,6 +943,7 @@ async function main() {
       ...(p.raionName ? { raionName: p.raionName } : {}),
       country: p.country,
       level: p.level,
+      ...(p.bank ? { bank: p.bank } : {}),
       terrain,
       areaKm2: Math.round(areaKm2 * 10) / 10,
       population,
@@ -987,6 +1024,7 @@ async function main() {
     bounds,
     provinces,
     rivers: mapRivers,
+    bridges,
     roads: drawRoads(roads, ['motorway', 'trunk', 'primary'], 0.5, 0.3, inView),
     lakes,
     coastline,
@@ -1107,6 +1145,181 @@ function internalCrossings(roads: RoadFeature[], raster: ProvinceRaster, line: X
 function crosses(p: XY, q: XY, a: XY, b: XY): boolean {
   const o = (u: XY, v: XY, w: XY) => Math.sign((v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]));
   return o(p, q, a) !== o(p, q, b) && o(a, b, p) !== o(a, b, q);
+}
+
+/** Road crossings of one river border closer than this are one bridge (both carriageways, ramps). */
+const BRIDGE_CLUSTER_KM = 0.8;
+
+/**
+ * Bridges and dams as objects (chapter 5 and 62): every cluster of road crossings on a river
+ * border is one bridge, placed where the road crosses. Known bridges get a fixed id and a
+ * name from data-raw/bridge-names.json (matched on the OSM name); the rest are numbered per
+ * river from north to south.
+ */
+function buildBridges(riverByPair: Map<string, string>, roads: RoadAnalysis): MapBridge[] {
+  const namesFile = path.join(RAW, 'bridge-names.json');
+  type Known = { osm: string[]; id: string; province?: string; kind?: 'bridge' | 'dam' };
+  const known: Known[] = fs.existsSync(namesFile) ? (JSON.parse(fs.readFileSync(namesFile, 'utf8')) as { bridges: Known[] }).bridges : [];
+  const RANK: Record<string, number> = { secondary: 1, primary: 2, trunk: 3, motorway: 4 };
+  const raw: Omit<MapBridge, 'id'>[] = [];
+  for (const key of [...roads.edgeCrossings.keys()].sort()) {
+    const river = riverByPair.get(key);
+    if (!river) continue;
+    const [a, b] = key.split('#') as [string, string];
+    const clusters: RiverCrossing[][] = [];
+    const all = roads.edgeCrossings.get(key)!;
+    const onBridges = all.filter((c) => c.onBridge);
+    for (const c of onBridges.length ? onBridges : all) {
+      const near = clusters.find((cl) => cl.some((d) => Math.hypot(d.p[0] - c.p[0], d.p[1] - c.p[1]) <= BRIDGE_CLUSTER_KM * COORD_UNITS_PER_KM));
+      if (near) near.push(c);
+      else clusters.push([c]);
+    }
+    for (const cl of clusters) {
+      const best = cl.reduce((x, y) => (RANK[y.cls]! > RANK[x.cls]! ? y : x));
+      const names = cl.map((c) => c.name).filter(Boolean);
+      const osmName = names.find((n) => /міст|дамба|гребл|ГЕС|bridge|мост/i.test(n)) ?? names[0] ?? '';
+      const x = Math.round(cl.reduce((s2, c) => s2 + c.p[0], 0) / cl.length);
+      const y = Math.round(cl.reduce((s2, c) => s2 + c.p[1], 0) / cl.length);
+      raw.push({ river, a, b, x, y, road: best.cls, osmName, kind: /дамба|гребл|ГЕС/i.test(osmName) ? 'dam' : 'bridge' });
+    }
+  }
+  // North to south (larger y is further north), then west to east, for stable numbering.
+  raw.sort((p, q) => q.y - p.y || p.x - q.x);
+  const used = new Set<string>();
+  const perRiver = new Map<string, number>();
+  const out: MapBridge[] = [];
+  for (const r of raw) {
+    const k = known.find(
+      (kb) =>
+        !used.has(kb.id) &&
+        (!kb.province || kb.province === r.a || kb.province === r.b) &&
+        kb.osm.some((n) => (n === '' ? r.osmName === '' : r.osmName.toLowerCase().includes(n.toLowerCase()))),
+    );
+    let id = k ? k.id : '';
+    if (!id) {
+      const n = (perRiver.get(r.river) ?? 0) + 1;
+      perRiver.set(r.river, n);
+      id = `inf_br_${slug(r.river)}_${n}`;
+    }
+    used.add(id);
+    out.push({ id, ...r, ...(k?.kind ? { kind: k.kind } : {}) });
+  }
+  return out;
+}
+
+/** A part of a split province smaller than this stays with the other part. */
+const SPLIT_MIN_KM2 = 2;
+
+/**
+ * Hromadas with land on both banks of the Dnipro and a road across the river inside them
+ * (Kyiv, Dnipro, Zaporizhzhia, Kremenchuk, Kherson, and the dams at Vyshhorod, Kaniv and Nova
+ * Kakhovka) are split along the Dnipro line into one province per bank. The bridges inside them
+ * then lie on a border between two provinces, like every other crossing, so a blown bridge
+ * closes the river there too. The larger part keeps the id; the other part gets the suffix
+ * _lb (left bank, east) or _rb (right bank, west).
+ *
+ * The cut adds vertices where it meets the outer border; those are inserted into the
+ * neighbours' rings too, so the shared borders still match exactly.
+ */
+function splitAtDnipro(provs: SourceProvince[], line: XY[], roads: RoadFeature[]): void {
+  if (!line.length || !roads.length) return;
+  const uaBox = bboxOf(provs.filter((p) => p.country === 'UA').flatMap((p) => p.polys.map((poly) => poly[0]!)).flat());
+  const margin = 150 * COORD_UNITS_PER_KM;
+  const raster = new ProvinceRaster(provs.map((p) => p.polys), [uaBox[0] - margin, uaBox[1] - margin, uaBox[2] + margin, uaBox[3] + margin]);
+  const west = westRaster(raster, line);
+  const shares = westShares(raster, west, provs.length);
+  const inside = internalCrossings(roads, raster, line);
+  const westPoly = westPolygon(line);
+  const toPc = (polys: Poly[]): PcMulti => polys.map((poly) => poly.map((ring) => ring.map((p) => [p[0], p[1]] as [number, number])));
+  const fromPc = (m: PcMulti): Poly[] =>
+    m
+      .map((poly) => poly.map((ring) => cleanRing(ring.map((p) => [Math.round(p[0]), Math.round(p[1])] as XY))).filter((r) => r.length >= 3))
+      .filter((poly) => poly.length > 0 && Math.abs(polyArea(poly)) >= 1);
+
+  // Edge → rings that have it, for inserting the new vertices into the neighbours.
+  const ringsByEdge = new Map<string, XY[][]>();
+  for (const p of provs)
+    for (const poly of p.polys)
+      for (const ring of poly)
+        for (let j = 0; j < ring.length; j++) {
+          const k = ek(ring[j]!, ring[(j + 1) % ring.length]!);
+          const l = ringsByEdge.get(k);
+          if (l) l.push(ring);
+          else ringsByEdge.set(k, [ring]);
+        }
+
+  const added: SourceProvince[] = [];
+  for (let i = 0; i < provs.length; i++) {
+    const prov = provs[i]!;
+    const w = shares[i]!;
+    const crossing = inside.get(i);
+    if (prov.country !== 'UA' || !crossing || !(w > 0.01 && w < 0.99)) continue;
+    const westPart = fromPc(polygonClipping.intersection(toPc(prov.polys), westPoly));
+    const eastPart = fromPc(polygonClipping.difference(toPc(prov.polys), westPoly));
+    const areaW = westPart.reduce((s, poly) => s + polyArea(poly), 0) / COORD_UNITS_PER_KM ** 2;
+    const areaE = eastPart.reduce((s, poly) => s + polyArea(poly), 0) / COORD_UNITS_PER_KM ** 2;
+    if (Math.min(areaW, areaE) < SPLIT_MIN_KM2) {
+      console.log(`  Not split: ${prov.name} (${areaW.toFixed(1)} km² west, ${areaE.toFixed(1)} km² east)`);
+      continue;
+    }
+    // New vertices on the old outer border go into the neighbours' rings as well.
+    const oldPts = new Set(prov.polys.flatMap((poly) => poly.flatMap((ring) => ring.map(pk))));
+    const oldEdges: [XY, XY][] = prov.polys.flatMap((poly) => poly.flatMap((ring) => ring.map((p, j) => [p, ring[(j + 1) % ring.length]!] as [XY, XY])));
+    for (const part of [westPart, eastPart])
+      for (const poly of part)
+        for (const ring of poly)
+          for (const x of ring) {
+            if (oldPts.has(pk(x))) continue;
+            let best: [XY, XY] | null = null;
+            let bestD = 2.25; // within 1.5 units (150 m) of an old edge
+            for (const [a, b] of oldEdges) {
+              const d = segDist2(x, a, b);
+              if (d < bestD) {
+                bestD = d;
+                best = [a, b];
+              }
+            }
+            if (!best) continue;
+            for (const r of ringsByEdge.get(ek(best[0], best[1])) ?? []) {
+              for (let j = 0; j < r.length; j++) {
+                const a = r[j]!;
+                const b = r[(j + 1) % r.length]!;
+                if (ek(a, b) !== ek(best[0], best[1])) continue;
+                r.splice(j + 1, 0, x);
+                break;
+              }
+            }
+            oldPts.add(pk(x));
+            // The old edge is now two edges; later points on it must find the right half.
+            const idx = oldEdges.findIndex(([a, b]) => a === best![0] && b === best![1]);
+            oldEdges.splice(idx, 1, [best[0], x], [x, best[1]]);
+            const l1 = ringsByEdge.get(ek(best[0], best[1])) ?? [];
+            ringsByEdge.delete(ek(best[0], best[1]));
+            ringsByEdge.set(ek(best[0], x), [...(ringsByEdge.get(ek(best[0], x)) ?? []), ...l1]);
+            ringsByEdge.set(ek(x, best[1]), [...(ringsByEdge.get(ek(x, best[1])) ?? []), ...l1]);
+          }
+    const westMain = areaW >= areaE;
+    const make = (polys: Poly[], bank: 'left' | 'right', keep: boolean): SourceProvince => ({
+      ...prov,
+      id: keep ? prov.id : `${prov.id}_${bank === 'left' ? 'lb' : 'rb'}`,
+      bank,
+      parent: prov.id,
+      polys,
+    });
+    provs[i] = make(westMain ? westPart : eastPart, westMain ? 'right' : 'left', true);
+    added.push(make(westMain ? eastPart : westPart, westMain ? 'left' : 'right', false));
+    console.log(`  Split at the Dnipro: ${prov.name} (${areaW.toFixed(1)} km² right bank, ${areaE.toFixed(1)} km² left bank; ${crossing})`);
+  }
+  provs.push(...added);
+}
+
+/** The land west of the Dnipro line as a polygon (as in westRaster). */
+function westPolygon(line: XY[]): PcMulti {
+  const far = 1e6;
+  const north = line[0]!;
+  const south = line[line.length - 1]!;
+  const ring: [number, number][] = [[north[0], far], ...line.map((p) => [p[0], p[1]] as [number, number]), [south[0], -far], [-far, -far], [-far, far]];
+  return [[ring]];
 }
 
 /** Depth of the strip on each side of a border that the bank test looks at. */

@@ -22,10 +22,18 @@ export interface Neighbor {
   river?: string;
   /** Best main road across the shared border (on a bridge or dam if the border is a river). */
   road?: RoadClass;
-  /** Name of the bridge or dam where a road crosses a river border. No river delay there. */
-  bridge?: string;
+  /**
+   * Bridges and dams (ids in GameState.bridges) where a main road crosses a river border.
+   * The river delay is waived while one of them is usable (see movement.ts, edgeFor).
+   */
+  bridges?: string[];
 }
 
+/**
+ * Trenches, minefields and anti-tank obstacles of a province (Festningsverk), each level 0–5
+ * stored in hundredths (0–500), so 230 is level 2.3. They belong to the province, not to the
+ * units (chapter 4 in docs/spilldesign.md).
+ */
 export interface Fortifications {
   trenches: number;
   mines: number;
@@ -56,6 +64,11 @@ export interface ProvinceStatic {
   roadQuality: number;
   factoryIds: string[];
   special?: ProvinceSpecial;
+  /**
+   * Set on provinces split at the Dnipro (Kyiv, Dnipro, Zaporizhzhia, ...): which bank this
+   * part is on. Right bank is west, left bank east.
+   */
+  bank?: 'left' | 'right';
   /** A point inside the province in map units (coordUnitsPerKm per km). Integers. */
   center: [number, number];
 }
@@ -93,12 +106,30 @@ export type Command =
   | { type: 'setPaused'; paused: boolean }
   /** Move the units to a province along the fastest route. Units of another side are ignored. */
   | { type: 'move'; unitIds: string[]; target: string }
-  /** Cancel the units' move orders (Avbryt ordre). */
-  | { type: 'stop'; unitIds: string[] };
+  /** Cancel the units' move and attack orders (Avbryt ordre). */
+  | { type: 'stop'; unitIds: string[] }
+  /**
+   * Attack an enemy province (A). Units next to it attack from where they stand; the others
+   * first move to the best province next to it.
+   */
+  | { type: 'attack'; unitIds: string[]; target: string; attackType: AttackType }
+  /** Dig in where the units stand (Grav ned, T). */
+  | { type: 'dig'; unitIds: string[] }
+  /** Blow a bridge next to a province the side holds (condition to 0). */
+  | { type: 'demolishBridge'; bridgeId: string }
+  /** Create or replace a battle plan: a front line of own provinces and the formations on it. */
+  | { type: 'setPlan'; planId: string; unitIds: string[]; front: string[]; arrow: string[] }
+  /** Carry out the offensive arrow of a plan (Utfør). */
+  | { type: 'executePlan'; planId: string }
+  | { type: 'deletePlan'; planId: string };
+
+/** The three attack types in Moderne krigføring (docs/design.md) and chapter 8. */
+export type AttackType = 'mechanized' | 'infiltration' | 'prepared';
+export const ATTACK_TYPES: readonly AttackType[] = ['mechanized', 'infiltration', 'prepared'];
 
 /** Unit types from src/data/unit-types.json (docs/design.md, Fase 2). */
-export type UnitTypeId = 'mech' | 'tank' | 'infantry' | 'air_assault' | 'marines' | 'artillery' | 'territorial' | 'special';
-export const UNIT_TYPES: readonly UnitTypeId[] = ['mech', 'tank', 'infantry', 'air_assault', 'marines', 'artillery', 'territorial', 'special'];
+export type UnitTypeId = 'mech' | 'tank' | 'infantry' | 'air_assault' | 'marines' | 'artillery' | 'territorial' | 'special' | 'engineer';
+export const UNIT_TYPES: readonly UnitTypeId[] = ['mech', 'tank', 'infantry', 'air_assault', 'marines', 'artillery', 'territorial', 'special', 'engineer'];
 
 /** A name from unit-names.json: list key and number, plus the group number for battalion groups. */
 export interface UnitName {
@@ -138,17 +169,119 @@ export interface Unit {
   province: string;
   /** Front sector in the order of battle; commanders lead sectors. */
   sector: string;
-  /** Men in the formation. */
+  /** Men in the formation. Manning is men / the template's men. */
   men: number;
-  /** Manning and equipment fill, 0–100 %. */
-  manning: number;
+  /** Equipment fill in hundredths of a percent (0–10 000 = 0–100 %). */
   equipmentFill: number;
-  /** Organisation 0–100. */
+  /** Organisation in hundredths (0–10 000 = 0–100). */
   org: number;
   /** Experience level 0–5. */
   experience: number;
+  /** Fatigue (Utmattelse) in hundredths (0–10 000 = 0–100). Rises at the front, falls in the rear. */
+  fatigue: number;
+  /** Morale in hundredths (0–10 000 = 0–100). */
+  morale: number;
   commander: string | null;
   move: Movement | null;
+  /** Attack order, or null. */
+  attack: AttackOrder | null;
+  /** Dug in (Grav ned): builds the province's fortifications and needs 12 hours to get going. */
+  dug: boolean;
+  /** Hours before a dug-in unit can start a new move or attack. */
+  readyIn: number;
+  /** Tick until which a breakthrough gives +30 % speed and +10 % attack (exploitation, chapter 8). */
+  exploitUntil: number;
+  /** Wounded who come back to the unit, by tick. */
+  recovering: { at: number; men: number }[];
+  /** Battle plan the unit is assigned to, or null. */
+  plan: string | null;
+}
+
+export interface AttackOrder {
+  target: string;
+  type: AttackType;
+  /** Hours of preparation left (forberedt gjennombrudd needs 7 days). */
+  prepareIn: number;
+}
+
+/** Losses of men (Ordliste: drepte, sårede, savnede eller fanget). */
+export interface Casualties {
+  killed: number;
+  wounded: number;
+  missing: number;
+}
+
+/** A modifier shown in the battle panel: translation key and value in basis points (±10 000 = ±100 %). */
+export interface ModifierView {
+  key: string;
+  side: 'attacker' | 'defender';
+  value: number;
+}
+
+/** The fight for one province (Slag). Exists while someone attacks it. */
+export interface Battle {
+  province: string;
+  attacker: Side;
+  startTick: number;
+  /** Units that took part at some point, sorted. */
+  attackers: string[];
+  defenders: string[];
+  /** Control gained this battle in hundredths of a percentage point (controlPct = this / 100 on top of the start). */
+  controlCarry: number;
+  /** Strength ratio last tick, basis points (10 000 = 1.0). */
+  ratio: number;
+  /** Battalions in the front width last tick. */
+  widthAttacker: number;
+  widthDefender: number;
+  lossesAttacker: Casualties;
+  lossesDefender: Casualties;
+  /** Equipment lost, in hundredths of a percentage point of a formation, summed over formations. */
+  equipmentLostAttacker: number;
+  equipmentLostDefender: number;
+  modifiers: ModifierView[];
+}
+
+export type WeatherKind = 'clear' | 'rain' | 'fog' | 'snow';
+
+export interface Weather {
+  kind: WeatherKind;
+  /** Tick at which a new weather is drawn. */
+  until: number;
+}
+
+/**
+ * A bridge or dam (chapter 5 and 62). Condition 0–100 %: under 50 % the capacity is halved and
+ * only light vehicles cross, at 0 % it is closed. Repairs take 14–90 days.
+ */
+export interface Bridge {
+  id: string;
+  kind: 'bridge' | 'dam';
+  river: string;
+  /** The two provinces it joins. */
+  a: string;
+  b: string;
+  /** Position in map units (from OpenStreetMap). */
+  x: number;
+  y: number;
+  road: RoadClass;
+  /** 0–100 %. */
+  condition: number;
+  /** Supply capacity at full condition, points per day (1 point = 100 tonnes, chapter 42). */
+  capacity: number;
+  /** Repair in progress: condition at the start, hours done and hours needed. */
+  repair: { from: number; elapsed: number; total: number } | null;
+}
+
+/** A battle plan as in HoI4: a front line of own provinces and an offensive arrow. */
+export interface BattlePlan {
+  id: string;
+  side: Side;
+  unitIds: string[];
+  /** Own provinces along the drawn front line, in order. */
+  front: string[];
+  /** Enemy provinces along the offensive arrow, in order. */
+  arrow: string[];
+  executing: boolean;
 }
 
 export interface Commander {
@@ -186,4 +319,15 @@ export interface GameState {
   /** Formations on the map, keyed by id. Iterated in sorted id order for determinism. */
   units: Record<string, Unit>;
   commanders: Commander[];
+  /** Bridges and dams over the rivers, keyed by id. */
+  bridges: Record<string, Bridge>;
+  /** Battles in progress, keyed by province id. */
+  battles: Record<string, Battle>;
+  /** Weather per oblast id. */
+  weather: Record<string, Weather>;
+  /** Losses of each side so far. */
+  casualties: Record<Side, Casualties>;
+  /** Prisoners each side holds. */
+  prisoners: Record<Side, number>;
+  plans: Record<string, BattlePlan>;
 }

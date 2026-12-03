@@ -1,0 +1,15 @@
+{
+  "comment": "Crossings over water that is not a shared border on the map, added as neighbour pairs with a bridge object. lonLat is where the bridge is drawn.",
+  "crossings": [
+    {
+      "id": "inf_kerch_bridge",
+      "kind": "bridge",
+      "a": "UA0110",
+      "b": "ru_krasnodar",
+      "river": "Kerch Strait",
+      "road": "motorway",
+      "lonLat": [36.51, 45.3],
+      "osmName": "Кримський міст"
+    }
+  ]
+}

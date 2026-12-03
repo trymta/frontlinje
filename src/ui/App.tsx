@@ -237,6 +237,7 @@ export function App() {
       seed: 20220224,
       playerSide,
       provinces: map.provinces.map(staticFields),
+      bridges: map.bridges ?? [],
     };
     worker.postMessage(init);
     return () => {

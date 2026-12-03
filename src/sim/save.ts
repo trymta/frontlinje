@@ -4,7 +4,7 @@
 import type { GameState } from './types';
 
 /** Bump when the GameState format changes, and add a migration (chapter 67.9). */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export function serializeState(state: GameState): string {
   return JSON.stringify(state);

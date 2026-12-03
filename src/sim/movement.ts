@@ -8,10 +8,12 @@
 // Road: if a main road (OpenStreetMap motorway, trunk, primary or secondary) crosses the
 // border, the whole leg uses that road's factor and the mud season does not slow it.
 // Otherwise each half uses the local roads of its province (roadQuality, at most "poor road").
-// A river border costs the river delay unless a road crosses it on a bridge or dam.
+// A river border costs the river delay unless a road crosses it on a bridge or dam that the
+// unit can use (bridges.ts: closed at 0 %, light vehicles only under 50 %).
 // All times are integers in hundredths of an hour (one tick = 100).
 
 import { BALANCE, type Balance } from './balance';
+import { bridgeUsable } from './bridges';
 import { ONE, divRound, isqrt, mulFx } from './fixed';
 import { findPath, type PathResult } from './pathfinding';
 import { dateAtTick } from './time';
@@ -69,8 +71,21 @@ export function localRoadFactor(roadQuality: number, b: Balance = BALANCE): numb
   return roadFactor(Math.min(roadQuality, 50), b);
 }
 
-/** What a leg needs to know about the border it crosses. */
-export type Edge = Pick<Neighbor, 'river' | 'road' | 'bridge'>;
+/**
+ * What a leg needs to know about the border it crosses, as it is now: the river, the road
+ * (only if it can be used), and the bridge the unit crosses on, if any.
+ */
+export type Edge = Pick<Neighbor, 'river' | 'road'> & { bridge?: string };
+
+/**
+ * The border as a unit sees it now. On a river border the road only counts while one of its
+ * bridges is usable for the unit; otherwise the unit crosses without a bridge.
+ */
+export function edgeFor(state: Pick<GameState, 'bridges'>, nb: Neighbor, heavy: boolean): Edge {
+  if (!nb.river) return nb.road ? { road: nb.road } : {};
+  const usable = nb.bridges?.find((id) => bridgeUsable(state.bridges[id], heavy));
+  return usable && nb.road ? { river: nb.river, road: nb.road, bridge: usable } : { river: nb.river };
+}
 
 export function terrainFactor(terrain: Terrain, b: Balance = BALANCE): number {
   return b.movement.terrain[terrain];
@@ -142,24 +157,43 @@ export function canEnter(p: Province, side: Side): boolean {
   return p.owner === side;
 }
 
-export function unitSpeed(u: Unit): number {
-  return UNIT_TYPE_STATS[u.type].speedKmDay;
+/** March speed in km per day; +30 % for armour exploiting a breakthrough (chapter 8). */
+export function unitSpeed(u: Unit, tick = -1, b: Balance = BALANCE): number {
+  const v = UNIT_TYPE_STATS[u.type].speedKmDay;
+  if (tick >= 0 && tick < u.exploitUntil && UNIT_TYPE_STATS[u.type].heavy) return v + divRound(v * b.combat.exploitSpeed, ONE);
+  return v;
+}
+
+export function isHeavy(u: Unit): boolean {
+  return UNIT_TYPE_STATS[u.type].heavy;
 }
 
 export function currentSeason(state: GameState): Season {
   return seasonOfMonth(dateAtTick(state.startDate, state.tick).month);
 }
 
-/** Fastest route for a unit from a province to a target, with the season as it is now. */
-export function routeFor(state: GameState, side: Side, speedKmDay: number, from: string, target: string): PathResult | null {
+/**
+ * Fastest route for a unit from a province to a target, with the season and the bridges as
+ * they are now. `heavy` units cannot use bridges under 50 %. `alsoEnter` may be entered too
+ * (the target of an attack).
+ */
+export function routeFor(
+  state: GameState,
+  side: Side,
+  speedKmDay: number,
+  from: string,
+  target: string,
+  heavy = false,
+  alsoEnter: string | null = null,
+): PathResult | null {
   const provinces = state.provinces;
   const goal = provinces[target];
   if (!goal || !provinces[from]) return null;
   const season = currentSeason(state);
   return findPath(from, target, {
     neighbors: (id) => provinces[id]!.neighbors,
-    passable: (id) => canEnter(provinces[id]!, side),
-    cost: (a, c, edge) => legCentihours(provinces[a]!, provinces[c]!, speedKmDay, season, edge),
+    passable: (id) => id === alsoEnter || canEnter(provinces[id]!, side),
+    cost: (a, c, nb) => legCentihours(provinces[a]!, provinces[c]!, speedKmDay, season, edgeFor(state, nb, heavy)),
     heuristic: (id) => minCentihours(provinces[id]!, goal, speedKmDay),
   });
 }
@@ -170,17 +204,23 @@ export function routeFor(state: GameState, side: Side, speedKmDay: number, from:
  */
 export function orderMove(state: GameState, unit: Unit, target: string): boolean {
   if (!state.provinces[target]) return false;
-  const speed = unitSpeed(unit);
+  const speed = unitSpeed(unit, state.tick);
+  const heavy = isHeavy(unit);
   const m = unit.move;
+  if (unit.dug) {
+    // A dug-in unit needs time to get out of its positions (chapter 4).
+    unit.dug = false;
+    unit.readyIn = BALANCE.combat.dugInReadyHours;
+  }
   if (!m || m.legTo === null) {
-    const r = routeFor(state, unit.side, speed, unit.province, target);
+    const r = routeFor(state, unit.side, speed, unit.province, target, heavy);
     if (!r) return false;
     unit.move = r.path.length ? { target, legTo: null, legTotal: 0, legElapsed: 0, returning: false, path: r.path } : null;
     return true;
   }
   // Mid-leg: legElapsed is how far the unit is from its own province towards legTo.
-  const back = routeFor(state, unit.side, speed, unit.province, target);
-  const fwd = canEnter(state.provinces[m.legTo]!, unit.side) ? routeFor(state, unit.side, speed, m.legTo, target) : null;
+  const back = routeFor(state, unit.side, speed, unit.province, target, heavy);
+  const fwd = canEnter(state.provinces[m.legTo]!, unit.side) ? routeFor(state, unit.side, speed, m.legTo, target, heavy) : null;
   const backCost = back ? m.legElapsed + back.cost : Infinity;
   const fwdCost = fwd ? m.legTotal - m.legElapsed + fwd.cost : Infinity;
   if (!back && !fwd) return false;
@@ -217,13 +257,14 @@ function startNextLeg(state: GameState, unit: Unit, m: Movement): boolean {
   m.legTo = next;
   m.legElapsed = 0;
   const from = state.provinces[unit.province]!;
-  const edge = from.neighbors.find((nb) => nb.id === next);
-  m.legTotal = legCentihours(from, p, unitSpeed(unit), currentSeason(state), edge);
+  const nb = from.neighbors.find((x) => x.id === next);
+  m.legTotal = legCentihours(from, p, unitSpeed(unit, state.tick), currentSeason(state), nb ? edgeFor(state, nb, isHeavy(unit)) : undefined);
   return true;
 }
 
 /** Advance one unit by one tick of movement. Time left over at the end of a leg carries on. */
 export function stepUnitMovement(state: GameState, unit: Unit): void {
+  if (unit.readyIn > 0) return;
   let budget = TICK_CENTIHOURS;
   while (budget > 0 && unit.move) {
     const m = unit.move;
@@ -269,8 +310,9 @@ export function remainingCentihours(state: GameState, unit: Unit): number {
   const m = unit.move;
   if (!m) return 0;
   const season = currentSeason(state);
-  const speed = unitSpeed(unit);
-  let total = 0;
+  const speed = unitSpeed(unit, state.tick);
+  const heavy = isHeavy(unit);
+  let total = unit.readyIn * TICK_CENTIHOURS;
   let at = unit.province;
   if (m.legTo !== null) {
     if (m.returning) total += m.legElapsed;
@@ -281,8 +323,8 @@ export function remainingCentihours(state: GameState, unit: Unit): number {
   }
   for (const next of m.path) {
     const from = state.provinces[at]!;
-    const edge = from.neighbors.find((nb) => nb.id === next);
-    total += legCentihours(from, state.provinces[next]!, speed, season, edge);
+    const nb = from.neighbors.find((x) => x.id === next);
+    total += legCentihours(from, state.provinces[next]!, speed, season, nb ? edgeFor(state, nb, heavy) : undefined);
     at = next;
   }
   return total;

@@ -25,6 +25,24 @@ export interface MapRiver {
   points: number[];
 }
 
+/** A bridge or dam where a main road crosses a river border (chapter 5 and 62). */
+export interface MapBridge {
+  /** inf_ prefix (Navneregler): a fixed id for known bridges, inf_br_<river>_<n> for the rest. */
+  id: string;
+  kind: 'bridge' | 'dam';
+  river: string;
+  /** The two provinces the bridge joins (sorted ids). */
+  a: string;
+  b: string;
+  /** Where the road crosses the border, in map units. */
+  x: number;
+  y: number;
+  /** Best OpenStreetMap road class over the bridge. Sets the capacity. */
+  road: RoadClass;
+  /** Name in OpenStreetMap (Ukrainian), '' if none. Known bridges have i18n names. */
+  osmName: string;
+}
+
 export interface MapRoad {
   cls: RoadClass;
   points: number[];
@@ -52,6 +70,8 @@ export interface MapData {
   bounds: [number, number, number, number];
   provinces: MapProvince[];
   rivers: MapRiver[];
+  /** Bridges and dams over the rule rivers, from OpenStreetMap. */
+  bridges?: MapBridge[];
   /** Main roads for drawing (motorway, trunk, primary), from OpenStreetMap. */
   roads?: MapRoad[];
   lakes: FlatPolygon[];

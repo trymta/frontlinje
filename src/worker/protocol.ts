@@ -1,9 +1,10 @@
 // Messages between the UI thread and the simulation worker.
 
-import type { Command, ProvinceStatic, Side, Speed, UnitName, UnitTypeId } from '../sim/types';
+import type { MapBridge } from '../sim/mapTypes';
+import type { AttackType, Casualties, Command, ModifierView, ProvinceStatic, Side, Speed, UnitName, UnitTypeId, WeatherKind } from '../sim/types';
 
 export type ToWorker =
-  | { type: 'init'; scenarioId: string; seed: number; playerSide: Side; provinces: ProvinceStatic[] }
+  | { type: 'init'; scenarioId: string; seed: number; playerSide: Side; provinces: ProvinceStatic[]; bridges: MapBridge[] }
   | { type: 'order'; command: Command }
   /** Route preview while the right mouse button is held (chapter 1). */
   | { type: 'routeQuery'; queryId: number; unitIds: string[]; target: string };
@@ -22,11 +23,17 @@ export interface ControlSnapshot {
   owner: Uint8Array;
   controlPct: Uint8Array;
   greyZone: Uint8Array;
+  /** Fortification levels in hundredths (0–500). */
+  trenches: Uint16Array;
+  mines: Uint16Array;
+  obstacles: Uint16Array;
 }
 
 /** What the UI and the renderer need to know about a unit. Built from GameState by the worker. */
 export interface UnitView {
   id: string;
+  /** What the player knows: own units and identified enemies are 'identified'. */
+  intel: 'detected' | 'identified';
   side: Side;
   name: UnitName;
   template: string;
@@ -52,6 +59,68 @@ export interface UnitView {
   target: string | null;
   /** Hours until the unit reaches its target. */
   etaHours: number;
+  /** 0–100. */
+  fatigue: number;
+  morale: number;
+  dug: boolean;
+  /** Hours before a dug-in unit is ready to move or attack. */
+  readyIn: number;
+  attackTarget: string | null;
+  attackType: AttackType | null;
+  /** Hours of preparation left for a prepared breakthrough. */
+  prepareIn: number;
+  plan: string | null;
+  /** The unit fights in a battle this tick. */
+  inBattle: boolean;
+}
+
+export interface BattleView {
+  province: string;
+  attacker: Side;
+  /** Strength ratio in basis points (10 000 = 1.0). */
+  ratio: number;
+  controlPct: number;
+  hours: number;
+  attackers: string[];
+  defenders: string[];
+  widthAttacker: number;
+  widthDefender: number;
+  lossesAttacker: Casualties;
+  lossesDefender: Casualties;
+  modifiers: ModifierView[];
+}
+
+export interface BridgeView {
+  id: string;
+  kind: 'bridge' | 'dam';
+  river: string;
+  a: string;
+  b: string;
+  x: number;
+  y: number;
+  condition: number;
+  /** Days of repair left, or null. */
+  repairDays: number | null;
+}
+
+export interface PlanView {
+  id: string;
+  side: Side;
+  unitIds: string[];
+  front: string[];
+  arrow: string[];
+  executing: boolean;
+}
+
+export interface WorldSnapshot {
+  battles: BattleView[];
+  bridges: BridgeView[];
+  plans: PlanView[];
+  /** Weather per oblast id. */
+  weather: Record<string, WeatherKind>;
+  night: boolean;
+  casualties: Record<Side, Casualties>;
+  prisoners: Record<Side, number>;
 }
 
 export interface RouteView {
@@ -62,9 +131,10 @@ export interface RouteView {
 }
 
 export type FromWorker =
-  | { type: 'ready'; scenarioId: string; clock: ClockSnapshot; control: ControlSnapshot; units: UnitView[] }
+  | { type: 'ready'; scenarioId: string; clock: ClockSnapshot; control: ControlSnapshot; units: UnitView[]; world: WorldSnapshot }
   | { type: 'clock'; clock: ClockSnapshot }
   | { type: 'control'; control: ControlSnapshot }
   | { type: 'units'; units: UnitView[] }
+  | { type: 'world'; world: WorldSnapshot }
   | { type: 'route'; queryId: number; target: string; routes: RouteView[]; unreachable: string[] }
   | { type: 'error'; message: string };
