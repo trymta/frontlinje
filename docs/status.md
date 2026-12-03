@@ -37,8 +37,9 @@ Bygget fra OCHA COD-AB (`ukr_admin3`/`ukr_admin2`) og geoBoundaries:
 - 4884 nabopar, 38 av dem på tvers av kildene. 134 grenser går langs elver.
 - Terreng i Ukraina: 1218 slette, 196 skog, 39 myr, 26 by, 3 fjell.
 
-**Valg:** Krim har raioner (10) i stedet for rundt 300 kommuner fra admin 3. Krim er russisk i
-alle scenarier og har ingen front i fase 1, så detaljen gir lite og koster mye. Kan endres.
+**Krim bruker raioner i stedet for hromadaer:** 10 raioner fra admin 2 i stedet for rundt 300
+kommuner fra admin 3. Krim er russisk i alle scenarier og har ingen front i fase 1. Krim må
+deles opp i hromadaer før fase 9.
 
 ### Port for fase 1
 
@@ -53,6 +54,7 @@ alle scenarier og har ingen front i fase 1, så detaljen gir lite og koster mye.
 
 ### Gjenstår
 
+- **Krim må deles opp i hromadaer før fase 9.** I dag er Krim 10 raioner (se over).
 - Bydelsprovinser for store byer (kapittel 5) krever egne polygoner. Ikke laget.
 - Jernbane og veier fra OpenStreetMap (feltene `hasRail` og `roadQuality` har standardverdier).
 - Kameraet vipper ikke ennå ved zoom (kapittel 27). Kommer med 3D-terrenget.
