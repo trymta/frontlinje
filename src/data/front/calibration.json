@@ -1,0 +1,7 @@
+{
+  "2022-02": { "crimea": 100, "luhansk": 31, "donetsk": 33, "zaporizhzhia": 0, "kherson": 0, "kharkiv": 0, "mykolaiv": 0, "sumy": 0, "dnipropetrovsk": 0 },
+  "2022-09": { "crimea": 100, "luhansk": 99.5, "donetsk": 58, "zaporizhzhia": 72.8, "kherson": 92, "kharkiv": 40, "mykolaiv": 4, "sumy": 0, "dnipropetrovsk": 0 },
+  "2023-06": { "crimea": 100, "luhansk": 97.9, "donetsk": 57.6, "zaporizhzhia": 72.8, "kherson": 72, "kharkiv": 1.9, "mykolaiv": 0.6, "sumy": 0, "dnipropetrovsk": 0 },
+  "2024-01": { "crimea": 100, "luhansk": 98.2, "donetsk": 58.1, "zaporizhzhia": 72.4, "kherson": 72, "kharkiv": 2.0, "mykolaiv": 0.6, "sumy": 0, "dnipropetrovsk": 0 },
+  "2026-11": { "crimea": 100, "luhansk": 99.6, "donetsk": 79.9, "zaporizhzhia": 75.6, "kherson": 71, "kharkiv": 4.2, "mykolaiv": 0.6, "sumy": 0.8, "dnipropetrovsk": 0.2 }
+}

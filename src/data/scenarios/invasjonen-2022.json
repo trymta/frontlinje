@@ -1,0 +1,345 @@
+{
+  "id": "invasjonen-2022",
+  "nameKey": "scenario.invasjonen_2022.name",
+  "startDate": "2022-02-24T04:00",
+  "front": {
+    "date": "2022-02",
+    "file": "front/2022-02.geojson",
+    "greyZoneKm": 2,
+    "calibration": {
+      "crimea": 100,
+      "luhansk": 31,
+      "donetsk": 33
+    },
+    "tolerancePp": 2,
+    "source": "estimate"
+  },
+  "segments": [
+    {
+      "id": "belarus_border",
+      "from": "Volyn",
+      "to": "Chernihiv Oblast",
+      "sectors": {
+        "UA": [
+          "kyiv_zhytomyr_chernihiv"
+        ],
+        "RU": [
+          "kyiv_from_north"
+        ]
+      }
+    },
+    {
+      "id": "northeast_border",
+      "from": "Chernihiv Oblast",
+      "to": "Sumy Oblast",
+      "sectors": {
+        "UA": [
+          "chernihiv_sumy"
+        ],
+        "RU": [
+          "kyiv_from_northeast"
+        ]
+      }
+    },
+    {
+      "id": "kharkiv_border",
+      "from": "Sumy Oblast",
+      "to": "Luhansk Oblast",
+      "sectors": {
+        "UA": [
+          "sumy_kharkiv"
+        ],
+        "RU": [
+          "kharkiv_sumy"
+        ]
+      }
+    },
+    {
+      "id": "donbas",
+      "from": "Stanytsia Luhanska",
+      "to": "Sea of Azov",
+      "sectors": {
+        "UA": [
+          "joint_forces_luhansk_donetsk"
+        ],
+        "RU": [
+          "donbas"
+        ]
+      }
+    },
+    {
+      "id": "crimea",
+      "from": "Perekop",
+      "to": "Chonhar",
+      "sectors": {
+        "UA": [
+          "kherson_zaporizhzhia"
+        ],
+        "RU": [
+          "south_from_crimea"
+        ]
+      }
+    }
+  ],
+  "provinceControl": {
+    "UA0102": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0104": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0106": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0108": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0110": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0112": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0114": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0116": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0118": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0120": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1404009": {
+      "owner": "RU",
+      "controlPct": 20,
+      "greyZone": true
+    },
+    "UA1404011": {
+      "owner": "UA",
+      "controlPct": 27,
+      "greyZone": true
+    },
+    "UA1406001": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1406003": {
+      "owner": "RU",
+      "controlPct": 25,
+      "greyZone": true
+    },
+    "UA1406005": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1406007": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1406009": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1406011": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1406013": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1406015": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1406017": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1408001": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1408003": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1408005": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1408007": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1408009": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1408011": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1410001": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1410003": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1410005": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1410007": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1410009": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1414009": {
+      "owner": "RU",
+      "controlPct": 37,
+      "greyZone": true
+    },
+    "UA1416001": {
+      "owner": "UA",
+      "controlPct": 31,
+      "greyZone": true
+    },
+    "UA4402001": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4402003": {
+      "owner": "RU",
+      "controlPct": 26,
+      "greyZone": true
+    },
+    "UA4402005": {
+      "owner": "RU",
+      "controlPct": 38,
+      "greyZone": true
+    },
+    "UA4404001": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4404003": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4406001": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4406003": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4406005": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4408001": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4408003": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4408005": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4412007": {
+      "owner": "UA",
+      "controlPct": 21,
+      "greyZone": true
+    },
+    "UA8500000": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    }
+  },
+  "population": {
+    "attitudeByRegion": {
+      "west": 71,
+      "center": 42,
+      "south": 8,
+      "east": -6,
+      "donbas": -15,
+      "crimea": -40,
+      "sevastopol": -50,
+      "dlnr": -30
+    },
+    "occupied": {
+      "crimea": {
+        "integration": 70,
+        "resistance": 10
+      },
+      "dlnr": {
+        "integration": 50,
+        "resistance": 15
+      },
+      "security": "medium"
+    },
+    "source": "estimate"
+  }
+}
