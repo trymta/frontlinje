@@ -30,3 +30,17 @@ export function clamp(v: number, min: number, max: number): number {
 export function pctOf(value: number, pct: number): number {
   return divRound(value * pct, 100);
 }
+
+/** Floor of the square root of a non-negative integer, by integer Newton steps (no floating-point roots in src/sim). */
+export function isqrt(n: number): number {
+  if (!Number.isInteger(n) || n < 0) throw new RangeError(`isqrt: bad input ${n}`);
+  if (n < 2) return n;
+  // Start above the root: 2^ceil(bits/2).
+  let x = 1;
+  while (x * x <= n) x *= 2;
+  for (;;) {
+    const y = Math.floor((x + Math.floor(n / x)) / 2);
+    if (y >= x) return x;
+    x = y;
+  }
+}

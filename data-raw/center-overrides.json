@@ -1,0 +1,4 @@
+{
+  "comment": "Province centres (lon, lat) for large provinces where the middle of the area is a poor place for units and distances. Gomel oblast: Khoiniki, near the Ukrainian border, where the forces for the advance on Kyiv stood in February 2022.",
+  "centers": { "by_gomel": [29.96, 51.89] }
+}

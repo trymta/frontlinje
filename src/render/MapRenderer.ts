@@ -9,15 +9,24 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import type { MapData, FlatPolygon } from '../sim/mapTypes';
 import type { Terrain } from '../sim/types';
-import type { ControlSnapshot } from '../worker/protocol';
+import type { ControlSnapshot, RouteView, UnitView } from '../worker/protocol';
 import { COLORS, TERRAIN_COLORS } from './palette';
 import { PickGrid } from './pickGrid';
+import { UnitLayer, type UnitLayerOptions } from './UnitLayer';
 
 export interface MapRendererOptions {
   /** Label text for a city id (the UI owns translations). */
   cityLabel: (cityId: string) => string;
   onHover?: (provinceId: string | null) => void;
-  onSelect?: (provinceId: string | null) => void;
+  /** Left click on the map (not on a unit). Shift is passed so the UI can keep the selection. */
+  onSelect?: (provinceId: string | null, shift: boolean) => void;
+  /** Box drawn with the left button: own units inside it. */
+  onBoxSelect?: (unitIds: string[], additive: boolean) => void;
+  /** Right button pressed, moved to another province while held, and released (chapter 1). */
+  onRightDown?: (provinceId: string | null) => void;
+  onRightDrag?: (provinceId: string | null) => void;
+  onRightUp?: (provinceId: string | null) => void;
+  units: Omit<UnitLayerOptions, 'forwardPointer' | 'forwardWheel'>;
 }
 
 const TERRAIN_INDEX: Record<Terrain, number> = { plains: 0, forest: 1, marsh: 2, urban: 3, mountain: 4 };
@@ -55,6 +64,12 @@ export class MapRenderer {
   private readonly container: HTMLElement;
   private readonly opts: MapRendererOptions;
   private readonly cleanup: (() => void)[] = [];
+  readonly units: UnitLayer;
+  private readonly boxEl: HTMLDivElement;
+  private pointerDown: ((e: PointerEvent) => void) | null = null;
+  private pointerMove: ((e: PointerEvent) => void) | null = null;
+  private pointerUp: ((e: PointerEvent) => void) | null = null;
+  private wheel: ((e: WheelEvent) => void) | null = null;
 
   constructor(container: HTMLElement, map: MapData, opts: MapRendererOptions) {
     this.container = container;
@@ -94,12 +109,25 @@ export class MapRenderer {
     const borders = this.buildBorders();
     this.hromadaMaterial = borders.hromada.material as LineMaterial;
     for (const l of [borders.hromada, borders.raion, borders.oblast, borders.country]) this.scene.add(l);
+    this.scene.add(this.buildRoads());
     this.scene.add(this.buildRivers());
     this.scene.add(this.buildCoast());
     this.frontLines = this.addLines([], COLORS.grease, 3.0, 9, 1);
     this.scene.add(this.frontLines);
     this.buildCities();
     this.updateFront();
+    this.units = new UnitLayer(this.scene, map, {
+      ...opts.units,
+      forwardPointer: (e) => {
+        if (e.type === 'pointerdown') this.pointerDown?.(e);
+        else if (e.type === 'pointermove') this.pointerMove?.(e);
+        else if (e.type === 'pointerup') this.pointerUp?.(e);
+      },
+      forwardWheel: (e) => this.wheel?.(e),
+    });
+    this.boxEl = document.createElement('div');
+    this.boxEl.className = 'select-box';
+    container.appendChild(this.boxEl);
 
     const [minX, minY, maxX, maxY] = map.bounds;
     this.center.set((minX + maxX) / 2, (minY + maxY) / 2);
@@ -129,6 +157,40 @@ export class MapRenderer {
     this.dataTex.needsUpdate = true;
     this.updateFront();
     this.dirty = true;
+  }
+
+  setUnits(units: UnitView[], playerSide: 'UA' | 'RU'): void {
+    this.units.setUnits(units, playerSide);
+    this.dirty = true;
+  }
+
+  setUnitSelection(ids: ReadonlySet<string>): void {
+    this.units.setSelection(ids);
+    this.dirty = true;
+  }
+
+  setRoutePreview(preview: { routes: RouteView[]; target: string } | null): void {
+    this.units.setPreview(preview);
+    this.dirty = true;
+  }
+
+  /** Move the view by a number of screen pixels (arrow keys and WASD). */
+  panBy(dxPx: number, dyPx: number): void {
+    const unitsPerPx = this.viewWidth / (this.container.clientWidth || 1);
+    this.center.x += dxPx * unitsPerPx;
+    this.center.y -= dyPx * unitsPerPx;
+    this.updateCamera();
+  }
+
+  /** Centre the view on a point in map units. */
+  centerOn(x: number, y: number): void {
+    this.center.set(x, y);
+    this.updateCamera();
+  }
+
+  /** The visible map area in map units: [x0, y0, x1, y1]. */
+  visibleRect(): [number, number, number, number] {
+    return [this.camera.left, this.camera.bottom, this.camera.right, this.camera.top];
   }
 
   select(provinceId: string | null): void {
@@ -168,6 +230,8 @@ export class MapRenderer {
     this.renderer.dispose();
     this.renderer.domElement.remove();
     this.labelRenderer.domElement.remove();
+    this.units.dispose();
+    this.boxEl.remove();
   }
 
   // -------------------------------------------------------------------------
@@ -315,6 +379,21 @@ export class MapRenderer {
     };
   }
 
+  /** Main roads from OpenStreetMap: motorway and trunk thicker than primary roads. */
+  private buildRoads(): THREE.Group {
+    const group = new THREE.Group();
+    const major: number[] = [];
+    const minor: number[] = [];
+    for (const r of this.map.roads ?? []) {
+      const out = r.cls === 'primary' ? minor : major;
+      const pts = r.points;
+      for (let i = 0; i + 3 < pts.length; i += 2) out.push(pts[i]!, pts[i + 1]!, 0, pts[i + 2]!, pts[i + 3]!, 0);
+    }
+    group.add(this.addLines(minor, COLORS.road, 1.0, 6, 0.6));
+    group.add(this.addLines(major, COLORS.road, 1.8, 6, 0.85));
+    return group;
+  }
+
   private buildRivers(): THREE.Group {
     const group = new THREE.Group();
     const byRank: Record<number, number[]> = { 1: [], 2: [], 3: [] };
@@ -415,6 +494,7 @@ export class MapRenderer {
     // Smaller cities only when zoomed in (chapter 49: names for big cities on level 1).
     const minPop = km > 1300 ? 500_000 : km > 700 ? 250_000 : 0;
     for (const { obj, population } of this.cityObjects) obj.visible = population >= minPop;
+    this.units?.setResolution(w, h, unitsPerPx);
     this.dirty = true;
   }
 
@@ -441,27 +521,57 @@ export class MapRenderer {
     this.dirty = true;
   }
 
+  /**
+   * Mouse on the map (chapter 1): left click selects, left drag draws a selection box,
+   * middle drag (or Alt + left drag) pans, the wheel zooms, and the right button gives move
+   * orders with a route preview while it is held.
+   */
   private bindInput(): void {
     const el = this.renderer.domElement;
-    let drag: { x: number; y: number; moved: boolean } | null = null;
+    let drag: { mode: 'pan' | 'box' | 'click'; x: number; y: number; x0: number; y0: number; moved: boolean; shift: boolean } | null = null;
+    let right: { province: number } | null = null;
+    const provinceIdAt = (e: PointerEvent): string | null => {
+      const i = this.provinceAt(e.clientX, e.clientY);
+      return i >= 0 ? this.map.provinces[i]!.id : null;
+    };
+    const showBox = (x0: number, y0: number, x1: number, y1: number) => {
+      const rect = this.container.getBoundingClientRect();
+      Object.assign(this.boxEl.style, {
+        display: 'block',
+        left: `${Math.min(x0, x1) - rect.left}px`,
+        top: `${Math.min(y0, y1) - rect.top}px`,
+        width: `${Math.abs(x1 - x0)}px`,
+        height: `${Math.abs(y1 - y0)}px`,
+      });
+    };
     const onDown = (e: PointerEvent) => {
-      if (e.button !== 0) return;
-      drag = { x: e.clientX, y: e.clientY, moved: false };
-      el.setPointerCapture(e.pointerId);
+      if (e.button === 2) {
+        const i = this.provinceAt(e.clientX, e.clientY);
+        right = { province: i };
+        this.opts.onRightDown?.(provinceIdAt(e));
+        return;
+      }
+      if (e.button !== 0 && e.button !== 1) return;
+      const pan = e.button === 1 || e.altKey;
+      drag = { mode: pan ? 'pan' : 'click', x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, shift: e.shiftKey };
+      if (e.target === el) el.setPointerCapture(e.pointerId);
+      if (e.button === 1) e.preventDefault();
     };
     const onMove = (e: PointerEvent) => {
       if (drag) {
         const dx = e.clientX - drag.x;
         const dy = e.clientY - drag.y;
-        if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
-        if (drag.moved) {
+        if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) > 4) drag.moved = true;
+        if (drag.moved && drag.mode === 'click') drag.mode = 'box';
+        if (drag.mode === 'pan' && drag.moved) {
           const unitsPerPx = this.viewWidth / el.clientWidth;
           this.center.x -= dx * unitsPerPx;
           this.center.y += dy * unitsPerPx;
-          drag.x = e.clientX;
-          drag.y = e.clientY;
           this.updateCamera();
         }
+        if (drag.mode === 'box') showBox(drag.x0, drag.y0, e.clientX, e.clientY);
+        drag.x = e.clientX;
+        drag.y = e.clientY;
       }
       const i = this.provinceAt(e.clientX, e.clientY);
       if (i !== this.hover) {
@@ -470,11 +580,24 @@ export class MapRenderer {
         this.setFlag(this.hover, 2, true);
         this.opts.onHover?.(i >= 0 ? this.map.provinces[i]!.id : null);
       }
+      if (right && i !== right.province) {
+        right.province = i;
+        this.opts.onRightDrag?.(i >= 0 ? this.map.provinces[i]!.id : null);
+      }
     };
     const onUp = (e: PointerEvent) => {
-      if (drag && !drag.moved) {
-        const i = this.provinceAt(e.clientX, e.clientY);
-        this.opts.onSelect?.(i >= 0 ? this.map.provinces[i]!.id : null);
+      if (e.button === 2 && right) {
+        right = null;
+        this.opts.onRightUp?.(provinceIdAt(e));
+        return;
+      }
+      if (!drag) return;
+      if (drag.mode === 'click' && !drag.moved) this.opts.onSelect?.(provinceIdAt(e), e.shiftKey);
+      if (drag.mode === 'box') {
+        const a = this.screenToWorld(drag.x0, drag.y0);
+        const b = this.screenToWorld(e.clientX, e.clientY);
+        this.opts.onBoxSelect?.(this.units.unitsInRect(a.x, a.y, b.x, b.y), drag.shift || e.shiftKey);
+        this.boxEl.style.display = 'none';
       }
       drag = null;
     };
@@ -488,17 +611,24 @@ export class MapRenderer {
       this.hover = -1;
       this.opts.onHover?.(null);
     };
+    const onContext = (e: Event) => e.preventDefault();
+    this.pointerDown = onDown;
+    this.pointerMove = onMove;
+    this.pointerUp = onUp;
+    this.wheel = onWheel;
     el.addEventListener('pointerdown', onDown);
     el.addEventListener('pointermove', onMove);
     el.addEventListener('pointerup', onUp);
     el.addEventListener('pointerleave', onLeave);
     el.addEventListener('wheel', onWheel, { passive: false });
+    el.addEventListener('contextmenu', onContext);
     this.cleanup.push(() => {
       el.removeEventListener('pointerdown', onDown);
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerup', onUp);
       el.removeEventListener('pointerleave', onLeave);
       el.removeEventListener('wheel', onWheel);
+      el.removeEventListener('contextmenu', onContext);
     });
   }
 

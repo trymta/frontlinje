@@ -9,10 +9,12 @@ interface Props {
   owner: Side | null;
   controlPct: number;
   greyZone: boolean;
+  units: { id: string; side: Side; label: string }[];
+  onUnitClick: (id: string) => void;
   onClose: () => void;
 }
 
-export function ProvincePanel({ t, lang, province: p, owner, controlPct, greyZone, onClose }: Props) {
+export function ProvincePanel({ t, lang, province: p, owner, controlPct, greyZone, units, onUnitClick, onClose }: Props) {
   const raionName = p.raionName ?? (p.raion === p.oblast ? '–' : p.raion);
   const rivers = [...new Set(p.neighbors.filter((n) => n.river).map((n) => n.river!))];
   return (
@@ -55,6 +57,18 @@ export function ProvincePanel({ t, lang, province: p, owner, controlPct, greyZon
           </>
         )}
       </dl>
+      {units.length > 0 && (
+        <div className="province-units">
+          <h3>{t('province.units')}</h3>
+          <ul>
+            {units.map((u) => (
+              <li key={u.id} className={`side-${u.side}`} onClick={() => onUnitClick(u.id)}>
+                {u.label}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <div className="stamp">{p.id}</div>
     </aside>
   );

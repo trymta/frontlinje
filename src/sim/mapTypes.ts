@@ -3,7 +3,7 @@
 // (see `projection`), `coordUnitsPerKm` units per kilometre. The simulation reads only
 // the non-geometry fields; the renderer reads the geometry.
 
-import type { ProvinceStatic } from './types';
+import type { ProvinceStatic, RoadClass } from './types';
 
 /** A ring as a flat list [x0, y0, x1, y1, ...] without the closing point. */
 export type FlatRing = number[];
@@ -13,8 +13,6 @@ export type FlatPolygon = FlatRing[];
 export interface MapProvince extends ProvinceStatic {
   /** Polygons of the province in map units. */
   polygons: FlatPolygon[];
-  /** A point inside the province, in map units. */
-  center: [number, number];
   /** Display name of the raion (the `raion` field holds its id). */
   raionName?: string;
 }
@@ -24,6 +22,11 @@ export interface MapRiver {
   name: string;
   /** 1 = largest (Dnipro), 3 = small. Drives drawn width. */
   rank: 1 | 2 | 3;
+  points: number[];
+}
+
+export interface MapRoad {
+  cls: RoadClass;
   points: number[];
 }
 
@@ -49,6 +52,8 @@ export interface MapData {
   bounds: [number, number, number, number];
   provinces: MapProvince[];
   rivers: MapRiver[];
+  /** Main roads for drawing (motorway, trunk, primary), from OpenStreetMap. */
+  roads?: MapRoad[];
   lakes: FlatPolygon[];
   coastline: number[][];
   land: MapLand[];

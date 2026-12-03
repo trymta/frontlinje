@@ -30,7 +30,7 @@ const errorsOf = (id: RuleId, ctx: DataContext) => rule(id).check(ctx).filter((f
 describe('the real data', () => {
   it('passes every rule that is on in this phase', () => {
     const result = runRules(real, config.currentPhase);
-    expect(result.enabled.map((r) => r.id)).toEqual(['K04', 'K05', 'K16', 'K21']);
+    expect(result.enabled.map((r) => r.id)).toEqual(['K03', 'K04', 'K05', 'K06', 'K07', 'K08', 'K16', 'K21']);
     expect(result.errors).toEqual([]);
   });
 
@@ -112,6 +112,27 @@ describe('each rule catches a file that breaks it', () => {
       UA: { mech_brigade: { pattern: '{n}. mekaniserte brigade', names: [92, 156], since: { '156': '2024-01' } } },
     };
     expect(errorsOf('K08', ctx)).toHaveLength(2);
+  });
+
+  it('K08 accepts generated names in a range, and refuses numbers outside it', () => {
+    const ctx = withScenario({
+      units: [
+        { id: 'ru_1001', side: 'RU', name: '1001. motoriserte rifleregiment' },
+        { id: 'ru_2500', side: 'RU', name: '2500. motoriserte rifleregiment' },
+      ],
+    });
+    ctx.optional['unit-names'] = { RU: { mr_regiment: { pattern: '{n}. motoriserte rifleregiment', names: [], range: [1001, 1999] } } };
+    const errs = errorsOf('K08', ctx);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]!.message).toContain('2500');
+  });
+
+  it('K06 a general with a trait that is not in chapter 34', () => {
+    const ctx = clone();
+    ctx.optional['generals'] = { ...(real.optional['generals'] as object), ua_x: { traits: ['planner', 'wizard'] } };
+    const errs = errorsOf('K06', ctx);
+    expect(errs).toHaveLength(1);
+    expect(errs[0]!.path).toBe('ua_x.traits');
   });
 
   it('K09 days of ammunition do not match stock / use', () => {

@@ -26,6 +26,7 @@ import {
   geoPolygons,
   interiorPoint,
   pointInMulti,
+  pointInPoly,
   polyArea,
   projectQ,
   segDist2,
@@ -38,7 +39,8 @@ import {
 } from './lib/geo';
 import { OBLAST_BY_CODE, OBLAST_BY_ISO, RU_BORDER_OBLASTS, UA_OBLASTS } from './lib/oblasts';
 import type { MapData, MapProvince, MapRiver, MapCity, FlatPolygon } from '../src/sim/mapTypes';
-import type { Country, ProvinceLevel, Terrain } from '../src/sim/types';
+import type { Country, Neighbor, ProvinceLevel, Terrain } from '../src/sim/types';
+import { analyseRoads, borderBanks, drawRoads, loadRoads, ProvinceRaster, westRaster, type RoadAnalysis, type RoadFeature } from './lib/roads';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const RAW = path.join(ROOT, 'data-raw');
@@ -337,7 +339,9 @@ async function loadRussiaBelarus(neAdmin1: RawFeature[]): Promise<SourceProvince
   }
   if (gbBy1) {
     console.log(`Belarus oblasts from ${path.relative(ROOT, gbBy1)}`);
-    addAdm1(await readFeatures(gbBy1), 'BY', 'geoboundaries', (f) => prop(f, 'shapeName'));
+    // Its own source label: the Belarus and Russia files do not share vertices, so their common
+    // border has to be found by distance (nearBorders), like the borders with Ukraine.
+    addAdm1(await readFeatures(gbBy1), 'BY', 'geoboundaries-blr', (f) => prop(f, 'shapeName'));
   } else {
     addAdm1(
       neAdmin1.filter((f) => prop(f, 'adm0_a3') === 'BLR'),
@@ -589,8 +593,43 @@ function loadRivers(): RiverLine[] {
   return out;
 }
 
+/** A reservoir on a rule river (the Dnipro cascade): borders through it cross the river. */
+interface Reservoir {
+  river: string;
+  poly: Poly;
+  box: [number, number, number, number];
+}
+
+/**
+ * Lakes that a rule river's lake centreline runs through. The hromada borders across the
+ * Dnipro reservoirs are often far from the centreline (Kremenchuk is 20 km wide), so they
+ * would otherwise not count as a river crossing.
+ */
+function loadReservoirs(rivers: RiverLine[]): Reservoir[] {
+  const file = path.join(NE, 'ne_10m_lakes.geojson');
+  if (!fs.existsSync(file)) return [];
+  const out: Reservoir[] = [];
+  for (const f of JSON.parse(fs.readFileSync(file, 'utf8')).features as RawFeature[]) {
+    for (const lonLatPoly of geoPolygons(f.geometry)) {
+      if (!lonLatPoly[0]!.some((c) => inExtent(c))) continue;
+      const poly = lonLatPoly.map((ring) => ring.map((c) => projectQ(c)));
+      const box = bboxOf(poly[0]!);
+      const river = rivers.find(
+        (r) => r.rule && r.pts.some((pt) => pt[0] >= box[0] && pt[0] <= box[2] && pt[1] >= box[1] && pt[1] <= box[3] && pointInPoly(pt, poly)),
+      )?.rule;
+      if (river) out.push({ river, poly, box });
+    }
+  }
+  return out;
+}
+
 /** Share of the shared border that runs along a rule river → that river's name. */
-function riverOnBorder(edges: [XY, XY][], rivers: RiverLine[], riverGrid: Map<string, [XY, XY, string][]>): string | undefined {
+function riverOnBorder(
+  edges: [XY, XY][],
+  rivers: RiverLine[],
+  riverGrid: Map<string, [XY, XY, string][]>,
+  reservoirs: Reservoir[] = [],
+): string | undefined {
   const cell = 10 * COORD_UNITS_PER_KM;
   const tol = 3 * COORD_UNITS_PER_KM;
   const lenBy = new Map<string, number>();
@@ -609,6 +648,10 @@ function riverOnBorder(edges: [XY, XY][], rivers: RiverLine[], riverGrid: Map<st
             best = name;
             break;
           }
+    if (!best)
+      best =
+        reservoirs.find((r) => mid[0] >= r.box[0] && mid[0] <= r.box[2] && mid[1] >= r.box[1] && mid[1] <= r.box[3] && pointInPoly(mid, r.poly))
+          ?.river ?? null;
     if (best) lenBy.set(best, (lenBy.get(best) ?? 0) + len);
   }
   void rivers;
@@ -708,14 +751,128 @@ async function main() {
     ? (JSON.parse(fs.readFileSync(overridesFile, 'utf8')) as TerrainOverrides)
     : {};
 
-  const neighborsOf = new Map<string, { id: string; river?: string }[]>();
+  const reservoirs = loadReservoirs(rivers);
+  console.log(`Reservoirs on rule rivers: ${reservoirs.length} (${[...new Set(reservoirs.map((r) => r.river))].join(', ')})`);
+  // data-raw/river-overrides.json flags crossings the automatic check misses.
+  const riverOverridesFile = path.join(RAW, 'river-overrides.json');
+  const riverOverrides = new Map<string, string>();
+  const riverOverridesJson = fs.existsSync(riverOverridesFile)
+    ? (JSON.parse(fs.readFileSync(riverOverridesFile, 'utf8')) as { pairs: { a: string; b: string; river: string }[]; dniproBanks?: Record<string, 'west' | 'east'> })
+    : { pairs: [] };
+  if (riverOverridesJson)
+    for (const o of riverOverridesJson.pairs) {
+      if (!pairs.has(pairKey(o.a, o.b))) throw new Error(`river-overrides.json: ${o.a} and ${o.b} are not neighbours`);
+      riverOverrides.set(pairKey(o.a, o.b), o.river);
+    }
+  const riverByPair = new Map<string, string>();
   for (const [key, edges] of pairs) {
+    const river = riverOverrides.get(key) ?? riverOnBorder(edges, rivers, riverGrid, reservoirs);
+    if (river) riverByPair.set(key, river);
+  }
+
+  // Province raster for the bank test and the roads.
+  const uaBox = bboxOf(provs.filter((p) => p.country === 'UA').flatMap((p) => p.polys.map((poly) => poly[0]!)).flat());
+  const margin = 150 * COORD_UNITS_PER_KM;
+  const raster = new ProvinceRaster(
+    provs.map((p) => p.polys),
+    [uaBox[0] - margin, uaBox[1] - margin, uaBox[2] + margin, uaBox[3] + margin],
+  );
+  const idIndex = new Map(provs.map((p, i) => [p.id, i]));
+
+  // Dnipro banks. The land within a few km on each side of a border is tested against the
+  // Dnipro line: if the two sides are on opposite banks, the border is a Dnipro crossing,
+  // whatever its shape; a Dnipro flag where both sides are on the same bank is dropped. This
+  // also handles provinces that span both banks (Kyiv, Kremenchuk, Kherson, ...).
+  const roadsFile = path.join(RAW, 'osm', 'roads.geojson');
+  const roads = fs.existsSync(roadsFile) ? loadRoads(roadsFile) : [];
+  const dniproOpposite = new Set<string>();
+  const line = dniproLine(rivers);
+  if (line.length) {
+    const west = westRaster(raster, line);
+    let bankAdded = 0;
+    let bankDropped = 0;
+    for (const [key, edges] of pairs) {
+      const [a, b] = key.split('#') as [string, string];
+      const nearLine = edges.some(([p]) => segDistToLine2(p, line) < (15 * COORD_UNITS_PER_KM) ** 2);
+      if (!nearLine) continue;
+      const s = borderBanks(raster, west, edges, idIndex.get(a)!, idIndex.get(b)!, BANK_DEPTH_KM);
+      if (!s) continue;
+      const opposite = Math.abs(s[0] - s[1]) >= 0.5 && (s[0] - 0.5) * (s[1] - 0.5) < 0;
+      if (opposite) {
+        dniproOpposite.add(key);
+        if (riverByPair.get(key) !== 'Dnipro') bankAdded++;
+        riverByPair.set(key, 'Dnipro');
+      } else if (riverByPair.get(key) === 'Dnipro' && Math.abs(s[0] - s[1]) < 0.2) {
+        riverByPair.delete(key);
+        bankDropped++;
+      }
+    }
+    console.log(`Dnipro banks: ${dniproOpposite.size} borders between opposite banks (${bankAdded} added), ${bankDropped} flags dropped`);
+    // A province with land on both banks and no road across the river inside it belongs to
+    // its larger bank: its borders with provinces on the other bank are Dnipro crossings.
+    // (Mostly the coarse river line cutting a hromada on a reservoir shore; also Ochakiv,
+    // whose hromada includes the Kinburn spit across the estuary.)
+    const westShare = westShares(raster, west, provs.length);
+    const bankOverride = riverOverridesJson.dniproBanks ?? {};
+    const bankOf = (i: number) => {
+      const o = bankOverride[provs[i]!.id];
+      return o ? (o === 'west' ? -1 : 1) : westShare[i]! >= 0.5 ? -1 : 1;
+    };
+    const inside = roads.length ? internalCrossings(roads, raster, line) : new Map<number, string>();
+    let majority = 0;
+    for (let i = 0; i < provs.length; i++) {
+      const w = westShare[i]!;
+      if (!(w >= 0.1 && w <= 0.9) || provs[i]!.country !== 'UA') continue;
+      const c = inside.get(i);
+      if (c) {
+        console.log(`  On both banks: ${provs[i]!.name}, crossing inside (${c})`);
+        continue;
+      }
+      for (const key of pairs.keys()) {
+        const [a, b] = key.split('#') as [string, string];
+        const other = a === provs[i]!.id ? b : b === provs[i]!.id ? a : null;
+        if (!other) continue;
+        const j = idIndex.get(other)!;
+        if (westShare[j]! < 0 || bankOf(j) === bankOf(i) || dniproOpposite.has(key)) continue;
+        dniproOpposite.add(key);
+        riverByPair.set(key, 'Dnipro');
+        majority++;
+      }
+    }
+    console.log(`Dnipro banks: ${majority} more crossings from provinces on both banks without a road across inside`);
+  }
+
+  // Main roads and bridges from OpenStreetMap (data-raw/osm/roads.geojson).
+  let roadInfo: RoadAnalysis = { edgeRoad: new Map(), edgeBridge: new Map(), roadKm: new Map() };
+  if (roads.length) {
+    roadInfo = analyseRoads({
+      roads,
+      ids: provs.map((p) => p.id),
+      raster,
+      pairKey,
+      isNeighbour: (k) => pairs.has(k),
+      riverOf: (k) => riverByPair.get(k),
+      opposite: (k) => dniproOpposite.has(k),
+    });
+    const bridged = [...riverByPair.keys()].filter((k) => roadInfo.edgeRoad.has(k));
+    console.log(`Roads: ${roads.length} parts, ${roadInfo.edgeRoad.size} borders with a main road, ${bridged.length} of ${riverByPair.size} river borders bridged`);
+    const nameOf = (id: string) => provs[idIndex.get(id)!]!.name;
+    for (const k of bridged.filter((k) => riverByPair.get(k) === 'Dnipro').sort()) {
+      const [a, b] = k.split('#') as [string, string];
+      console.log(`  Dnipro crossing ${nameOf(a)} – ${nameOf(b)}: ${roadInfo.edgeBridge.get(k) || '(unnamed)'} (${roadInfo.edgeRoad.get(k)})`);
+    }
+  } else console.log('Roads: data-raw/osm/roads.geojson missing, no roads or bridges (run scripts/fetch-osm-roads.py)');
+
+  const neighborsOf = new Map<string, Neighbor[]>();
+  for (const key of pairs.keys()) {
     const [a, b] = key.split('#') as [string, string];
-    const river = riverOnBorder(edges, rivers, riverGrid);
+    const river = riverByPair.get(key);
+    const road = roadInfo.edgeRoad.get(key);
+    const bridge = river && road ? roadInfo.edgeBridge.get(key) || 'bridge' : undefined;
     const add = (x: string, y: string) => {
       let l = neighborsOf.get(x);
       if (!l) neighborsOf.set(x, (l = []));
-      l.push(river ? { id: y, river } : { id: y });
+      l.push({ id: y, ...(river ? { river } : {}), ...(road ? { road } : {}), ...(bridge ? { bridge } : {}) });
     };
     add(a, b);
     add(b, a);
@@ -730,9 +887,15 @@ async function main() {
     if (id) popBy.set(id, (popBy.get(id) ?? 0) + pl.pop);
   }
 
+  const centersFile = path.join(RAW, 'center-overrides.json');
+  const centerOverrides: Record<string, LonLat> = fs.existsSync(centersFile)
+    ? (JSON.parse(fs.readFileSync(centersFile, 'utf8')) as { centers: Record<string, LonLat> }).centers
+    : {};
   const provinces: MapProvince[] = provs.map((p, i) => {
     const areaKm2 = p.polys.reduce((s, poly) => s + polyArea(poly), 0) / (COORD_UNITS_PER_KM * COORD_UNITS_PER_KM);
-    const center = interiorPoint(simplified[i]!);
+    const override = centerOverrides[p.id];
+    const center = override ? projectQ(override) : interiorPoint(simplified[i]!);
+    if (override && !pointInMulti(center, p.polys)) throw new Error(`center-overrides.json: ${p.id} centre is outside the province`);
     const population = popBy.get(p.id) ?? 0;
     const terrain = overrides.provinces?.[p.id] ?? terrainRule(center, population / Math.max(areaKm2, 1));
     const neighbors = (neighborsOf.get(p.id) ?? []).sort((x, y) => (x.id < y.id ? -1 : 1));
@@ -750,7 +913,7 @@ async function main() {
       neighbors,
       victoryPoints: 0,
       hasRail: false,
-      roadQuality: 50,
+      roadQuality: roadQualityOf(roadInfo.roadKm.get(p.id), areaKm2, roads.length > 0),
       factoryIds: [],
       polygons: simplified[i]!.map(flat),
       center: [Math.round(center[0]), Math.round(center[1])],
@@ -824,6 +987,7 @@ async function main() {
     bounds,
     provinces,
     rivers: mapRivers,
+    roads: drawRoads(roads, ['motorway', 'trunk', 'primary'], 0.5, 0.3, inView),
     lakes,
     coastline,
     land,
@@ -831,13 +995,15 @@ async function main() {
     estimates: [
       'provinces[].population: sum of Natural Earth populated places inside the province, not a census',
       'provinces[].terrain: simple rule in scripts/build-map.ts until land cover data is added',
-      'provinces[].hasRail and roadQuality: defaults until OpenStreetMap data is added (phase 5)',
+      'provinces[].hasRail: default until OpenStreetMap rail data is added (phase 5)',
+      'provinces[].roadQuality: weighted density of OpenStreetMap main roads, scaled by a rule in scripts/build-map.ts',
       ...(ua.source === 'natural-earth-placeholder' ? ['provinces: Ukraine at oblast level, placeholder until OCHA COD-AB hromadas are in data-raw/ocha'] : []),
     ],
     attribution: [
       'Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.',
+      ...(roads.length ? ['Roads and bridges © OpenStreetMap contributors (ODbL), via Overture Maps.'] : []),
       ...(ua.source === 'ocha' ? ['Ukraine administrative boundaries: OCHA COD-AB (CC BY-IGO).'] : []),
-      ...(others.some((o) => o.source === 'geoboundaries') ? ['geoBoundaries (CC BY 4.0), Runfola et al. 2020.'] : []),
+      ...(others.some((o) => o.source.startsWith('geoboundaries')) ? ['geoBoundaries (CC BY 4.0), Runfola et al. 2020.'] : []),
     ],
   };
 
@@ -849,6 +1015,119 @@ async function main() {
   console.log(`River borders: ${provinces.reduce((s, p) => s + p.neighbors.filter((n) => n.river).length, 0) / 2}`);
   if (noNeighbors.length) console.log(`Provinces without neighbours: ${noNeighbors.join(', ')}`);
   void UA_OBLASTS;
+}
+
+/**
+ * The Dnipro as one line from north to south: the Natural Earth pieces chained end to end,
+ * starting at the northernmost end. Per province: -1 west bank, 1 east bank, 0 both
+ * (or outside the raster). A province counts as one bank when 95 % of it is on that side.
+ */
+/**
+ * The Dnipro from the Dnipro–Bug estuary's mouth (Kinburn strait) into the Black Sea. Natural
+ * Earth ends the river at Kherson; the bank test needs the line to reach the sea.
+ */
+const DNIPRO_ESTUARY: LonLat[] = [
+  [32.4, 46.58],
+  [32.0, 46.57],
+  [31.55, 46.57],
+  [31.5, 46.3],
+];
+
+/**
+ * The Dnipro as one line from north to south: the Natural Earth pieces chained end to end
+ * (each time to the nearest free end within 30 km), keeping the longest chain, then the
+ * estuary out to the sea.
+ */
+function dniproLine(rivers: RiverLine[]): XY[] {
+  const pieces = rivers.filter((r) => r.rule === 'Dnipro').map((r) => r.pts);
+  if (!pieces.length) return [];
+  const ends = pieces.flatMap((pts, i) => [
+    { i, rev: false, p: pts[0]! },
+    { i, rev: true, p: pts[pts.length - 1]! },
+  ]);
+  const chain = (start: (typeof ends)[number]): XY[] => {
+    const used = new Set<number>([start.i]);
+    const line: XY[] = start.rev ? [...pieces[start.i]!].reverse() : [...pieces[start.i]!];
+    for (;;) {
+      const end = line[line.length - 1]!;
+      let best: { i: number; rev: boolean; d: number } | null = null;
+      for (const e of ends) {
+        if (used.has(e.i)) continue;
+        const d = Math.hypot(e.p[0] - end[0], e.p[1] - end[1]);
+        if (!best || d < best.d) best = { i: e.i, rev: e.rev, d };
+      }
+      if (!best || best.d > 30 * COORD_UNITS_PER_KM) return line;
+      used.add(best.i);
+      line.push(...(best.rev ? [...pieces[best.i]!].reverse() : pieces[best.i]!));
+    }
+  };
+  let line: XY[] = [];
+  for (const e of ends) {
+    const c = chain(e);
+    if (c.length > line.length) line = c;
+  }
+  // North to south.
+  if (line[0]![1] < line[line.length - 1]![1]) line.reverse();
+  return [...line, ...DNIPRO_ESTUARY.map((c) => projectQ(c))];
+}
+
+/** Share of each province's land west of the Dnipro line (-1 if outside the raster). */
+function westShares(raster: ProvinceRaster, west: ProvinceRaster, n: number): Float64Array {
+  const cnt = new Int32Array(n * 2);
+  for (let i = 0; i < raster.data.length; i++) {
+    const idx = raster.data[i]!;
+    if (idx < 0) continue;
+    cnt[idx * 2 + 1] = cnt[idx * 2 + 1]! + 1;
+    if (west.data[i] === 0) cnt[idx * 2] = cnt[idx * 2]! + 1;
+  }
+  const out = new Float64Array(n).fill(-1);
+  for (let i = 0; i < n; i++) if (cnt[i * 2 + 1]) out[i] = cnt[i * 2]! / cnt[i * 2 + 1]!;
+  return out;
+}
+
+/** Roads that cross the Dnipro line inside one province: province index → road name or class. */
+function internalCrossings(roads: RoadFeature[], raster: ProvinceRaster, line: XY[]): Map<number, string> {
+  const out = new Map<number, string>();
+  const box = bboxOf(line);
+  for (const r of roads) {
+    for (let i = 1; i < r.pts.length; i++) {
+      const p = r.pts[i - 1]!;
+      const q = r.pts[i]!;
+      if (Math.max(p[0], q[0]) < box[0] || Math.min(p[0], q[0]) > box[2] || Math.max(p[1], q[1]) < box[1] || Math.min(p[1], q[1]) > box[3]) continue;
+      for (let k = 1; k < line.length; k++) {
+        if (!crosses(p, q, line[k - 1]!, line[k]!)) continue;
+        const a = raster.at(p);
+        if (a >= 0 && a === raster.at(q) && !out.has(a)) out.set(a, r.name ?? r.cls);
+      }
+    }
+  }
+  return out;
+}
+
+function crosses(p: XY, q: XY, a: XY, b: XY): boolean {
+  const o = (u: XY, v: XY, w: XY) => Math.sign((v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]));
+  return o(p, q, a) !== o(p, q, b) && o(a, b, p) !== o(a, b, q);
+}
+
+/** Depth of the strip on each side of a border that the bank test looks at. */
+const BANK_DEPTH_KM = 3;
+
+/** Squared distance from a point to the nearest segment of a line. */
+function segDistToLine2(p: XY, line: XY[]): number {
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) best = Math.min(best, segDist2(p, line[i - 1]!, line[i]!));
+  return best;
+}
+
+/**
+ * roadQuality 0–100 from the main road km in a province: motorway and trunk count 3, primary 2,
+ * secondary 1, per km². 0.6 weighted km per km² or more is 100. Without road data: 50.
+ */
+function roadQualityOf(km: Record<string, number> | undefined, areaKm2: number, haveRoads: boolean): number {
+  if (!haveRoads) return 50;
+  if (!km) return 0;
+  const w = 3 * (km.motorway ?? 0) + 3 * (km.trunk ?? 0) + 2 * (km.primary ?? 0) + (km.secondary ?? 0);
+  return Math.min(100, Math.round((w / Math.max(areaKm2, 1) / 0.6) * 100));
 }
 
 function closedSimplify(ring: XY[], tol: number): XY[] {

@@ -32,6 +32,34 @@ export const provinceControlSchema = z.object({
 
 export const occupationSchema = z.object({ integration: pct, resistance: pct });
 
+export const scenarioUnitSchema = z.object({
+  id: z.string().regex(/^(ua|ru)_[a-z0-9_]+$/),
+  side,
+  /** Norwegian display name, checked against unit-names.json by K08. */
+  name: z.string(),
+  nameRef: z.object({ list: z.string(), n: z.number().int(), sub: z.number().int().positive().optional() }),
+  template: z.string(),
+  province: z.string(),
+  sector: z.string(),
+  commander: z.string().nullable(),
+  manning: z.number().int().min(0).max(100),
+  equipmentFill: z.number().int().min(0).max(100),
+  experience: z.number().int().min(0).max(5),
+  prefer: z.record(z.string(), z.array(z.string())).optional(),
+  note: z.string().optional(),
+  source,
+});
+
+export const scenarioCommanderSchema = z.object({
+  hq: z.string().regex(/^(ua|ru)_[a-z0-9_]+$/),
+  side,
+  person: z.string().nullable(),
+  generate: z.boolean().optional(),
+  role: z.enum(['staff', 'field']),
+  sectors: z.array(z.string()),
+  note: z.string().optional(),
+});
+
 export const scenarioSchema = z.object({
   id: z.enum(SCENARIO_IDS),
   nameKey: z.string(),
@@ -65,7 +93,13 @@ export const scenarioSchema = z.object({
     }),
     source,
   }),
+  /** Order of battle (Slagorden ved start). Phase 2 fills Invasjonen; the rest follow in phase 4. */
+  units: z.array(scenarioUnitSchema).optional(),
+  /** Commanders at start (Kommandører ved start). */
+  commanders: z.array(scenarioCommanderSchema).optional(),
 });
 
+export type ScenarioUnit = z.infer<typeof scenarioUnitSchema>;
+export type ScenarioCommander = z.infer<typeof scenarioCommanderSchema>;
 export type Scenario = z.infer<typeof scenarioSchema>;
 export type ProvinceControl = z.infer<typeof provinceControlSchema>;

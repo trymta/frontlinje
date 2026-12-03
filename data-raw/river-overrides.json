@@ -1,0 +1,21 @@
+{
+  "comment": "Neighbour pairs whose shared border crosses a rule river that the automatic check misses. Since the Dnipro bank test (scripts/build-map.ts) most of these are found automatically; the pairs stay as a safety net.",
+  "pairs": [
+    {
+      "a": "UA3204007",
+      "b": "UA3212013",
+      "river": "Dnipro",
+      "note": "Divychky – Rzhyshchiv across the Kaniv reservoir"
+    },
+    {
+      "a": "UA1208015",
+      "b": "UA2304011",
+      "river": "Dnipro",
+      "note": "Chervonohryhorivka – Enerhodar across the Kakhovka reservoir"
+    }
+  ],
+  "dniproBanks": {
+    "UA4806025": "west"
+  },
+  "dniproBanksComment": "Bank for a hromada on both sides of the Dnipro with no road across inside it, where the larger part is not the bank the town is on. Ochakiv: the town is on the right bank, but the hromada also holds the Kinburn spit."
+}

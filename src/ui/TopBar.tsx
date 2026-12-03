@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { Command, Speed } from '../sim/types';
+import type { Command, Side, Speed } from '../sim/types';
 import type { ClockSnapshot } from '../worker/protocol';
 import { formatGameDate, type Lang } from './i18n';
 
@@ -12,9 +12,11 @@ interface Props {
   scenarioId: string;
   scenarioIds: readonly string[];
   setScenarioId: (id: string) => void;
+  playerSide: Side;
+  setPlayerSide: (s: Side) => void;
 }
 
-export function TopBar({ t, lang, setLang, clock, sendOrder, scenarioId, scenarioIds, setScenarioId }: Props) {
+export function TopBar({ t, lang, setLang, clock, sendOrder, scenarioId, scenarioIds, setScenarioId, playerSide, setPlayerSide }: Props) {
   const speed = clock?.speed ?? 1;
   const paused = clock?.paused ?? true;
   const setSpeed = (s: number) => sendOrder({ type: 'setSpeed', speed: Math.min(5, Math.max(1, s)) as Speed });
@@ -48,6 +50,13 @@ export function TopBar({ t, lang, setLang, clock, sendOrder, scenarioId, scenari
               </option>
             );
           })}
+        </select>
+      </label>
+      <label className="field">
+        <span>{t('menu.side')}</span>
+        <select value={playerSide} onChange={(e) => setPlayerSide(e.target.value as Side)}>
+          <option value="UA">{t('side.UA')}</option>
+          <option value="RU">{t('side.RU')}</option>
         </select>
       </label>
       <div className="clock">

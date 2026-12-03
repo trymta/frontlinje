@@ -1,5 +1,114 @@
 # Status mellom øktene
 
+## Fase 2: Klokke, enheter og bevegelse (desember 2026)
+
+**Modell og innsats:** Opus 5.5 på medium i Claude Code på nett, én økt for hele fasen.
+
+### Gjort
+
+- **Enhetstyper og maler** i `src/data/unit-types.json`: mech, tank, infantry, air_assault, marines,
+  artillery, territorial og special med fart, myk og hard angrep, forsvar, hardhet og forsyningsbehov.
+  Malene (MEK22, SV22, BTGM, TER osv.) har type, nivå, mannskap og side.
+- **Navnelister** i `src/data/unit-names.json` og **kommandører** i `src/data/generals.json`.
+- **Slagorden 24.02.2022** i `scripts/lib/oob-2022.ts`, skrevet inn i `scenarios/invasjonen-2022.json`
+  av `build-scenarios`: 221 enheter (UA 69, RU 152, hvorav 122 BTG-er), med sektor og kommandør.
+- **Bevegelse** i `src/sim/movement.ts` etter formelen i docs/design.md. Halve avstanden telles i
+  provinsen enheten forlater og halve i den den går inn i, hver med sitt terreng og sin vei.
+  Elv uten bru gir +48 t. Gjørme i mars–april og oktober–november, vinter i desember–februar.
+  Enheter flytter én etappe om gangen, og tid til overs går videre til neste etappe.
+- **A\*** i `src/sim/pathfinding.ts` med faste uavgjort-regler (f, h, id), så rutene blir like hver gang.
+- Enheter kan bare gå inn i provinser egen side holder. Russland holder Belarus.
+- **Kartet:** NATO-lignende brikker (blå rektangel for Ukraina, rød rombe for Russland sett fra
+  Ukraina), nivåmerke, styrke- og organisasjonsstolpe, tall på stabler. Rutepil med ETA.
+- **Styring:** venstreklikk velger, dra en boks for å velge flere, Shift legger til, dobbeltklikk
+  velger alle av samme mal i synet. Høyreklikk gir flytteordre, og å holde høyre knapp viser ruten
+  før du slipper. Ctrl+1–9 lagrer gruppe, 1–9 velger, to trykk sentrerer. M flytter,
+  Backspace avbryter, Esc fjerner valget. Ordrepanel nederst med status og ETA.
+- Sidevalg i toppfeltet (Ukraina eller Russland).
+- `npm run screenshots` tar skjermbildene til PR-en.
+
+### Rettelser i kartet
+
+- **Belarus hadde ingen naboer i Russland.** Begge filene fra geoBoundaries hadde samme kildenavn,
+  så grensen ble ikke funnet. Nå har Belarus eget kildenavn. Gomel–Brjansk, Mogiljov–Smolensk og
+  Vitebsk–Smolensk henger sammen, så russiske enheter kan gå fra Belarus til Russland.
+- **Dnipro-reservoarene telte ikke som elv** (nå erstattet av bredde-testen under). Hromadaer på hver sin side av Kremenchuk- og
+  Kakhovka-reservoaret hadde fri kryssing. Innsjøer som Dnipro-linjen går gjennom teller nå som
+  Dnipro, og to par som ikke ble fanget opp står i `data-raw/river-overrides.json`.
+  146 elvegrenser (var 134), 4895 nabopar (var 4884).
+
+### Tester
+
+- `tests/unit/movement.test.ts`: faktorer og håndregnede etappetider for alle terreng, elv,
+  vinter og gjørme, og at A\*-heuristikken aldri er større enn den ekte tiden.
+- `tests/unit/pathfinding.test.ts`: rutenett, A\* gir samme kostnad som Dijkstra på det ekte kartet.
+- `tests/unit/units.test.ts`: slagordenen, enheter står i eget område, en gruppe krysser kartet,
+  myr tar mer enn dobbelt så lang tid, ruter går rundt myr, Dnipro gir minst +48 t, gjørme er
+  tregere, ingen inngang i fiendens provinser, snu og stopp midt i en etappe, determinisme og
+  samme sjekksum etter lagring og lasting.
+- `tests/property/map.test.ts`: grensen Belarus–Russland og at reservoarene er Dnipro-kryssinger.
+- K03, K06, K07 og K08 er slått på. K06 sjekker også at egenskapene i `generals.json` finnes i lista.
+
+### Port for fase 2
+
+| Krav | Status |
+| --- | --- |
+| En gruppe kan sendes over kartet | Test grønn, og vist i skjermbildene (Kyiv–Poltava ca. 3,5 døgn i februar) |
+| Merkbart lengre gjennom myr | Myr tar mer enn 2× tiden på slette, test grønn |
+| Merkbart lengre over Dnipro | Minst +48 t per kryssing uten bru, test grønn |
+| Tester for A\* og bevegelsestid | 3 nye testfiler |
+| K03, K06, K07, K08 | Grønne (0 feil) |
+
+### Veier og bruer fra OpenStreetMap (etter første gjennomgang)
+
+- `scripts/fetch-osm-roads.py` henter hovedveiene (motorway, trunk, primary, secondary) og
+  bruflagget fra OpenStreetMap via Overture Maps (GeoParquet på S3, lest stykkevis).
+  Overpass og Geofabrik er stengt fra skyen, Overture er åpent. Resultatet ligger i
+  `data-raw/osm/roads.geojson` (ikke i git).
+- `build-map` gir hver nabogrense den beste hovedveien som krysser den (2480 grenser), og hver
+  provins en `roadQuality` 0–100 etter tettheten av hovedveier. Kartet tegner motorvei, trunk og
+  primary.
+- **Bevegelse:** krysser en hovedvei grensen, bruker hele etappen veiens faktor og slipper
+  gjørmesesongen: motorway og trunk 2,0, primary 1,5, secondary 1,0 (= «god vei» i designet).
+  Ellers teller de lokale veiene i provinsen, høyst som «dårlig vei» (0,7). Mekanisert fra Kyiv
+  til Poltava tar nå rundt 3 døgn om sommeren og 3,5 om vinteren (test: 2–4 døgn).
+- **Elvebredder:** for hver grense ses landet 3 km inn på hver side mot Dnipro-linjen. Ligger de
+  på hver sin bredd, er grensen en Dnipro-kryssing, uansett hvordan den ser ut. Det rettet 19
+  falske kryssinger og fant nye.
+- **Bruer:** en Dnipro-grense er bare åpen der en vei krysser den, det vil si en bro eller en
+  demning i OpenStreetMap. Byene er ikke lenger bruer i seg selv. Bruene i Kyiv, Dnipro,
+  Zaporizjzja, Krementsjuk (Krjukiv-broen) og Kherson (Antonivskyj-broen) ligger inne i
+  byprovinsene, som har land på begge bredder. Demningene ved Vysjhorod, Kaniv, Svitlovodsk,
+  Kamianske og Nova Kakhovka, og Tsjerkasy-demningen, er kryssinger. En hromada med land på
+  begge sider uten vei over (for det meste fordi Natural Earth-linjen er grov, og Otsjakiv med
+  Kinburn-odden) hører til den største bredden, og grensene mot den andre bredden er kryssinger.
+- Gomel oblast har midtpunktet ved Khojniki nær grensen (`data-raw/center-overrides.json`),
+  der styrkene mot Kyiv sto. Før lå stabelen 200 km lenger nord.
+
+### Valg jeg tok som du bør se på
+
+- **Veifaktor over 1,0.** Designet har «god vei 1,0» og fart 30–70 km/døgn på vei. For at
+  mekaniserte enheter skal bruke få døgn fra Kyiv til Poltava, har motorway og trunk faktor 2,0 og
+  primary 1,5 (`balance.json`). Alt annet følger formelen.
+- **Gomel-styrkene:** alle 29 bataljonsgruppene fra Slagorden (17 BTGM/BTGS og 12 BTGL) og 5
+  artilleri- og rakettbrigader står i Gomel oblast. 69. heter nå dekningsbrigade, som i docs/data.md.
+- **Navn som ikke står i docs/data.md:** stridsvognbataljonene 12 og 16 (UA), egne lister for
+  DNR/LNR, og artilleri- og rakettnummer 210–238 som er oppdiktet.
+  Oblastene til territorialbrigadene 100–124 er et anslag.
+- **Ny ordre midt i en etappe** velger det raskeste av å fortsette og å snu. Avbryt snur hvis
+  under halve etappen er gått, ellers fullføres den.
+- **Venstre dra velger nå med boks.** Kartet flyttes med midtknappen, Alt+dra, piltaster eller WASD.
+- `SAVE_VERSION` er 2, siden tilstanden har fått enheter. `map.json` er 4,6 MB med veiene.
+
+### Gjenstår
+
+- Angrep, grav ned og hold linjen (knappene er der, men slått av til fase 3).
+- Pongtongbruer med ingeniører (tallet 12 t ligger i `balance.json`, ikke i bruk ennå).
+- Vær (bare «klart» i dag).
+- Russiske styrker nord for Kyiv står samlet i én provins (Gomel oblast). Bør spres ut langs
+  grensen når Belarus deles i mindre provinser.
+- Jernbane fra OpenStreetMap (fase 5).
+
 ## Fase 1: Oppsett og kart (desember 2026)
 
 **Modell og innsats:** Opus 5.5 i Claude Code på nett, én økt for hele fasen (kapittel 71.3 anbefaler opus på high for første økt).

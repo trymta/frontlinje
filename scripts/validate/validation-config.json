@@ -1,4 +1,4 @@
 {
-  "currentPhase": 1,
+  "currentPhase": 2,
   "comment": "Rules switch on in the phase where their data arrives (docs/design.md, Faseplan og porter). Raise currentPhase when a phase starts."
 }

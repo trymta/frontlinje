@@ -16,7 +16,8 @@
     "validate-data": "tsx scripts/validate-data.ts",
     "perf": "tsx scripts/perf-map.ts",
     "check": "npm run lint && npm run typecheck && npm run validate-data && npm run test",
-    "build-data": "npm run build-map && npm run build-front && npm run build-scenarios"
+    "build-data": "npm run build-map && npm run build-front && npm run build-scenarios",
+    "screenshots": "tsx scripts/screenshots.ts"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",

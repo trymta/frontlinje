@@ -16,6 +16,7 @@ export const COLORS = {
   ink: '#1F2421',
   inkMuted: '#4E534D',
   brass: '#A8894A',
+  road: '#6B5A43',
 } as const;
 
 /** Terrain base colours in the order plains, forest, marsh, urban, mountain. */
