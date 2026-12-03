@@ -13,10 +13,17 @@ export type Country = 'UA' | 'RU' | 'BY';
 /** Map granularity: hromada in Ukraine, raion in the Russian border oblasts, oblast elsewhere. */
 export type ProvinceLevel = 'hromada' | 'raion' | 'oblast';
 
+/** OpenStreetMap highway classes that count as main roads. */
+export type RoadClass = 'motorway' | 'trunk' | 'primary' | 'secondary';
+
 export interface Neighbor {
   id: string;
   /** River name if the shared border follows one of the rivers that matter (docs/design.md). */
   river?: string;
+  /** Best main road across the shared border (on a bridge or dam if the border is a river). */
+  road?: RoadClass;
+  /** Name of the bridge or dam where a road crosses a river border. No river delay there. */
+  bridge?: string;
 }
 
 export interface Fortifications {
@@ -42,7 +49,10 @@ export interface ProvinceStatic {
   neighbors: Neighbor[];
   victoryPoints: number;
   hasRail: boolean;
-  /** 0–100 (percent). Fixed-point friendly instead of the 0–1 float in the draft type. */
+  /**
+   * 0–100: density of main roads in the province (100 = dense). Used for moves that do not
+   * follow a main road and for the share of the move that the mud season slows.
+   */
   roadQuality: number;
   factoryIds: string[];
   special?: ProvinceSpecial;

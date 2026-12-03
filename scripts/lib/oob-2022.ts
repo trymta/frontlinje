@@ -228,7 +228,7 @@ const GOMEL = ['by_gomel'];
 // Kyiv from the north (Gomel oblast, Belarus)
 btg('mr_brigade', 38, 'BTGM', 2, GOMEL, RU_NORTH, ['t72b3', 't72b']);
 btg('mr_brigade', 64, 'BTGM', 2, GOMEL, RU_NORTH, ['t72b3', 't72b']);
-btg('mr_brigade', 69, 'BTGM', 1, GOMEL, RU_NORTH, ['t72b3', 't72b']);
+btg('cover_brigade', 69, 'BTGM', 1, GOMEL, RU_NORTH, ['t72b3', 't72b']);
 btg('mr_brigade', 37, 'BTGM', 2, GOMEL, RU_NORTH, ['t72b3']);
 btg('tank_brigade', 5, 'BTGM', 1, GOMEL, RU_NORTH, ['t72b3']);
 btg('tank_brigade', 5, 'BTGS', 1, GOMEL, RU_NORTH, ['t72b3']);

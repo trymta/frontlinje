@@ -9,7 +9,7 @@ export interface PathQuery {
   /** Whether a route may enter the province. The start is always allowed. */
   passable: (id: string) => boolean;
   /** Integer cost of the step from `from` into `to` (> 0). */
-  cost: (from: string, to: string, river: string | undefined) => number;
+  cost: (from: string, to: string, edge: Neighbor) => number;
   /**
    * Lower bound on the cost from a province to the goal. Must never overestimate,
    * or the route may not be the fastest. Use () => 0 for Dijkstra.
@@ -92,7 +92,7 @@ export function findPath(from: string, to: string, q: PathQuery): PathResult | n
     }
     for (const nb of q.neighbors(cur.id)) {
       if (nb.id === from || !q.passable(nb.id)) continue;
-      const step = q.cost(cur.id, nb.id, nb.river);
+      const step = q.cost(cur.id, nb.id, nb);
       if (!(step > 0)) throw new RangeError(`findPath: step cost must be positive (${cur.id} → ${nb.id}: ${step})`);
       const ng = cur.g + step;
       const old = g.get(nb.id);

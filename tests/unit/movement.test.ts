@@ -10,8 +10,12 @@ import {
   COORD_UNITS_PER_KM,
   distanceKm10,
   legCentihours,
+  localRoadFactor,
+  mainRoadFactor,
+  maxFactor,
   minCentihours,
   roadFactor,
+  type Edge,
   seasonFactor,
   seasonOfMonth,
 } from '../../src/sim/movement';
@@ -29,6 +33,8 @@ const at = (km: number, terrain: Terrain = 'plains', roadQuality = 100) => ({
   roadQuality,
 });
 const A = at(0);
+/** A border with a good road across it (OSM secondary = "god vei" 1.0 in the design document). */
+const GOOD: Edge = { road: 'secondary' };
 
 describe('integer square root', () => {
   it('is the floor of the root', () => {
@@ -81,7 +87,7 @@ describe('distance and factors', () => {
 describe('time for one leg (hundredths of an hour)', () => {
   const v = 60;
   it('30 km on plains on a good road at 60 km/day takes 12 h', () => {
-    expect(legCentihours(A, at(30), v, 'normal', undefined)).toBe(1200);
+    expect(legCentihours(A, at(30), v, 'normal', GOOD)).toBe(1200);
   });
 
   it('a poor road (0.7): 30 / (60 × 0.7) × 24 = 17.14 h', () => {
@@ -89,31 +95,59 @@ describe('time for one leg (hundredths of an hour)', () => {
   });
 
   it('marsh (0.4): 30 / (60 × 0.4) × 24 = 30 h, two and a half times plains', () => {
-    expect(legCentihours(at(0, 'marsh'), at(30, 'marsh'), v, 'normal', undefined)).toBe(3000);
+    expect(legCentihours(at(0, 'marsh'), at(30, 'marsh'), v, 'normal', GOOD)).toBe(3000);
   });
 
   it('half the distance in each province: forest to plains = 15/(60×0.7)×24 + 15/60×24 = 14.57 h', () => {
-    expect(legCentihours(at(0, 'forest'), at(30), v, 'normal', undefined)).toBe(1457);
+    expect(legCentihours(at(0, 'forest'), at(30), v, 'normal', GOOD)).toBe(1457);
   });
 
   it('terrain factors from the design document', () => {
-    const t = (terrain: Terrain) => legCentihours(at(0, terrain), at(30, terrain), v, 'normal', undefined);
+    const t = (terrain: Terrain) => legCentihours(at(0, terrain), at(30, terrain), v, 'normal', GOOD);
     expect([t('plains'), t('forest'), t('urban'), t('mountain'), t('marsh')]).toEqual([1200, 1714, 2000, 2400, 3000]);
   });
 
   it('a river without a bridge adds 48 hours', () => {
-    expect(legCentihours(A, at(30), v, 'normal', 'Dnipro')).toBe(1200 + 4800);
+    expect(legCentihours(A, at(30), v, 'normal', { ...GOOD, river: 'Dnipro' })).toBe(1200 + 4800);
     expect(BALANCE.movement.riverHoursNoBridge).toBe(48);
   });
 
+  it('a river with a bridge or dam adds nothing', () => {
+    expect(legCentihours(A, at(30), v, 'normal', { ...GOOD, river: 'Dnipro', bridge: 'Kriukiv bridge' })).toBe(1200);
+  });
+
   it('winter (0.8): 12 h becomes 15 h', () => {
-    expect(legCentihours(A, at(30), v, 'winter', undefined)).toBe(1500);
+    expect(legCentihours(A, at(30), v, 'winter', GOOD)).toBe(1500);
   });
 
   it('mud season: no effect on a good road, 4 × slower off road, 22.86 h on a poor road', () => {
-    expect(legCentihours(A, at(30), v, 'mud', undefined)).toBe(1200);
+    expect(legCentihours(A, at(30), v, 'mud', GOOD)).toBe(1200);
     expect(legCentihours(at(0, 'plains', 0), at(30, 'plains', 0), v, 'mud', undefined)).toBe(4800);
     expect(legCentihours(at(0, 'plains', 50), at(30, 'plains', 50), v, 'mud', undefined)).toBe(2286);
+  });
+
+  it('main roads from OpenStreetMap: motorway and trunk 2.0, primary 1.5, secondary 1.0', () => {
+    expect([mainRoadFactor('motorway'), mainRoadFactor('trunk'), mainRoadFactor('primary'), mainRoadFactor('secondary')]).toEqual([20000, 20000, 15000, 10000]);
+    // 30 km on a trunk road at 60 km/day: 30 / (60 × 2) × 24 = 6 h; primary 30 / 90 × 24 = 8 h.
+    expect(legCentihours(A, at(30), v, 'normal', { road: 'trunk' })).toBe(600);
+    expect(legCentihours(A, at(30), v, 'normal', { road: 'primary' })).toBe(800);
+  });
+
+  it('without a main road the local roads count at most as a poor road (0.7)', () => {
+    expect(localRoadFactor(100)).toBe(7000);
+    expect(localRoadFactor(50)).toBe(7000);
+    expect(localRoadFactor(0)).toBe(5000);
+    expect(legCentihours(A, at(30), v, 'normal', undefined)).toBe(1714);
+  });
+
+  it('the mud season does not slow a move along a main road', () => {
+    const q0 = at(30, 'plains', 0);
+    expect(legCentihours(at(0, 'plains', 0), q0, v, 'mud', { road: 'secondary' })).toBe(1200);
+    expect(legCentihours(at(0, 'plains', 0), q0, v, 'mud', undefined)).toBe(4800);
+  });
+
+  it('the best factor for the A* bound is plains on a motorway (2.0)', () => {
+    expect(maxFactor()).toBe(20000);
   });
 
   it('slower units take longer: territorial defence on foot vs mechanised', () => {
@@ -133,10 +167,11 @@ describe('time for one leg (hundredths of an hour)', () => {
         fc.integer({ min: 0, max: 100 }),
         fc.constantFrom('normal', 'winter', 'mud') as fc.Arbitrary<'normal' | 'winter' | 'mud'>,
         fc.integer({ min: 20, max: 80 }),
-        (x, y, t1, t2, q, season, speed) => {
+        fc.constantFrom<Edge | undefined>(undefined, { road: 'motorway' }, { road: 'trunk' }, { road: 'primary' }, { road: 'secondary' }),
+        (x, y, t1, t2, q, season, speed, edge) => {
           const a = { center: [0, 0] as [number, number], terrain: t1, roadQuality: q };
           const b = { center: [x, y] as [number, number], terrain: t2, roadQuality: q };
-          return minCentihours(a, b, speed) <= legCentihours(a, b, speed, season, undefined);
+          return minCentihours(a, b, speed) <= legCentihours(a, b, speed, season, edge);
         },
       ),
     );

@@ -26,6 +26,16 @@ automatic check misses, such as hromadas facing each other across a Dnipro reser
 { "pairs": [{ "a": "UA3204007", "b": "UA3212013", "river": "Dnipro" }] }
 ```
 
-Borders through the Dnipro reservoirs (Natural Earth lakes that the Dnipro lake centreline
-runs through) count as Dnipro crossings automatically. Crossings inside a city province that
-spans both banks, and over dams, stay free: those are the bridges.
+It can also set the bank of a hromada with land on both sides of the Dnipro and no road across
+inside it (`dniproBanks`), where the larger part is not the side the town is on.
+
+Dnipro crossings are found from the banks: the land 3 km into each side of a border is tested
+against the Dnipro line (Natural Earth, plus the Dnipro–Bug estuary). A river border is only
+open where a road from OpenStreetMap crosses it (a bridge or a dam).
+
+| Folder | File | Source | Licence |
+| --- | --- | --- | --- |
+| `osm/` | `roads.geojson`, made by `python3 scripts/fetch-osm-roads.py` (main roads and bridges) | OpenStreetMap via Overture Maps (transportation theme on S3) | ODbL |
+
+`center-overrides.json` sets the centre (lon, lat) of a large province where the middle of its
+area is a poor place for units, such as Gomel oblast.

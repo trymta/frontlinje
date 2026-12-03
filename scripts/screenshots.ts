@@ -108,12 +108,24 @@ async function main() {
     await page.waitForTimeout(400);
     await shot('units-moving');
 
+    // Main roads and the Dnipro bridges around Kremenchuk and Cherkasy.
+    await zoomTo(page, 'UA5302011', 260);
+    await page.waitForTimeout(400);
+    await shot('roads-dnipro');
+
     // Kharkiv and the border from the Russian side.
     await page.selectOption('.topbar select >> nth=1', 'RU');
     await page.waitForFunction(`(window.__frontlinje?.units?.() ?? []).length > 0`, undefined, { timeout: 30_000 });
     await zoomTo(page, 'UA6312027', 380);
     await page.waitForTimeout(600);
     await shot('units-kharkiv-ru');
+
+    // The forces in Belarus north of Kyiv (Gomel oblast), selected.
+    await zoomTo(page, 'UA7410003', 650);
+    await page.waitForTimeout(400);
+    await page.evaluate(`window.__frontlinje.select(window.__frontlinje.units().filter((u) => u.province === 'by_gomel').map((u) => u.id))`);
+    await page.waitForTimeout(400);
+    await shot('units-belarus-ru');
 
     if (errors.length) console.log('Errors in the page:\n' + errors.join('\n'));
     console.log(`Screenshots in ${path.relative(ROOT, OUT)}`);

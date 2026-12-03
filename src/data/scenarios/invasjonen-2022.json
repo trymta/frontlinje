@@ -1369,11 +1369,11 @@
       "source": "estimate"
     },
     {
-      "id": "ru_69_mrb_btg1",
+      "id": "ru_69_cover_brigade_btg1",
       "side": "RU",
-      "name": "69. motoriserte riflebrigade",
+      "name": "69. dekningsbrigade",
       "nameRef": {
-        "list": "mr_brigade",
+        "list": "cover_brigade",
         "n": 69,
         "sub": 1
       },

@@ -109,6 +109,7 @@ export class MapRenderer {
     const borders = this.buildBorders();
     this.hromadaMaterial = borders.hromada.material as LineMaterial;
     for (const l of [borders.hromada, borders.raion, borders.oblast, borders.country]) this.scene.add(l);
+    this.scene.add(this.buildRoads());
     this.scene.add(this.buildRivers());
     this.scene.add(this.buildCoast());
     this.frontLines = this.addLines([], COLORS.grease, 3.0, 9, 1);
@@ -376,6 +377,21 @@ export class MapRenderer {
       oblast: this.addLines(oblast, COLORS.ink, 1.6, 5, 0.75),
       country: this.addLines(country, COLORS.ink, 2.2, 6, 0.9),
     };
+  }
+
+  /** Main roads from OpenStreetMap: motorway and trunk thicker than primary roads. */
+  private buildRoads(): THREE.Group {
+    const group = new THREE.Group();
+    const major: number[] = [];
+    const minor: number[] = [];
+    for (const r of this.map.roads ?? []) {
+      const out = r.cls === 'primary' ? minor : major;
+      const pts = r.points;
+      for (let i = 0; i + 3 < pts.length; i += 2) out.push(pts[i]!, pts[i + 1]!, 0, pts[i + 2]!, pts[i + 3]!, 0);
+    }
+    group.add(this.addLines(minor, COLORS.road, 1.0, 6, 0.6));
+    group.add(this.addLines(major, COLORS.road, 1.8, 6, 0.85));
+    return group;
   }
 
   private buildRivers(): THREE.Group {

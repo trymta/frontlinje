@@ -10,7 +10,9 @@ export const balanceSchema = z.object({
   comment: z.string().optional(),
   movement: z.object({
     terrain: z.object({ plains: fx, forest: fx, urban: fx, mountain: fx, marsh: fx }),
-    road: z.object({ good: fx, poor: fx, offRoad: fx }),
+    // motorway…secondary: moves along a main road (OSM class) across the border; good/poor/offRoad:
+    // the scale for the local roads in a province (roadQuality 100/50/0).
+    road: z.object({ motorway: fx, trunk: fx, primary: fx, secondary: fx, good: fx, poor: fx, offRoad: fx }),
     season: z.object({ normal: fx, winter: fx, mud: fx }),
     weather: z.object({ clear: fx }),
     riverHoursNoBridge: z.number().int().min(0),

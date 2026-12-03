@@ -2,7 +2,7 @@
   "comment": "Start values from Formler og startverdier in docs/design.md. Factors are fixed point with 10000 = 1.0. Tuned in phase 10.",
   "movement": {
     "terrain": { "plains": 10000, "forest": 7000, "urban": 6000, "mountain": 5000, "marsh": 4000 },
-    "road": { "good": 10000, "poor": 7000, "offRoad": 5000 },
+    "road": { "motorway": 20000, "trunk": 20000, "primary": 15000, "secondary": 10000, "good": 10000, "poor": 7000, "offRoad": 5000 },
     "season": { "normal": 10000, "winter": 8000, "mud": 5000 },
     "weather": { "clear": 10000 },
     "riverHoursNoBridge": 48,

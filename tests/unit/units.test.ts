@@ -28,8 +28,8 @@ function legCostThrough(s: GameState, u: Unit, path: string[]): number {
   let at = u.province;
   let total = 0;
   for (const next of path) {
-    const river = s.provinces[at]!.neighbors.find((n) => n.id === next)?.river;
-    total += legCentihours(s.provinces[at]!, s.provinces[next]!, unitSpeed(u), 'normal', river);
+    const edge = s.provinces[at]!.neighbors.find((n) => n.id === next);
+    total += legCentihours(s.provinces[at]!, s.provinces[next]!, unitSpeed(u), 'normal', edge);
     at = next;
   }
   return total;
@@ -144,10 +144,13 @@ describe('moving units', () => {
 
   it('crossing the Dnipro where there is no bridge takes two days more', () => {
     const s = fresh('2022-06-01T04:00');
-    // Rzhyshchiv (west bank) and Divychky (east bank) face each other across the Kaniv reservoir.
-    const [west, east] = ['UA3212013', 'UA3204007'];
-    expect(s.provinces[west]!.neighbors.find((n) => n.id === east)?.river).toBe('Dnipro');
-    const withRiver = legCentihours(s.provinces[west]!, s.provinces[east]!, 60, 'normal', 'Dnipro');
+    // Hrushivka (west bank) and Verkhnii Rohachyk (east bank) face each other across the
+    // Kakhovka reservoir, far from the bridges at Zaporizhzhia and Nova Kakhovka.
+    const [west, east] = ['UA1206009', 'UA6506005'];
+    const edge = s.provinces[west]!.neighbors.find((n) => n.id === east)!;
+    expect(edge.river).toBe('Dnipro');
+    expect(edge.bridge).toBeUndefined();
+    const withRiver = legCentihours(s.provinces[west]!, s.provinces[east]!, 60, 'normal', { river: 'Dnipro' });
     const without = legCentihours(s.provinces[west]!, s.provinces[east]!, 60, 'normal', undefined);
     expect(withRiver - without).toBe(4800);
     const u = s.units['ua_72_mech']!;
@@ -163,8 +166,8 @@ describe('moving units', () => {
     const run = (dropRiver: boolean) => {
       const s = fresh('2022-06-01T04:00');
       if (dropRiver) for (const p of Object.values(s.provinces)) for (const n of p.neighbors) delete n.river;
-      for (const id of group) s.units[id]!.province = 'UA3212013'; // Rzhyshchiv, west bank
-      enqueueOrder(s, 'UA', { type: 'move', unitIds: group, target: city('poltava') });
+      for (const id of group) s.units[id]!.province = 'UA1208001'; // Marhanets, west bank of the Kakhovka reservoir
+      enqueueOrder(s, 'UA', { type: 'move', unitIds: group, target: 'UA2304013' }); // Kamianka-Dniprovska, east bank
       return ticksToArrive(s, s.units['ua_43_art']!);
     };
     const withRiver = run(false);
@@ -172,13 +175,43 @@ describe('moving units', () => {
     expect(withRiver).toBeGreaterThan(noRiver + 24);
   });
 
-  it('the mud season slows the same move down', () => {
-    const june = fresh('2022-06-01T04:00');
-    const april = fresh('2022-04-01T04:00');
-    for (const s of [june, april]) enqueueOrder(s, 'UA', { type: 'move', unitIds: ['ua_103_ter'], target: city('kyiv') });
-    const tJune = ticksToArrive(june, june.units['ua_103_ter']!);
-    const tApril = ticksToArrive(april, april.units['ua_103_ter']!);
-    expect(tApril).toBeGreaterThan(tJune * 1.2);
+  it('a Dnipro bridge is used: Kremenchuk is crossed without the river delay', () => {
+    const s = fresh('2022-06-01T04:00');
+    const edge = s.provinces['UA5302011']!.neighbors.find((n) => n.id === 'UA5302007')!; // Kremenchuk – Kamianopotokivska
+    expect(edge.river).toBe('Dnipro');
+    expect(edge.bridge).toBeDefined();
+    const leg = legCentihours(s.provinces['UA5302011']!, s.provinces['UA5302007']!, 60, 'normal', edge);
+    expect(leg).toBeLessThan(4800);
+  });
+
+  it('the mud season slows a move off the main roads down, and never speeds one up', () => {
+    // roads: 'none' = no main roads and poor local roads everywhere (roadQuality 50),
+    // 'local' = the real local roads but no main roads, 'all' = the real map.
+    const run = (date: string, roads: 'none' | 'local' | 'all') => {
+      const s = fresh(date);
+      for (const p of Object.values(s.provinces)) {
+        if (roads === 'none') p.roadQuality = 50;
+        if (roads !== 'all') for (const n of p.neighbors) delete n.road;
+      }
+      enqueueOrder(s, 'UA', { type: 'move', unitIds: ['ua_103_ter'], target: city('kyiv') });
+      return ticksToArrive(s, s.units['ua_103_ter']!);
+    };
+    expect(run('2022-04-01T04:00', 'none')).toBeGreaterThan(run('2022-06-01T04:00', 'none') * 1.2);
+    expect(run('2022-04-01T04:00', 'local')).toBeGreaterThan(run('2022-06-01T04:00', 'local') * 1.1);
+    expect(run('2022-04-01T04:00', 'all')).toBeGreaterThanOrEqual(run('2022-06-01T04:00', 'all'));
+  });
+
+  it('motorised units drive from Kyiv to Poltava on the main road in a few days', () => {
+    const s = fresh('2022-06-01T04:00');
+    const u = s.units['ua_72_mech']!;
+    u.province = city('kyiv');
+    enqueueOrder(s, 'UA', { type: 'move', unitIds: [u.id], target: city('poltava') });
+    step(s);
+    const roadLegs = u.move!.path.length;
+    const ticks = ticksToArrive(s, u) + 1;
+    expect(roadLegs).toBeGreaterThan(5);
+    expect(ticks).toBeLessThanOrEqual(4 * 24);
+    expect(ticks).toBeGreaterThanOrEqual(2 * 24);
   });
 
   it('units cannot enter provinces the other side holds', () => {

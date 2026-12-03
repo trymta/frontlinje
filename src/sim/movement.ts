@@ -4,14 +4,18 @@
 //   river: +48 hours without a bridge (pontoon bridges come with engineers)
 //
 // The distance is between the centres of the two provinces. Half of it is in the province
-// the unit leaves and half in the one it enters, each with its own terrain and road.
+// the unit leaves and half in the one it enters, each with its own terrain.
+// Road: if a main road (OpenStreetMap motorway, trunk, primary or secondary) crosses the
+// border, the whole leg uses that road's factor and the mud season does not slow it.
+// Otherwise each half uses the local roads of its province (roadQuality, at most "poor road").
+// A river border costs the river delay unless a road crosses it on a bridge or dam.
 // All times are integers in hundredths of an hour (one tick = 100).
 
 import { BALANCE, type Balance } from './balance';
 import { ONE, divRound, isqrt, mulFx } from './fixed';
 import { findPath, type PathResult } from './pathfinding';
 import { dateAtTick } from './time';
-import type { GameState, Movement, Province, ProvinceStatic, Side, Terrain, Unit } from './types';
+import type { GameState, Movement, Neighbor, Province, ProvinceStatic, RoadClass, Side, Terrain, Unit } from './types';
 import { UNIT_TYPE_STATS } from './unitTypes';
 
 /** Map units per kilometre in map.json (coordUnitsPerKm). Checked by a test. */
@@ -55,14 +59,46 @@ export function seasonFactor(season: Season, roadQuality: number, b: Balance = B
   return s.normal;
 }
 
+/** Road factor for a move along a main road of the given class. */
+export function mainRoadFactor(road: RoadClass, b: Balance = BALANCE): number {
+  return b.movement.road[road];
+}
+
+/** The local roads of a province count at most as a poor road. */
+export function localRoadFactor(roadQuality: number, b: Balance = BALANCE): number {
+  return roadFactor(Math.min(roadQuality, 50), b);
+}
+
+/** What a leg needs to know about the border it crosses. */
+export type Edge = Pick<Neighbor, 'river' | 'road' | 'bridge'>;
+
 export function terrainFactor(terrain: Terrain, b: Balance = BALANCE): number {
   return b.movement.terrain[terrain];
 }
 
-/** Product terrain × road × season × weather for one province, fixed point. */
-export function provinceFactor(p: Pick<ProvinceStatic, 'terrain' | 'roadQuality'>, season: Season, b: Balance = BALANCE): number {
-  const f = mulFx(mulFx(terrainFactor(p.terrain, b), roadFactor(p.roadQuality, b)), seasonFactor(season, p.roadQuality, b));
+/** Product terrain × road × season × weather for one half of a leg, fixed point. */
+export function provinceFactor(
+  p: Pick<ProvinceStatic, 'terrain' | 'roadQuality'>,
+  season: Season,
+  road: RoadClass | undefined = undefined,
+  b: Balance = BALANCE,
+): number {
+  const r = road ? mainRoadFactor(road, b) : localRoadFactor(p.roadQuality, b);
+  const s = seasonFactor(season, road ? 100 : p.roadQuality, b);
+  const f = mulFx(mulFx(terrainFactor(p.terrain, b), r), s);
   return Math.max(1, mulFx(f, b.movement.weather.clear));
+}
+
+/** Best possible factor (terrain × road × season × weather), for the A* heuristic. */
+export function maxFactor(b: Balance = BALANCE): number {
+  const m = b.movement;
+  const best = (o: Record<string, number>) => Math.max(...Object.values(o));
+  return mulFx(mulFx(mulFx(best(m.terrain), best(m.road)), best(m.season)), best(m.weather));
+}
+
+/** Whether a leg over this border pays the river delay. */
+export function riverDelay(edge: Edge | undefined): boolean {
+  return !!edge?.river && !edge.bridge;
 }
 
 type LegProvince = Pick<ProvinceStatic, 'center' | 'terrain' | 'roadQuality'>;
@@ -76,24 +112,29 @@ export function legCentihours(
   to: LegProvince,
   speedKmDay: number,
   season: Season,
-  river: string | undefined,
+  edge: Edge | undefined,
   b: Balance = BALANCE,
 ): number {
   const d = distanceKm10(from, to);
-  const f1 = provinceFactor(from, season, b);
-  const f2 = provinceFactor(to, season, b);
+  const f1 = provinceFactor(from, season, edge?.road, b);
+  const f2 = provinceFactor(to, season, edge?.road, b);
   // d is in tenths of a km: d/10/2 × 24 × 100 × ONE / (v × f) = d × 120 × ONE / (v × f).
   const travel = divRound(d * 120 * ONE * (f1 + f2), speedKmDay * f1 * f2);
-  const crossing = river ? b.movement.riverHoursNoBridge * 100 : 0;
+  const crossing = riverDelay(edge) ? b.movement.riverHoursNoBridge * 100 : 0;
   return Math.max(1, travel + crossing);
 }
 
 /**
  * Lower bound on the time from one province to another at the given speed: the straight
- * line at the best possible factor (1.0), less 5 % for rounding. Used as the A* heuristic.
+ * line at the best possible factor, less 5 % for rounding. Used as the A* heuristic.
  */
-export function minCentihours(from: Pick<ProvinceStatic, 'center'>, to: Pick<ProvinceStatic, 'center'>, speedKmDay: number): number {
-  return Math.floor((distanceKm10(from, to) * 240 * 95) / (speedKmDay * 100));
+export function minCentihours(
+  from: Pick<ProvinceStatic, 'center'>,
+  to: Pick<ProvinceStatic, 'center'>,
+  speedKmDay: number,
+  b: Balance = BALANCE,
+): number {
+  return Math.floor((distanceKm10(from, to) * 240 * 95 * ONE) / (speedKmDay * 100 * maxFactor(b)));
 }
 
 /** Whether units of a side may enter a province (phase 2: only provinces the side holds). */
@@ -118,7 +159,7 @@ export function routeFor(state: GameState, side: Side, speedKmDay: number, from:
   return findPath(from, target, {
     neighbors: (id) => provinces[id]!.neighbors,
     passable: (id) => canEnter(provinces[id]!, side),
-    cost: (a, c, river) => legCentihours(provinces[a]!, provinces[c]!, speedKmDay, season, river),
+    cost: (a, c, edge) => legCentihours(provinces[a]!, provinces[c]!, speedKmDay, season, edge),
     heuristic: (id) => minCentihours(provinces[id]!, goal, speedKmDay),
   });
 }
@@ -176,8 +217,8 @@ function startNextLeg(state: GameState, unit: Unit, m: Movement): boolean {
   m.legTo = next;
   m.legElapsed = 0;
   const from = state.provinces[unit.province]!;
-  const river = from.neighbors.find((nb) => nb.id === next)?.river;
-  m.legTotal = legCentihours(from, p, unitSpeed(unit), currentSeason(state), river);
+  const edge = from.neighbors.find((nb) => nb.id === next);
+  m.legTotal = legCentihours(from, p, unitSpeed(unit), currentSeason(state), edge);
   return true;
 }
 
@@ -240,8 +281,8 @@ export function remainingCentihours(state: GameState, unit: Unit): number {
   }
   for (const next of m.path) {
     const from = state.provinces[at]!;
-    const river = from.neighbors.find((nb) => nb.id === next)?.river;
-    total += legCentihours(from, state.provinces[next]!, speed, season, river);
+    const edge = from.neighbors.find((nb) => nb.id === next);
+    total += legCentihours(from, state.provinces[next]!, speed, season, edge);
     at = next;
   }
   return total;
