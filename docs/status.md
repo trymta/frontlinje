@@ -102,6 +102,19 @@
 
 ### Gjenstår
 
+- **Må på plass før fase 3: broer som egne objekter med tilstand.** Kapittel 5 og 62 krever at
+  hver bro har tilstand 0–100 % (halv kapasitet under 50 %, stengt ved 0 %, reparasjon 14–90 dager,
+  pongtong som erstatning) og kan treffes og sprenges. I dag er det ikke slik:
+  - En bro over en provinsgrense er bare et navn på nabogrensen i `map.json` (`Neighbor.bridge`).
+    Den har ingen ID og ingen tilstand i `GameState`, så den kan ikke treffes.
+  - Broene inne i byprovinsene som har land på begge bredder, finnes ikke i spillet i det hele tatt.
+    Det gjelder broene i Kyiv, Dnipro, Zaporizjzja og Krementsjuk, Antonivskyj-broen i Kherson og
+    demningene i Vysjhorod, Kaniv og Nova Kakhovka. Å krysse elva inne i en slik provins er gratis
+    og kan ikke kuttes.
+  - Det som trengs: en liste med broer i `GameState` (ID, navn, elv, plassering fra OpenStreetMap,
+    hvilke provinser eller bredder den forbinder, tilstand og kapasitet). Byprovinsene på begge
+    bredder må deles i én del per bredd, eller få en kryssing som vet hvilken bredd enheten står
+    på, så en sprengt bro faktisk stenger elva. Bevegelsen må lese tilstanden.
 - Angrep, grav ned og hold linjen (knappene er der, men slått av til fase 3).
 - Pongtongbruer med ingeniører (tallet 12 t ligger i `balance.json`, ikke i bruk ennå).
 - Vær (bare «klart» i dag).

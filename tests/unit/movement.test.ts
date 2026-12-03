@@ -146,6 +146,12 @@ describe('time for one leg (hundredths of an hour)', () => {
     expect(legCentihours(at(0, 'plains', 0), q0, v, 'mud', undefined)).toBe(4800);
   });
 
+  it('the main road factors above the design document are explained and logged', () => {
+    expect(BALANCE.movement.roadReason).toContain('Kyiv');
+    const log = fs.readFileSync(path.join(ROOT, 'CHANGELOG-balance.md'), 'utf8');
+    expect(log).toMatch(new RegExp(`^\\| ${BALANCE.balanceVersion} \\|`, 'm'));
+  });
+
   it('the best factor for the A* bound is plains on a motorway (2.0)', () => {
     expect(maxFactor()).toBe(20000);
   });
