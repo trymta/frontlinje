@@ -21,7 +21,7 @@ import { distanceToSideKm10 } from './frontline';
 import { isHeavy, orderMove, routeFor, unitIds, unitSpeed } from './movement';
 import { nextInt, nextRange } from './rng';
 import { templateInfo, UNIT_TYPE_STATS } from './unitTypes';
-import type { AttackType, Battle, Casualties, GameState, ModifierView, Province, Side, Unit, UnitTypeId } from './types';
+import { FORT_LEVEL, type AttackType, type Battle, type Casualties, type GameState, type ModifierView, type Province, type Side, type Unit, type UnitTypeId } from './types';
 
 export const otherSide = (s: Side): Side => (s === 'UA' ? 'RU' : 'UA');
 
@@ -418,8 +418,8 @@ function resolveBattle(state: GameState, battle: Battle, p: Province, attackers:
   const typeMines = typeAverage(att, (t) => c.attackTypes[t].mineVulnerability);
   const typeControl = typeAverage(att, (t) => c.attackTypes[t].control);
   const mechShare = typeAverage(att, (t) => (t === 'mechanized' ? ONE : 0));
-  const minesMod = divRound(divRound(f.mines * c.minesAttackPerLevel, 100) * typeMines, ONE);
-  const obstaclesMod = divRound(divRound(f.obstacles * c.obstaclesAttackPerLevel, 100) * mechShare, ONE);
+  const minesMod = divRound(divRound(f.mines * c.minesAttackPerLevel, FORT_LEVEL) * typeMines, ONE);
+  const obstaclesMod = divRound(divRound(f.obstacles * c.obstaclesAttackPerLevel, FORT_LEVEL) * mechShare, ONE);
   const armsCount = [has(['infantry', 'territorial', 'air_assault', 'marines', 'special', 'mech']), has(['tank']), has(['artillery'])].filter(Boolean).length;
   const combined = Math.min(c.combinedArmsMax, c.combinedArmsPer * armsCount);
   const noArt = dugIn && !has(['artillery']) ? c.noArtilleryVsDugIn : 0;
@@ -428,7 +428,7 @@ function resolveBattle(state: GameState, battle: Battle, p: Province, attackers:
   const droneFactor = bad ? c.badWeatherDroneFactor : ONE;
   const droneA = mulFx(c.droneBonusPct[battle.attacker] * 100, droneFactor);
   const droneD = mulFx(c.droneBonusPct[p.owner] * 100, droneFactor);
-  const trenchBonus = mulFx(f.trenches * (c.trenchDefensePerLevel / 100), typeTrench);
+  const trenchBonus = mulFx(divRound(f.trenches * c.trenchDefensePerLevel, FORT_LEVEL), typeTrench);
   const defMult = mulFx(c.terrainDefense[p.terrain], ONE + trenchBonus);
   const sharedAtt = minesMod + obstaclesMod + combined + noArt + noInf + nightMod + droneA;
   if (minesMod) mods.push({ key: 'mod.mines', side: 'attacker', value: minesMod });
@@ -473,7 +473,7 @@ function resolveBattle(state: GameState, battle: Battle, p: Province, attackers:
 
   // Hits on each side, spread over the participants by battalions in the width.
   const spread = () => 100 - c.randomSpreadPct + nextInt(state.rng, 2 * c.randomSpreadPct + 1);
-  const trenchLoss = ONE - divRound(f.trenches * c.trenchLossReductionPerLevel, 100);
+  const trenchLoss = ONE - divRound(f.trenches * c.trenchLossReductionPerLevel, FORT_LEVEL);
   const hitsOnDef = def.length ? expectedHitsX100(sumAtt, sumDef, b) : 0;
   const hitsOnAtt = att.length ? expectedHitsX100(sumDefAttack, sumAttDefense, b) : 0;
   const wDef = def.reduce((s, x) => s + x.weight, 0);

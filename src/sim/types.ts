@@ -29,10 +29,14 @@ export interface Neighbor {
   bridges?: string[];
 }
 
+/** One fortification level in the stored value (see Fortifications). */
+export const FORT_LEVEL = 10_000;
+
 /**
  * Trenches, minefields and anti-tank obstacles of a province (Festningsverk), each level 0–5
- * stored in hundredths (0–500), so 230 is level 2.3. They belong to the province, not to the
- * units (chapter 4 in docs/spilldesign.md).
+ * stored in ten-thousandths (0–50 000), so 23 000 is level 2.3. The fine scale keeps the daily
+ * dig points exact even at level 5, where one level costs 300 points. They belong to the
+ * province, not to the units (chapter 4 in docs/spilldesign.md).
  */
 export interface Fortifications {
   trenches: number;

@@ -5,16 +5,16 @@
 //   under fire 0.5 when the province is in battle
 //   thresholds (total): level 1: 20 · 2: 60 · 3: 140 · 4: 300 · 5: 600; marsh at most level 2
 //
-// Levels are stored in hundredths (0–500) and grow once a day by the points of the units that
+// Levels are stored in ten-thousandths (FORT_LEVEL, 0–50 000) and grow once a day by the points of the units that
 // are dug in. Engineers also lay mines and obstacles. Trenches without units lose 0.1 level a
 // week (twice that in the mud season).
 
 import { BALANCE, type Balance } from './balance';
-import { divRound, mulFx } from './fixed';
+import { mulFx } from './fixed';
 import { isFrozen, isMudSeason, localHour } from './environment';
 import { battalionsOf, engineersOf } from './combat';
 import { unitIds } from './movement';
-import type { GameState, Province, Unit } from './types';
+import { FORT_LEVEL, type GameState, type Province, type Unit } from './types';
 
 /** Points needed from level k to k + 1 (k = 0–4). */
 export function levelSpan(k: number, b: Balance = BALANCE): number {
@@ -23,17 +23,18 @@ export function levelSpan(k: number, b: Balance = BALANCE): number {
 }
 
 /**
- * Add dig points to a level in hundredths: the points fill the current level's span and run
- * over into the next ones, up to `max` levels.
+ * Add dig points, in hundredths of a point, to a stored level (FORT_LEVEL per level): the
+ * points fill the current level's span and run over into the next ones, up to `maxLevel`.
  */
-export function addPoints(levelH: number, points: number, maxLevel: number, b: Balance = BALANCE): number {
-  let lv = levelH;
-  let left = points * 100; // points × 100 so the arithmetic stays in integers
-  while (left > 0 && lv < maxLevel * 100) {
-    const k = Math.floor(lv / 100);
+export function addPoints(level: number, centipoints: number, maxLevel: number, b: Balance = BALANCE): number {
+  const top = maxLevel * FORT_LEVEL;
+  let lv = level;
+  let left = (centipoints * FORT_LEVEL) / 100; // points × FORT_LEVEL, an integer as FORT_LEVEL is a multiple of 100
+  while (left > 0 && lv < top) {
+    const k = Math.floor(lv / FORT_LEVEL);
     const span = levelSpan(k, b);
-    const toNext = (k + 1) * 100 - lv; // hundredths of a level to the next whole level
-    const cost = toNext * span; // points × 100 for that
+    const toNext = (k + 1) * FORT_LEVEL - lv; // stored units to the next whole level
+    const cost = toNext * span; // points × FORT_LEVEL for that
     if (left >= cost) {
       lv += toNext;
       left -= cost;
@@ -42,11 +43,11 @@ export function addPoints(levelH: number, points: number, maxLevel: number, b: B
       left = 0;
     }
   }
-  return Math.min(lv, maxLevel * 100);
+  return Math.min(lv, top);
 }
 
-/** Dig points per day for these units in this province (chapter 4). */
-export function digPointsPerDay(units: readonly Unit[], p: Pick<Province, 'terrain'>, frozen: boolean, inBattle: boolean, b: Balance = BALANCE): number {
+/** Dig points per day for these units in this province (chapter 4), in hundredths of a point. */
+export function digCentipointsPerDay(units: readonly Unit[], p: Pick<Province, 'terrain'>, frozen: boolean, inBattle: boolean, b: Balance = BALANCE): number {
   const f = b.fortifications;
   let raw = 0;
   for (const u of units) {
@@ -55,7 +56,7 @@ export function digPointsPerDay(units: readonly Unit[], p: Pick<Province, 'terra
   }
   const g = f.ground;
   const ground = p.terrain === 'marsh' ? g.marsh : frozen ? g.frozen : p.terrain === 'urban' ? g.urban : g.normal;
-  return divRound(mulFx(mulFx(raw * 100, ground), inBattle ? f.underFire : 10_000), 100);
+  return mulFx(mulFx(raw * 100, ground), inBattle ? f.underFire : 10_000);
 }
 
 /** Engineer battalions among the units. */
@@ -86,14 +87,14 @@ export function stepFortifications(state: GameState, b: Balance = BALANCE): void
     const units = dugBy.get(pid);
     if (units) {
       const inBattle = !!state.battles[pid];
-      p.fortifications.trenches = addPoints(p.fortifications.trenches, digPointsPerDay(units, p, frozen, inBattle, b), max, b);
+      p.fortifications.trenches = addPoints(p.fortifications.trenches, digCentipointsPerDay(units, p, frozen, inBattle, b), max, b);
       const eng = engineerBattalions(units);
       if (eng > 0) {
         const fire = inBattle ? f.underFire : 10_000;
-        p.fortifications.mines = addPoints(p.fortifications.mines, mulFx(eng * f.engineerMinePoints, fire), 5, b);
-        p.fortifications.obstacles = addPoints(p.fortifications.obstacles, mulFx(eng * f.engineerObstaclePoints, fire), 5, b);
+        p.fortifications.mines = addPoints(p.fortifications.mines, mulFx(eng * f.engineerMinePoints * 100, fire), 5, b);
+        p.fortifications.obstacles = addPoints(p.fortifications.obstacles, mulFx(eng * f.engineerObstaclePoints * 100, fire), 5, b);
       }
-    } else if (!occupied.has(pid) && p.fortifications.trenches > 0 && day % 7 === 0) {
+    } else if (!occupied.has(pid) && p.fortifications.trenches > 0 && day % 7 === 6) {
       const loss = f.decayPerWeek * (isMudSeason(state, b) ? 2 : 1);
       p.fortifications.trenches = Math.max(0, p.fortifications.trenches - loss);
     }

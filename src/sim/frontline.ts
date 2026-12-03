@@ -1,10 +1,11 @@
 // Where the front is: provinces next to the other side, and how far a province is from a
 // side's territory. Used by the drone zone, concentration, intel and fatigue.
 //
-// The distance from a province to the other side's territory is estimated from the centres:
-// distance between the centres less the radius of the other province (a circle with the
-// same area), at least 0. Two neighbours share a border, so a front province is usually a few
-// km from the front, and one province further back is 20–40 km away.
+// The distance from a province to the other side's territory: 0 for a province that borders
+// it (the front runs along the shared border, so the whole province is in contact). Further
+// back it is estimated from the centres: the distance between them less the radii of both
+// provinces (circles with the same area), at least 0, so a province one step behind the front
+// is about the width of the province between them away, 10–30 km for a hromada.
 
 import { distanceKm10 } from './movement';
 import { isqrt } from './fixed';
@@ -24,11 +25,14 @@ export function isFrontProvince(state: GameState, id: string): boolean {
 
 /**
  * Estimated distance in tenths of a km from a province to the nearest province `side` holds,
- * looking up to two neighbours away. 0 if the side holds it; Infinity if none is that close.
+ * looking up to two neighbours away. 0 if the side holds it or a neighbour; Infinity if none
+ * is that close.
  */
 export function distanceToSideKm10(state: GameState, id: string, side: Side): number {
   const p = state.provinces[id]!;
   if (p.owner === side) return 0;
+  if (p.neighbors.some((n) => state.provinces[n.id]!.owner === side)) return 0;
+  const own = radiusKm10(p);
   let best = Infinity;
   const seen = new Set<string>([id]);
   let ring = [id];
@@ -41,7 +45,7 @@ export function distanceToSideKm10(state: GameState, id: string, side: Side): nu
         next.push(n.id);
         const q = state.provinces[n.id]!;
         if (q.owner !== side) continue;
-        best = Math.min(best, Math.max(0, distanceKm10(p, q) - radiusKm10(q)));
+        best = Math.min(best, Math.max(0, distanceKm10(p, q) - radiusKm10(q) - own));
       }
     ring = next;
   }

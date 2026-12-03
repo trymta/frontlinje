@@ -126,7 +126,7 @@ function dniproAttack(seed: number): Outcome {
   const [from, target] = ['UA1206009', 'UA6506005'];
   hold(s, 'UA', [from]);
   hold(s, 'RU', [target]);
-  s.provinces[target]!.fortifications.trenches = 300;
+  s.provinces[target]!.fortifications.trenches = 30_000;
   const att = [place(s, 'UA', 'MEK22', from), place(s, 'UA', 'MEK22', from), place(s, 'UA', 'MEK22', from), place(s, 'UA', 'ART', from)];
   for (let i = 0; i < 4; i++) place(s, 'RU', 'BTGM', target).dug = true;
   enqueueOrder(s, 'UA', { type: 'attack', unitIds: att.map((u) => u.id), target, attackType: 'mechanized' });
@@ -293,7 +293,7 @@ describe('battles', () => {
     const [from, target] = ['UA1206009', 'UA6506005'];
     hold(s, 'UA', [from]);
     hold(s, 'RU', [target]);
-    s.provinces[target]!.fortifications.trenches = 200;
+    s.provinces[target]!.fortifications.trenches = 20_000;
     const att = [place(s, 'UA', 'MEK22', from)];
     place(s, 'RU', 'BTGM', target).dug = true;
     enqueueOrder(s, 'UA', { type: 'attack', unitIds: att.map((u) => u.id), target, attackType: 'mechanized' });
