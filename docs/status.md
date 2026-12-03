@@ -108,10 +108,16 @@ En like sterk styrke tar ikke en provins på slette (egen test).
 
 ### Gjenstår
 
+- **Byslag skal vare lenger jo større byen er** (trym, 3. desember 2026). Kharkiv og Kyiv bør ta
+  måneder, rundt 60–120 døgn, og mellomstore byer som Sjeverodonetsk uker. I dag tar Kharkiv
+  22–23 døgn. Tas i balanseringen, for eksempel med kontrollen delt på en faktor etter
+  befolkning eller areal, og med en ny porttest for Kharkiv og en mellomstor by.
+- **Været skal påvirke marsjtiden, ikke bare kampen** (trym, 3. desember 2026). Regn, snø og tåke
+  skal gi lengre etapper. Den eksakte ETA-testen fra fase 2 må da regne med været eller sette
+  klart vær.
 - Pongtongbroer med ingeniører (fase 4). Kremenchuk-demningen ved Svitlovodsk er ikke fanget opp,
   og Irpin er ikke en regelelv, så broene der mangler. Zatoka og Chonhar er ikke med.
   `inf_br_dnipro_1` (Mykhailo-Kotsiubynske–Gomel) bør sjekkes.
-- Været påvirker ikke marsjtiden ennå (den eksakte ETA-testen fra fase 2 bygger på klart vær).
 - Forsyningsfaktoren i kamp er 1,0 til fase 5. EK og droneandel er faste tall per side.
 - Prognose for et angrep før ordren gis, og halv fart for enheter som flykter.
 - Ingeniørmalene ING og INGR er ikke med i noe scenario ennå. Scenariene etter 2022 har ingen
