@@ -89,6 +89,14 @@ async function main() {
     await page.mouse.click(1600 * 0.62, 900 * 0.45);
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(OUT, 'map-province-panel.png') });
+    // One overview per scenario, so the start front lines can be checked by eye.
+    for (const id of ['invasjonen-2022', 'motoffensivene-2022', 'sommeroffensiven-2023', 'utmattelse-2024', 'forhandlinger-2026']) {
+      await page.goto(`http://localhost:${PORT}/`);
+      await page.waitForFunction(() => window.__frontlinje?.renderer !== undefined, undefined, { timeout: 30_000 });
+      await page.locator('select').first().selectOption(id);
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: path.join(OUT, `scenario-${id}.png`) });
+    }
     await browser.close();
 
     const result = { date: new Date().toISOString(), loadMs: Math.round(loadMs), wallMs, fps: Math.round(fps.avg), p95FrameMs: Math.round(fps.p95FrameMs), errors };

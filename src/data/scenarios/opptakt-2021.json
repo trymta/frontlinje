@@ -82,22 +82,237 @@
     }
   ],
   "provinceControl": {
-    "UA01": {
+    "UA0102": {
       "owner": "RU",
       "controlPct": 0,
       "greyZone": false
     },
-    "UA14": {
-      "owner": "UA",
-      "controlPct": 34,
+    "UA0104": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0106": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0108": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0110": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0112": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0114": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0116": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0118": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA0120": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1404009": {
+      "owner": "RU",
+      "controlPct": 20,
       "greyZone": true
     },
-    "UA44": {
+    "UA1404011": {
       "owner": "UA",
-      "controlPct": 30,
+      "controlPct": 27,
       "greyZone": true
     },
-    "UA85": {
+    "UA1406001": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1406003": {
+      "owner": "RU",
+      "controlPct": 25,
+      "greyZone": true
+    },
+    "UA1406005": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1406007": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1406009": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1406011": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1406013": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1406015": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1406017": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1408001": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1408003": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1408005": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1408007": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1408009": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1408011": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1410001": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1410003": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1410005": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1410007": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1410009": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA1414009": {
+      "owner": "RU",
+      "controlPct": 37,
+      "greyZone": true
+    },
+    "UA1416001": {
+      "owner": "UA",
+      "controlPct": 31,
+      "greyZone": true
+    },
+    "UA4402001": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4402003": {
+      "owner": "RU",
+      "controlPct": 26,
+      "greyZone": true
+    },
+    "UA4402005": {
+      "owner": "RU",
+      "controlPct": 38,
+      "greyZone": true
+    },
+    "UA4404001": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4404003": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4406001": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4406003": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4406005": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4408001": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4408003": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4408005": {
+      "owner": "RU",
+      "controlPct": 0,
+      "greyZone": false
+    },
+    "UA4412007": {
+      "owner": "UA",
+      "controlPct": 21,
+      "greyZone": true
+    },
+    "UA8500000": {
       "owner": "RU",
       "controlPct": 0,
       "greyZone": false

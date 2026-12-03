@@ -5,7 +5,7 @@ and `terrain-overrides.json`). Download them and put them here:
 
 | Folder | File | Source | Licence |
 | --- | --- | --- | --- |
-| `ocha/` | The admin 3 file (hromadas), GeoJSON or shapefile, name containing `adm3` | OCHA COD-AB Ukraine on HDX: https://data.humdata.org/dataset/d23f529f-31e4-4021-a65b-13987e5cfb42 | CC BY-IGO |
+| `ocha/` | The admin 3 file (hromadas) and the admin 2 file (raions, used for Crimea), GeoJSON or shapefile, named like `ukr_admin3.geojson` / `ukr_admin2.geojson` (`adm3`/`adm2` also works) | OCHA COD-AB Ukraine on HDX: https://data.humdata.org/dataset/d23f529f-31e4-4021-a65b-13987e5cfb42 | CC BY-IGO |
 | `geoboundaries/` | `geoBoundaries-RUS-ADM1.geojson`, `geoBoundaries-RUS-ADM2.geojson`, `geoBoundaries-BLR-ADM1.geojson` | https://www.geoboundaries.org | CC BY 4.0 |
 | `natural-earth/` | `ne_10m_admin_1_states_provinces`, `ne_10m_admin_0_countries`, `ne_10m_rivers_lake_centerlines`, `ne_10m_rivers_europe`, `ne_10m_lakes`, `ne_10m_coastline`, `ne_10m_populated_places_simple` (all `.geojson`) | https://github.com/nvkelso/natural-earth-vector/tree/master/geojson | Public domain |
 

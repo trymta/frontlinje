@@ -13,7 +13,7 @@ interface Props {
 }
 
 export function ProvincePanel({ t, lang, province: p, owner, controlPct, greyZone, onClose }: Props) {
-  const raionName = p.raion === p.oblast ? '–' : p.raion;
+  const raionName = p.raionName ?? (p.raion === p.oblast ? '–' : p.raion);
   const rivers = [...new Set(p.neighbors.filter((n) => n.river).map((n) => n.river!))];
   return (
     <aside className="panel province-panel" aria-label={t('province.title')}>

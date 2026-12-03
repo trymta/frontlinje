@@ -52,6 +52,7 @@ export const mapSchema = z.object({
         special: z.enum(['nuclear_plant', 'bridge', 'capital', 'port']).optional(),
         polygons: z.array(z.array(z.array(z.number().int()))).min(1),
         center: z.tuple([z.number(), z.number()]),
+        raionName: z.string().optional(),
       }),
     )
     .min(1),

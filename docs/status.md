@@ -27,22 +27,32 @@
   Rapport i `reports/data-validation.md`.
 - All tekst via oversettelsesnøkler i `src/data/i18n/no.json` og `en.json`.
 
+### Det ekte kartet
+
+Bygget fra OCHA COD-AB (`ukr_admin3`/`ukr_admin2`) og geoBoundaries:
+
+- 1482 provinser i Ukraina: 1469 hromadaer, Kyiv, Sevastopol og de 10 raionene på Krim.
+- 177 raioner i de russiske grenseoblastene (Belgorod, Kursk, Brjansk, Rostov, Voronezj),
+  resten av Russland og Belarus som oblaster.
+- 4884 nabopar, 38 av dem på tvers av kildene. 134 grenser går langs elver.
+- Terreng i Ukraina: 1218 slette, 196 skog, 39 myr, 26 by, 3 fjell.
+
+**Valg:** Krim har raioner (10) i stedet for rundt 300 kommuner fra admin 3. Krim er russisk i
+alle scenarier og har ingen front i fase 1, så detaljen gir lite og koster mye. Kan endres.
+
 ### Port for fase 1
 
 | Krav | Status |
 | --- | --- |
-| Kartet laster under 3 s | 0,2 s i Chromium uten GPU (`npm run perf`) |
-| 60 fps ved zoom | Ikke målt på ekte maskinvare. Uten GPU gir programvaregjengivelse rundt 9 fps. Kjør `npm run perf` på din maskin |
+| Kartet laster under 3 s | 0,6 s med det ekte kartet (2,8 MB) i Chromium uten GPU (`npm run perf`) |
+| 60 fps ved zoom | Ikke målt på ekte maskinvare. Uten GPU gir programvaregjengivelse rundt 4 fps. Kjør `npm run perf` på din maskin |
 | Alle provinser har minst én nabo | Test grønn |
 | Naboskapet er symmetrisk | Test grønn |
-| Summen av arealene ≈ Ukrainas areal | 597 222 km² mot 603 628 km² (−1,1 %), test grønn |
+| Summen av arealene ≈ Ukrainas areal | 599 124 km² mot 603 628 km² (−0,75 %), test grønn |
 | K04, K05, K16, K21 | Grønne. K05 innenfor ±2 prosentpoeng i alle oblaster og datoer |
 
 ### Gjenstår
 
-- **Det ekte kartet.** OCHA- og geoBoundaries-filene må lastes ned til `data-raw/` (se
-  `data-raw/README.md`). Til da er Ukraina på oblastnivå fra Natural Earth. Kjør så
-  `npm run build-data` og `npm run check`, og se på frontlinjene igjen (K05).
 - Bydelsprovinser for store byer (kapittel 5) krever egne polygoner. Ikke laget.
 - Jernbane og veier fra OpenStreetMap (feltene `hasRail` og `roadQuality` har standardverdier).
 - Kameraet vipper ikke ennå ved zoom (kapittel 27). Kommer med 3D-terrenget.

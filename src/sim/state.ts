@@ -11,7 +11,7 @@ export interface NewGameOptions {
 }
 
 /** Fields of map.json the simulation needs (the renderer reads the geometry). */
-export type MapProvinceInput = ProvinceStatic & { polygons?: unknown; center?: unknown };
+export type MapProvinceInput = ProvinceStatic & { polygons?: unknown; center?: unknown; raionName?: unknown };
 
 export function createGameState(
   mapProvinces: readonly MapProvinceInput[],
@@ -22,7 +22,7 @@ export function createGameState(
   for (const mp of mapProvinces) {
     // Copy static fields only; geometry stays out of GameState.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { polygons, center, ...stat } = mp;
+    const { polygons, center, raionName, ...stat } = mp;
     const control = scenario.provinceControl[mp.id];
     // Belarusian territory is held by neither side at the start; it is drawn as Belarus.
     // In GameState it belongs to Russia's side of the map until Belarus becomes an actor.

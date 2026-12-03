@@ -20,7 +20,7 @@ const START = performance.now();
 
 function staticFields(p: MapProvince): ProvinceStatic {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { polygons, center, ...rest } = p;
+  const { polygons, center, raionName, ...rest } = p;
   return rest;
 }
 

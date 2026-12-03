@@ -131,8 +131,8 @@ export const FRONT_SOURCES: FrontSource[] = [
       [33.35, 47.3],
       [33.2, 47.12], // Davydiv Brid, Inhulets
       [33.0, 47.12],
-      [32.8, 47.16], // Snihurivka (RU)
-      [32.6, 47.03],
+      [32.8, 47.1], // Snihurivka (RU)
+      [32.62, 46.98],
       [32.36, 46.95], // Posad-Pokrovske (UA)
       [32.3, 46.78],
       [32.2, 46.66], // Kherson (RU)

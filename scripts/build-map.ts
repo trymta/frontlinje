@@ -81,6 +81,7 @@ interface SourceProvince {
   name: string;
   oblast: string;
   raion: string;
+  raionName?: string;
   country: Country;
   level: ProvinceLevel;
   coarse: boolean;
@@ -154,30 +155,44 @@ function inExtent([lon, lat]: LonLat): boolean {
 }
 
 async function loadUkraine(neAdmin1: RawFeature[]): Promise<{ provinces: SourceProvince[]; source: MapData['source'] }> {
-  const ochaFiles = findFiles(path.join(RAW, 'ocha'), /adm3.*\.(geojson|json|shp)$/i);
+  const ochaFiles = findFiles(path.join(RAW, 'ocha'), /adm(in)?3[^0-9]*\.(geojson|json|shp)$/i);
+  const ochaAdm2 = findFiles(path.join(RAW, 'ocha'), /adm(in)?2[^0-9]*\.(geojson|json|shp)$/i)[0];
   if (ochaFiles.length) {
     const file = ochaFiles[0]!;
     console.log(`Ukraine: OCHA hromadas from ${path.relative(ROOT, file)}`);
     const provinces: SourceProvince[] = [];
-    for (const f of await readFeatures(file)) {
-      const id = prop(f, 'ADM3_PCODE', 'admin3Pcode');
+    const add = (f: RawFeature, level: ProvinceLevel) => {
+      const isRaion = level === 'raion';
+      const id = isRaion ? prop(f, 'ADM2_PCODE', 'admin2Pcode') : prop(f, 'ADM3_PCODE', 'admin3Pcode');
       const adm1 = prop(f, 'ADM1_PCODE', 'admin1Pcode');
       const oblast = OBLAST_BY_CODE.get(adm1.slice(2, 4));
       if (!id || !oblast) {
         console.warn(`  skipped feature without known P-code: ${id || '?'} / ${adm1}`);
-        continue;
+        return;
       }
+      const raionName = prop(f, 'ADM2_EN', 'adm2_name', 'admin2Name_en');
       provinces.push({
         id,
-        name: prop(f, 'ADM3_EN', 'admin3Name_en'),
+        name: isRaion ? raionName : prop(f, 'ADM3_EN', 'adm3_name', 'admin3Name_en'),
         oblast: oblast.id,
         raion: prop(f, 'ADM2_PCODE', 'admin2Pcode') || oblast.id,
+        raionName,
         country: 'UA',
-        level: 'hromada',
+        level,
         coarse: false,
         source: 'ocha',
         polys: toPolys(f.geometry),
       });
+    };
+    // Crimea was not part of the 2020 hromada reform: OCHA lists about 300 small village
+    // councils there. Use its 10 raions instead, closer to hromada size elsewhere.
+    const crimeaAsRaions = Boolean(ochaAdm2);
+    for (const f of await readFeatures(file)) {
+      if (crimeaAsRaions && prop(f, 'ADM1_PCODE', 'admin1Pcode') === 'UA01') continue;
+      add(f, 'hromada');
+    }
+    if (ochaAdm2) {
+      for (const f of await readFeatures(ochaAdm2)) if (prop(f, 'ADM1_PCODE', 'admin1Pcode') === 'UA01') add(f, 'raion');
     }
     return { provinces, source: 'ocha' };
   }
@@ -204,6 +219,41 @@ async function loadUkraine(neAdmin1: RawFeature[]): Promise<{ provinces: SourceP
   return { provinces, source: 'natural-earth-placeholder' };
 }
 
+const CYR: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm',
+  н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch',
+  ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+};
+
+/** geoBoundaries mixes English and Russian raion names: 'Пролетарский район' → 'Proletarsky'. */
+export function latinRaionName(raw: string): string {
+  let name = raw
+    .replace(/^городской округ\s+/i, '')
+    .replace(/\s+(район|городской округ)$/i, '')
+    .replace(/\s+(Rayon|District|Raion)$/i, '');
+  if (/[а-яё]/i.test(name)) {
+    name = [...name]
+      .map((ch) => {
+        const lower = ch.toLowerCase();
+        const t = CYR[lower];
+        if (t === undefined) return ch;
+        return ch === lower ? t : t.charAt(0).toUpperCase() + t.slice(1);
+      })
+      .join('')
+      .replace(/iy\b/g, 'y')
+      .replace(/yy\b/g, 'y');
+  }
+  return name.trim();
+}
+
+/** 'Belgorod Oblast' → 'Belgorod', 'Republic of Karelia' → 'Karelia'. */
+function adm1Name(name: string): string {
+  return name
+    .replace(/^Republic of\s+/i, '')
+    .replace(/\s+(Oblast|Krai|Republic|Autonomous Okrug.*)$/i, '')
+    .trim();
+}
+
 async function loadRussiaBelarus(neAdmin1: RawFeature[]): Promise<SourceProvince[]> {
   const provinces: SourceProvince[] = [];
   const borderNeIso = new Map(Object.values(RU_BORDER_OBLASTS).map((o) => [o.neIso, o]));
@@ -227,12 +277,15 @@ async function loadRussiaBelarus(neAdmin1: RawFeature[]): Promise<SourceProvince
       const c = interiorPoint(polys);
       const oblast = [...borderOblastPolys.entries()].find(([, p]) => pointInMulti(c, p))?.[0];
       if (!oblast) continue;
-      const name = prop(f, 'shapeName');
+      const name = latinRaionName(prop(f, 'shapeName'));
+      let rid = `ru_${oblast}_${slug(name) || slug(prop(f, 'shapeID'))}`;
+      if (provinces.some((x) => x.id === rid)) rid = `${rid}_${slug(prop(f, 'shapeID')).slice(-6)}`;
       provinces.push({
-        id: `ru_${oblast}_${slug(name)}`,
+        id: rid,
         name,
         oblast,
-        raion: `ru_${oblast}_${slug(name)}`,
+        raion: rid,
+        raionName: name,
         country: 'RU',
         level: 'raion',
         coarse: false,
@@ -268,7 +321,9 @@ async function loadRussiaBelarus(neAdmin1: RawFeature[]): Promise<SourceProvince
 
   if (gbRu1) {
     console.log(`Russia oblasts from ${path.relative(ROOT, gbRu1)}`);
-    addAdm1(await readFeatures(gbRu1), 'RU', 'geoboundaries', (f) => prop(f, 'shapeName'));
+    // geoBoundaries also lists the annexed Ukrainian regions as Russian (shapeISO 'NA'); skip them.
+    const ru1 = (await readFeatures(gbRu1)).filter((f) => prop(f, 'shapeISO').startsWith('RU-'));
+    addAdm1(ru1, 'RU', 'geoboundaries', (f) => adm1Name(prop(f, 'shapeName')));
   } else {
     addAdm1(
       neAdmin1.filter((f) => prop(f, 'adm0_a3') === 'RUS' && !prop(f, 'iso_3166_2').startsWith('UA-')),
@@ -477,10 +532,24 @@ function simplifyAll(provs: SourceProvince[], topo: Topology): Poly[][] {
         }),
       ),
     );
-    if (!degenerateArcs.length) return result;
+    if (!degenerateArcs.length || pass === 2) {
+      // Rings that are degenerate even unsimplified (slivers below the 100 m grid) are dropped.
+      let dropped = 0;
+      const cleaned = result.map((polys) =>
+        polys
+          .map((poly) => poly.filter((ring, k) => {
+            const ok = ring.length >= 3 && Math.abs(polyArea([ring])) >= 1;
+            if (!ok) dropped++;
+            return ok || k > 0 ? ok : false;
+          }))
+          .filter((poly) => poly.length > 0 && poly[0]!.length >= 3),
+      );
+      if (dropped) console.log(`  dropped ${dropped} sliver rings below the coordinate grid`);
+      return cleaned;
+    }
     degenerateArcs.forEach((k) => pinned.add(k));
   }
-  throw new Error('simplification kept producing degenerate rings');
+  throw new Error('unreachable');
 }
 
 /** Direction-independent key for an open arc; encodes which direction is canonical. */
@@ -598,7 +667,7 @@ async function main() {
 
   const topo = buildTopology(provs);
   const pairs = sharedEdges(provs, topo);
-  const added = nearBorders(provs, pairs, 0.5, 1.0);
+  const added = nearBorders(provs, pairs, 2.0, 2.0);
   console.log(`Neighbour pairs: ${pairs.size} (${added} found by distance across sources)`);
 
   const simplified = simplifyAll(provs, topo);
@@ -672,6 +741,7 @@ async function main() {
       name: p.name,
       oblast: p.oblast,
       raion: p.raion,
+      ...(p.raionName ? { raionName: p.raionName } : {}),
       country: p.country,
       level: p.level,
       terrain,

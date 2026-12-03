@@ -15,6 +15,8 @@ export interface MapProvince extends ProvinceStatic {
   polygons: FlatPolygon[];
   /** A point inside the province, in map units. */
   center: [number, number];
+  /** Display name of the raion (the `raion` field holds its id). */
+  raionName?: string;
 }
 
 export interface MapRiver {
