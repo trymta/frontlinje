@@ -184,6 +184,7 @@ export class UnitLayer {
         org,
         selected,
         moving: !!first.legTo || !!first.target,
+        dug: units.every((u) => u.dug),
       });
       if (html !== stack.html) {
         stack.obj.element.innerHTML = html;

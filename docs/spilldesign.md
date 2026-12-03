@@ -687,7 +687,7 @@ Hvert våpensystem har egne verdier, og en formasjons styrke er summen av utstyr
 | Panser | Beskyttelse. Angrep med lavere gjennomtrenging gjør halv skade | 0–50 |
 | Gjennomtrenging | Evne til å slå gjennom panser | 0–45 |
 | Rekkevidde | Hvor langt systemet kan treffe (km) | 0,5–2 500 |
-| Fart | km per dag på vei | 30–70 |
+| Fart | km per dag på vei, før veifaktor. Veifaktor i balance.json: motorvei og hovedvei 2,0, primærvei 1,5 (balanceVersion 2, desember 2026). Mekaniserte enheter bruker da rundt 3 døgn fra Kyiv til Poltava | 30–70 |
 | Pålitelighet | Andel som er operativ til enhver tid | 0,70–1,00 |
 | Pris | Spillverdi i millioner USD, grove anslag | 0,2–10 |
 

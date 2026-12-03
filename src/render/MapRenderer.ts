@@ -9,10 +9,11 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import type { MapData, FlatPolygon } from '../sim/mapTypes';
 import type { Terrain } from '../sim/types';
-import type { ControlSnapshot, RouteView, UnitView } from '../worker/protocol';
+import type { ControlSnapshot, RouteView, UnitView, WorldSnapshot } from '../worker/protocol';
 import { COLORS, TERRAIN_COLORS } from './palette';
 import { PickGrid } from './pickGrid';
 import { UnitLayer, type UnitLayerOptions } from './UnitLayer';
+import { OverlayLayer, type OverlayOptions } from './OverlayLayer';
 
 export interface MapRendererOptions {
   /** Label text for a city id (the UI owns translations). */
@@ -27,6 +28,7 @@ export interface MapRendererOptions {
   onRightDrag?: (provinceId: string | null) => void;
   onRightUp?: (provinceId: string | null) => void;
   units: Omit<UnitLayerOptions, 'forwardPointer' | 'forwardWheel'>;
+  overlay: OverlayOptions;
 }
 
 const TERRAIN_INDEX: Record<Terrain, number> = { plains: 0, forest: 1, marsh: 2, urban: 3, mountain: 4 };
@@ -65,6 +67,7 @@ export class MapRenderer {
   private readonly opts: MapRendererOptions;
   private readonly cleanup: (() => void)[] = [];
   readonly units: UnitLayer;
+  readonly overlay: OverlayLayer;
   private readonly boxEl: HTMLDivElement;
   private pointerDown: ((e: PointerEvent) => void) | null = null;
   private pointerMove: ((e: PointerEvent) => void) | null = null;
@@ -116,6 +119,7 @@ export class MapRenderer {
     this.scene.add(this.frontLines);
     this.buildCities();
     this.updateFront();
+    this.overlay = new OverlayLayer(this.scene, map, opts.overlay);
     this.units = new UnitLayer(this.scene, map, {
       ...opts.units,
       forwardPointer: (e) => {
@@ -166,6 +170,18 @@ export class MapRenderer {
 
   setUnitSelection(ids: ReadonlySet<string>): void {
     this.units.setSelection(ids);
+    this.dirty = true;
+  }
+
+  /** Battles, bridges and battle plans. */
+  setWorld(world: WorldSnapshot, playerSide: 'UA' | 'RU'): void {
+    this.overlay.setWorld(world, playerSide);
+    this.dirty = true;
+  }
+
+  /** The battle plan being drawn, or null. */
+  setPlanDraft(draft: { front: string[]; arrow: string[] } | null): void {
+    this.overlay.setDraft(draft);
     this.dirty = true;
   }
 
@@ -231,6 +247,7 @@ export class MapRenderer {
     this.renderer.domElement.remove();
     this.labelRenderer.domElement.remove();
     this.units.dispose();
+    this.overlay.dispose();
     this.boxEl.remove();
   }
 
@@ -459,6 +476,7 @@ export class MapRenderer {
       const el = obj.element;
       (el.querySelector('.city-name') as HTMLElement).textContent = this.opts.cityLabel(el.dataset['cityId'] ?? '');
     }
+    this.overlay.refreshLabels();
     this.dirty = true;
   }
 
@@ -495,6 +513,7 @@ export class MapRenderer {
     const minPop = km > 1300 ? 500_000 : km > 700 ? 250_000 : 0;
     for (const { obj, population } of this.cityObjects) obj.visible = population >= minPop;
     this.units?.setResolution(w, h, unitsPerPx);
+    this.overlay?.setResolution(w, h, unitsPerPx, km);
     this.dirty = true;
   }
 

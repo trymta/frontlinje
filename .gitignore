@@ -5,6 +5,8 @@ data-raw/*
 !data-raw/river-overrides.json
 !data-raw/center-overrides.json
 !data-raw/README.md
+!data-raw/bridge-names.json
+!data-raw/extra-crossings.json
 reports/
 perf/results/
 *.log

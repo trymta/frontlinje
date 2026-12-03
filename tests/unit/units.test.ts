@@ -8,7 +8,7 @@ import { enqueueOrder } from '../../src/sim/orders';
 import { runTicks, step } from '../../src/sim/tick';
 import { deserializeState, serializeState, stateChecksum } from '../../src/sim/save';
 import { scenarioSchema } from '../../src/sim/scenario';
-import { legCentihours, remainingCentihours, routeFor, unitSpeed } from '../../src/sim/movement';
+import { edgeFor, isHeavy, legCentihours, remainingCentihours, routeFor, unitSpeed } from '../../src/sim/movement';
 import type { MapData } from '../../src/sim/mapTypes';
 import type { GameState, Unit } from '../../src/sim/types';
 
@@ -18,7 +18,7 @@ const invasion = scenarioSchema.parse(JSON.parse(fs.readFileSync(path.join(ROOT,
 const city = (id: string) => map.cities.find((c) => c.id === id)!.provinceId!;
 
 const fresh = (startDate?: string): GameState => {
-  const s = createGameState(map.provinces, startDate ? { ...invasion, startDate } : invasion, { seed: 7, playerSide: 'UA' });
+  const s = createGameState(map.provinces, startDate ? { ...invasion, startDate } : invasion, { seed: 7, playerSide: 'UA' }, map.bridges);
   s.paused = false;
   return s;
 };
@@ -28,8 +28,8 @@ function legCostThrough(s: GameState, u: Unit, path: string[]): number {
   let at = u.province;
   let total = 0;
   for (const next of path) {
-    const edge = s.provinces[at]!.neighbors.find((n) => n.id === next);
-    total += legCentihours(s.provinces[at]!, s.provinces[next]!, unitSpeed(u), 'normal', edge);
+    const nb = s.provinces[at]!.neighbors.find((n) => n.id === next)!;
+    total += legCentihours(s.provinces[at]!, s.provinces[next]!, unitSpeed(u), 'normal', edgeFor(s, nb, isHeavy(u)));
     at = next;
   }
   return total;
@@ -149,7 +149,7 @@ describe('moving units', () => {
     const [west, east] = ['UA1206009', 'UA6506005'];
     const edge = s.provinces[west]!.neighbors.find((n) => n.id === east)!;
     expect(edge.river).toBe('Dnipro');
-    expect(edge.bridge).toBeUndefined();
+    expect(edge.bridges).toBeUndefined();
     const withRiver = legCentihours(s.provinces[west]!, s.provinces[east]!, 60, 'normal', { river: 'Dnipro' });
     const without = legCentihours(s.provinces[west]!, s.provinces[east]!, 60, 'normal', undefined);
     expect(withRiver - without).toBe(4800);
@@ -176,11 +176,13 @@ describe('moving units', () => {
   });
 
   it('a Dnipro bridge is used: Kremenchuk is crossed without the river delay', () => {
+    // Since phase 3 Kremenchuk is split at the Dnipro: the Kriukiv bridge joins the left-bank
+    // city (UA5302011) and the right-bank part (UA5302011_rb, Kriukiv).
     const s = fresh('2022-06-01T04:00');
-    const edge = s.provinces['UA5302011']!.neighbors.find((n) => n.id === 'UA5302007')!; // Kremenchuk – Kamianopotokivska
+    const edge = s.provinces['UA5302011']!.neighbors.find((n) => n.id === 'UA5302011_rb')!;
     expect(edge.river).toBe('Dnipro');
-    expect(edge.bridge).toBeDefined();
-    const leg = legCentihours(s.provinces['UA5302011']!, s.provinces['UA5302007']!, 60, 'normal', edge);
+    expect(edge.bridges).toContain('inf_kriukiv_bridge');
+    const leg = legCentihours(s.provinces['UA5302011']!, s.provinces['UA5302011_rb']!, 60, 'normal', edgeFor(s, edge, true));
     expect(leg).toBeLessThan(4800);
   });
 

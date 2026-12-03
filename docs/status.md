@@ -1,5 +1,130 @@
 # Status mellom øktene
 
+## Fase 3: Kamp og frontlinjer (desember 2026)
+
+**Modell og innsats:** Opus 5.5 på high i Claude Code på nett, én økt (med en kontekstoppsummering
+underveis).
+
+### Gjort
+
+- **Fart i Skala-tabellen** (kapittel 7 i docs/spilldesign.md) har den nye forklaringen om veifaktor.
+- **Broer som egne objekter** (kravet fra fase 2):
+  - `build-map` deler hromadaene som Dnipro renner gjennom, når en vei krysser elva inne i dem.
+    Den største delen beholder ID-en, den andre får `_lb` eller `_rb`, og begge har feltet `bank`.
+    Ti provinser er delt: Kyiv, Dnipro, Zaporizjzja, Krementsjuk, Kherson, Vysjhorod, Petrykivka,
+    Nova Kakhovka, Zolotonosja og Kaniv.
+  - Hver bro og demning er et objekt i `GameState.bridges` med ID, elv, plassering, veiklasse,
+    tilstand 0–100 og kapasitet. 37 broer: seks i Kyiv, fire i Dnipro, DniproHES og en bro i
+    Zaporizjzja, Krjukiv-broen, Antonivskyj-broen, demningene ved Vysjhorod, Kaniv, Tsjerkasy og
+    Kakhovka, broer over Desna, Oskil og Siverskyj Donets, og Kertsj-broen.
+  - Under 50 % er kapasiteten halv og bare lette kjøretøy kommer over. Tunge enheter (mekaniserte,
+    stridsvogner, artilleri) betaler da elvekryssingen. Ved 0 % er broen stengt. Reparasjon tar
+    14–90 dager, lineært i skaden, når samme side holder begge ender og det ikke er kamp der.
+  - Ordren `demolishBridge` sprenger en bro ved en provins siden holder. Knappen Spreng står i
+    provinspanelet.
+- **Kamp** i `src/sim/combat.ts` etter kampformelen: frontbredde etter terreng, treff på 10 % opp
+  til forsvaret og 40 % over, tap av organisasjon og styrke, kontroll max(0, forhold − 1) × 2 per
+  tick (delt på 5 i by), eierskifte ved 100 %. Den som går tom for organisasjon trekker seg til en
+  nabo den holder, eller overgir seg hvis det ikke finnes noen. Fanger telles. Etter et
+  gjennombrudd får tunge enheter et kort utnyttelsestillegg.
+- **Tre angrepstyper** (mekanisert, infiltrasjon, forberedt gjennombrudd) med tallene fra
+  kapittel 8: kontroll, tap, sårbarhet for minefelt og skyttergraver. Forberedt venter 7 dager.
+  Mekanisert krever stridsvogner eller mekaniserte enheter.
+- **Festningsverk:** skyttergraver, minefelt og panserhindringer 0–5 i hver provins. Nedgravde
+  enheter bygger én gang i døgnet etter kapittel 4 (2 poeng per kampbataljon, 10 per
+  ingeniørbataljon, terreng og beskytning som faktor, myr høyst nivå 2). Ingeniører legger også
+  miner og hindringer. Tomme graver forfaller, og en erobret provins mister to nivåer.
+  Ny enhetstype `engineer` og malene ING og INGR.
+- **Dronesonen:** kjøretøy i bevegelse innenfor 15 km fra fronten mister 2 % utstyr per døgn
+  (mindre for infanteri til fots og i dårlig vær). Store opphopninger i en frontprovins mister
+  organisasjon og folk, mindre i skog, by, natt og dårlig vær.
+- **Tap** fordelt på drepte, sårede og savnede. 28 % av de sårede kommer tilbake etter 30 dager:
+  40 % i designet, ganger 0,7 fordi all evakuering fra fronten går gjennom dronesonen.
+- **Utmattelse og moral:** utmattelse stiger i kamp og ved fronten og faller bak linjene. Moral
+  driver mot startverdien, synker med utmattelse og stiger med seire. Begge virker på kampkraften,
+  og svært lav moral gir desertering.
+- **Vær per oblast** (klart, regn eller snø, tåke, 1–5 døgn om gangen), natt fra dagslystabellen
+  og løvverk mai–september, alt seedet. Natt og dårlig vær er modifikatorer i kamp, dronesone og
+  etterretning.
+- **Tåke av krig:** identifisert ved siden av egne enheter, oppdaget innenfor droneavstand (15 km,
+  halvparten i dårlig vær), og Ukraina ser store opphopninger innenfor 60 km gjennom vestlige
+  satellitter. Skog og by skjuler om natten. Oppdagede enheter vises som «?» uten navn og tall.
+- **Frontlinjen** tegnes automatisk som før. **Kampplaner:** marker egne provinser som frontlinje
+  og fiendens provinser som offensivpil (P). Formasjonene sprer seg langs fronten og graver seg
+  ned. Utfør angriper første provins på pila, og så neste når den faller. En manuell ordre tar
+  enheten ut av planen.
+- **Grensesnitt:** Angrip (A) med valg av angrepstype, Grav ned (T), Kampplan (P), kamppanel med
+  styrkeforhold, kontroll, varighet, frontbredde, tap og alle modifikatorer, kampmerker og
+  bromerker på kartet, festningsverk, vær og broer i provinspanelet, og en meldingslinje øverst
+  (broer sprengt, provinser tatt, enheter som flykter). Grøftemerke under nedgravde brikker.
+
+### Port for fase 3
+
+Målt med `tests/unit/combat.test.ts` på det ekte kartet, ti frø hver:
+
+| Krav | Oppsett | Resultat |
+| --- | --- | --- |
+| Angrep over Dnipro mot forskansede feiler nesten alltid | 3 mekaniserte brigader og 1 artilleribrigade fra Hrusjivka mot 4 nedgravde BTG-er i nivå 3-graver i Verkhnij Rohatsjyk | Feiler 10 av 10 etter 14,5–14,7 døgn |
+| Overlegen styrke på slette vinner | Samme styrke mot 3 BTG-er på slette i Poltava | Vinner 10 av 10 på 0,6–0,7 døgn |
+| Byslag tar uker | Samme styrke mot 4 BTG-er i Kharkiv | Tatt 10 av 10 etter 21,8–22,8 døgn |
+
+En like sterk styrke tar ikke en provins på slette (egen test).
+
+### Tester
+
+- `tests/unit/combat.test.ts` (20): formlene med tallene fra designet, porten over, retrett,
+  overgivelse og fanger, tapsfordeling og sårede som kommer tilbake, utmattelse, moral,
+  modifikatorlista, forberedt angrep, nedgravde som bruker 12 t på å komme seg ut, marsj og så
+  angrep, determinisme, og lagring og lasting midt i et slag.
+- `tests/unit/front.test.ts` (33): broene finnes og ligger på riktige grenser, delte byer er bare
+  bundet sammen av broer, terskler for tilstand og kapasitet, reparasjonstid, tunge og lette
+  enheter, sprenging, festningsverk (eksempelet i kapittel 4: nivå 1 på 3 døgn, 2 på en uke, 3 på
+  18 døgn, 5 på over to måneder), ingeniører, myr, forfall, erobring, vær (determinisme, snø om
+  vinteren, bare ved midnatt), natt og løvverk, de tre etterretningsnivåene, dronesonen,
+  opphopninger og kampplaner.
+- **Endret i gamle tester** (ikke svekket): Krementsjuk-testen i `units.test.ts` bruker nå de to
+  delene av den delte provinsen og Krjukiv-broen, og `bridge` på naboen er nå `bridges`.
+  Festningsnivåene i `combat.test.ts` skrives i den nye skalaen (30 000 = nivå 3).
+- 169 tester grønne (53 nye), `npm run check` grønn.
+
+### Valg jeg tok som du bør se på
+
+- **Hvordan byene ble delt.** Alternativet var en kryssing som vet hvilken bredd enheten står på.
+  Deling gir ekte provinser på hver bredd, som kan holdes og angripes hver for seg.
+- **Mange tall er anslag** og står i `balance.json` (balanceVersion 3): org- og styrketap per treff,
+  elvestraff −50 % angrep og halv bredde, byforsvar, angrepstypene, gjenoppretting, opphopning,
+  vær. Treff per org-poeng (0,05) og per styrke (0,015 %) er fra designet.
+- **Organisasjonstap fordeles på alle enhetene i bredden**, vektet med andelen. Uten det mistet
+  hver enhet så lite at ingen slag tok slutt. Enheter i reserve under et slag henter seg ikke inn.
+- **Festningsnivåer lagres i titusendeler** (10 000 = ett nivå), ellers ble nivå 5 aldri nådd på
+  riktig tid av avrundingsfeil. UI-et får dem i hundredeler.
+- **Avstand til fronten:** en provins som grenser til fienden regnes som 0 km. Ellers er
+  avstanden mellom sentrene minus begge radiene. Før ble store frontprovinser liggende utenfor
+  dronesonen.
+- **Mekaniske angrep krever stridsvogner eller mekaniserte enheter.** Planer bruker mekanisert
+  hvis gruppen har det, ellers infiltrasjon.
+- **A** angriper når egne enheter er valgt, ellers flytter A kartet som før.
+- `SAVE_VERSION` er 3.
+
+### Gjenstår
+
+- **Byslag skal vare lenger jo større byen er** (trym, 3. desember 2026). Kharkiv og Kyiv bør ta
+  måneder, rundt 60–120 døgn, og mellomstore byer som Sjeverodonetsk uker. I dag tar Kharkiv
+  22–23 døgn. Tas i balanseringen, for eksempel med kontrollen delt på en faktor etter
+  befolkning eller areal, og med en ny porttest for Kharkiv og en mellomstor by.
+- **Været skal påvirke marsjtiden, ikke bare kampen** (trym, 3. desember 2026). Regn, snø og tåke
+  skal gi lengre etapper. Den eksakte ETA-testen fra fase 2 må da regne med været eller sette
+  klart vær.
+- Pongtongbroer med ingeniører (fase 4). Kremenchuk-demningen ved Svitlovodsk er ikke fanget opp,
+  og Irpin er ikke en regelelv, så broene der mangler. Zatoka og Chonhar er ikke med.
+  `inf_br_dnipro_1` (Mykhailo-Kotsiubynske–Gomel) bør sjekkes.
+- Forsyningsfaktoren i kamp er 1,0 til fase 5. EK og droneandel er faste tall per side.
+- Prognose for et angrep før ordren gis, og halv fart for enheter som flykter.
+- Ingeniørmalene ING og INGR er ikke med i noe scenario ennå. Scenariene etter 2022 har ingen
+  formasjoner, så skjermbildene er fra Donbas-linjen 24. februar 2022.
+- Meldingslinjen viser de siste hendelsene, men det er ikke en full meldingslogg (telegrammer
+  kommer i senere fase).
+
 ## Fase 2: Klokke, enheter og bevegelse (desember 2026)
 
 **Modell og innsats:** Opus 5.5 på medium i Claude Code på nett, én økt for hele fasen.
@@ -102,7 +227,7 @@
 
 ### Gjenstår
 
-- **Må på plass før fase 3: broer som egne objekter med tilstand.** Kapittel 5 og 62 krever at
+- **(Gjort i fase 3.) Må på plass før fase 3: broer som egne objekter med tilstand.** Kapittel 5 og 62 krever at
   hver bro har tilstand 0–100 % (halv kapasitet under 50 %, stengt ved 0 %, reparasjon 14–90 dager,
   pongtong som erstatning) og kan treffes og sprenges. I dag er det ikke slik:
   - En bro over en provinsgrense er bare et navn på nabogrensen i `map.json` (`Neighbor.bridge`).

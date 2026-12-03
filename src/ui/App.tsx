@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import mapUrl from '../data/map.json?url';
 import type { MapData, MapProvince } from '../sim/mapTypes';
-import type { Command, ProvinceStatic, Side } from '../sim/types';
+import type { AttackType, Command, ProvinceStatic, Side } from '../sim/types';
 import { SCENARIO_IDS } from '../sim/scenario';
-import type { ClockSnapshot, ControlSnapshot, FromWorker, RouteView, ToWorker, UnitView } from '../worker/protocol';
+import type { BridgeView, ClockSnapshot, ControlSnapshot, EventView, FromWorker, RouteView, ToWorker, UnitView, WorldSnapshot } from '../worker/protocol';
 import { MapRenderer } from '../render/MapRenderer';
 import { formatNumber, translate, type Lang } from './i18n';
 import { TopBar } from './TopBar';
 import { ProvincePanel } from './ProvincePanel';
 import { OrderPanel } from './OrderPanel';
+import { BattlePanel } from './BattlePanel';
+import { PlanPanel } from './PlanPanel';
 import { unitName } from './unitNames';
 
 declare global {
@@ -20,12 +22,30 @@ declare global {
       select?: (ids: string[]) => void;
       order?: (c: Command) => void;
       units?: () => UnitView[];
+      world?: () => WorldSnapshot | null;
+      selectProvince?: (id: string | null) => void;
+      openBattle?: (id: string | null) => void;
+      setPlanDraft?: (draft: PlanDraft | null) => void;
+      map?: () => MapData;
+      ownerOf?: (id: string) => Side | null;
     };
   }
 }
 
+interface PlanDraft {
+  front: string[];
+  arrow: string[];
+}
+
 const START = performance.now();
 const PAN_STEP_PX = 90;
+
+/** A bridge's name: its own translation, or "Bridge over <river> (n)". */
+function bridgeLabel(lang: Lang, b: BridgeView): string {
+  const key = `bridge.${b.id}`;
+  const own = translate(lang, key);
+  return own !== key ? own : translate(lang, 'bridge.generic', { river: b.river, n: /_(\d+)$/.exec(b.id)?.[1] ?? '' });
+}
 
 function staticFields(p: MapProvince): ProvinceStatic {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -45,6 +65,10 @@ export function App() {
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [moveMode, setMoveMode] = useState(false);
+  const [attackMode, setAttackMode] = useState<AttackType | null>(null);
+  const [planDraft, setPlanDraft] = useState<PlanDraft | null>(null);
+  const [world, setWorld] = useState<WorldSnapshot | null>(null);
+  const [battleOpen, setBattleOpen] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const mapEl = useRef<HTMLDivElement>(null);
@@ -56,10 +80,14 @@ export function App() {
   const queryRef = useRef(0);
   const previewRef = useRef<{ target: string; routes: RouteView[]; unreachable: string[] } | null>(null);
   // Latest values for the renderer callbacks, which are created once per map.
-  const live = useRef({ selectedUnits, units, moveMode, playerSide });
+  // The attack and plan modes only last while own units are selected.
+  const hasOwnSelected = units.some((u) => selectedUnits.has(u.id) && u.side === playerSide);
+  const activeAttack = hasOwnSelected ? attackMode : null;
+  const activeDraft = hasOwnSelected ? planDraft : null;
+  const live = useRef({ selectedUnits, units, moveMode, playerSide, attackMode: activeAttack, planDraft: activeDraft, control, world });
   useEffect(() => {
-    live.current = { selectedUnits, units, moveMode, playerSide };
-  }, [selectedUnits, units, moveMode, playerSide]);
+    live.current = { selectedUnits, units, moveMode, playerSide, attackMode: activeAttack, planDraft: activeDraft, control, world };
+  }, [selectedUnits, units, moveMode, playerSide, activeAttack, activeDraft, control, world]);
 
   const t = useCallback((key: string, params?: Record<string, string | number>) => translate(lang, key, params), [lang]);
 
@@ -98,6 +126,57 @@ export function App() {
     },
     [ownSelected, sendOrder],
   );
+
+  const provinceIdx = useRef(new Map<string, number>());
+  const ownerOf = useCallback((id: string): Side | null => {
+    const c = live.current.control;
+    const i = provinceIdx.current.get(id);
+    if (!c || i === undefined) return null;
+    return c.owner[i] ? 'RU' : 'UA';
+  }, []);
+
+  const orderAttackAt = useCallback(
+    (target: string | null) => {
+      const ids = ownSelected();
+      const type = live.current.attackMode;
+      if (!target || !ids.length || !type) return;
+      if (ownerOf(target) === live.current.playerSide) {
+        setMessage(translate(langRef.current, 'orders.attackNotEnemy'));
+        return;
+      }
+      setAttackMode(null);
+      setMessage(null);
+      sendOrder({ type: 'attack', unitIds: ids, target, attackType: type });
+    },
+    [ownSelected, ownerOf, sendOrder],
+  );
+
+  /** In plan mode a click adds or removes a province: own ones on the front, enemy ones on the arrow. */
+  const togglePlanProvince = useCallback(
+    (id: string | null) => {
+      if (!id) return;
+      const own = ownerOf(id) === live.current.playerSide;
+      setPlanDraft((d) => {
+        if (!d) return d;
+        const key = own ? 'front' : 'arrow';
+        const list = d[key].includes(id) ? d[key].filter((x) => x !== id) : [...d[key], id];
+        return { ...d, [key]: list };
+      });
+    },
+    [ownerOf],
+  );
+
+  const savePlan = useCallback(() => {
+    const d = live.current.planDraft;
+    const ids = ownSelected();
+    if (!d || !d.front.length || !ids.length) return;
+    const plans = live.current.world?.plans ?? [];
+    const sel = live.current.units.filter((u) => ids.includes(u.id));
+    const shared = sel[0]?.plan && sel.every((u) => u.plan === sel[0]!.plan) ? sel[0]!.plan : null;
+    const next = plans.reduce((m, p) => Math.max(m, Number(/\d+$/.exec(p.id)?.[0] ?? 0)), 0) + 1;
+    sendOrder({ type: 'setPlan', planId: shared ?? `plan_${next}`, unitIds: ids, front: d.front, arrow: d.arrow });
+    setPlanDraft(null);
+  }, [ownSelected, sendOrder]);
 
   const queryRoute = useCallback(
     (target: string | null) => {
@@ -159,6 +238,14 @@ export function App() {
           orderMoveTo(id);
           return;
         }
+        if (live.current.attackMode) {
+          orderAttackAt(id);
+          return;
+        }
+        if (live.current.planDraft) {
+          togglePlanProvince(id);
+          return;
+        }
         if (!shift) setSelectedUnits(new Set());
         setSelected(id);
         r.select(id);
@@ -172,9 +259,12 @@ export function App() {
       onRightUp: (id) => orderMoveTo(id),
       units: {
         onPlateClick: (ids, additive) => {
-          if (live.current.moveMode) {
+          if (live.current.moveMode || live.current.attackMode || live.current.planDraft) {
             const u = live.current.units.find((x) => x.id === ids[0]);
-            orderMoveTo(u ? (u.legTo ?? u.province) : null);
+            const at = u ? (u.legTo ?? u.province) : null;
+            if (live.current.moveMode) orderMoveTo(at);
+            else if (live.current.attackMode) orderAttackAt(at);
+            else togglePlanProvince(at);
             return;
           }
           selectUnits(ids, additive);
@@ -188,6 +278,14 @@ export function App() {
         tooltip,
         etaLabel,
       },
+      overlay: {
+        onBattleClick: (id) => {
+          setSelected(id);
+          r.select(id);
+          setBattleOpen(id);
+        },
+        bridgeTitle: (b) => `${bridgeLabel(langRef.current, b)} · ${b.condition} %`,
+      },
     });
     rendererRef.current = r;
     window.__frontlinje = {
@@ -196,12 +294,21 @@ export function App() {
       select: (ids) => selectUnits(ids),
       order: sendOrder,
       units: () => live.current.units,
+      world: () => live.current.world,
+      selectProvince: (id) => {
+        setSelected(id);
+        r.select(id);
+      },
+      openBattle: setBattleOpen,
+      setPlanDraft,
+      map: () => map,
+      ownerOf,
     };
     return () => {
       r.dispose();
       rendererRef.current = null;
     };
-  }, [map, orderMoveTo, queryRoute, selectUnits, sendOrder, etaLabel]);
+  }, [map, orderMoveTo, orderAttackAt, togglePlanProvince, queryRoute, selectUnits, sendOrder, etaLabel, ownerOf]);
 
   useEffect(() => {
     langRef.current = lang;
@@ -221,7 +328,9 @@ export function App() {
         setClock(msg.clock);
         setControl(msg.control);
         setUnits(msg.units);
+        setWorld(msg.world);
       } else if (msg.type === 'clock') setClock(msg.clock);
+      else if (msg.type === 'world') setWorld(msg.world);
       else if (msg.type === 'control') setControl(msg.control);
       else if (msg.type === 'units') setUnits(msg.units);
       else if (msg.type === 'route') {
@@ -237,13 +346,18 @@ export function App() {
       seed: 20220224,
       playerSide,
       provinces: map.provinces.map(staticFields),
+      bridges: map.bridges ?? [],
     };
     worker.postMessage(init);
     return () => {
       worker.terminate();
       workerRef.current = null;
       setUnits([]);
+      setWorld(null);
       setSelectedUnits(new Set());
+      setPlanDraft(null);
+      setAttackMode(null);
+      setBattleOpen(null);
       groupsRef.current = {};
     };
   }, [map, scenarioId, playerSide]);
@@ -259,6 +373,19 @@ export function App() {
   useEffect(() => {
     rendererRef.current?.setUnitSelection(selectedUnits);
   }, [selectedUnits]);
+
+  useEffect(() => {
+    if (world) rendererRef.current?.setWorld(world, playerSide);
+  }, [world, playerSide]);
+
+  useEffect(() => {
+    rendererRef.current?.setPlanDraft(activeDraft);
+  }, [activeDraft]);
+
+  useEffect(() => {
+    provinceIdx.current = provinceIndex;
+  }, [provinceIndex]);
+
 
   // Keys for selection, orders and the camera (chapter 1). Space and +/− are in the top bar.
   useEffect(() => {
@@ -285,15 +412,40 @@ export function App() {
       }
       switch (e.code) {
         case 'Escape':
+          if (live.current.planDraft || live.current.attackMode) {
+            setPlanDraft(null);
+            setAttackMode(null);
+            setMessage(null);
+            break;
+          }
           setSelectedUnits(new Set());
           setMoveMode(false);
+          setBattleOpen(null);
           setSelected(null);
           r?.select(null);
           r?.setRoutePreview(null);
           setMessage(null);
           break;
         case 'KeyM':
-          if (ownSelected().length) setMoveMode((m) => !m);
+          if (ownSelected().length) {
+            setAttackMode(null);
+            setMoveMode((m) => !m);
+          }
+          break;
+        case 'KeyT': {
+          const ids = ownSelected();
+          if (ids.length) sendOrder({ type: 'dig', unitIds: ids });
+          break;
+        }
+        case 'KeyP':
+          if (ownSelected().length) {
+            setAttackMode(null);
+            setMoveMode(false);
+            setPlanDraft((d) => (d ? null : { front: [], arrow: [] }));
+          }
+          break;
+        case 'Enter':
+          if (live.current.planDraft) savePlan();
           break;
         case 'Backspace': {
           const ids = ownSelected();
@@ -312,8 +464,17 @@ export function App() {
           else selectUnits([stack[(stack.indexOf(sel[0]!) + 1) % stack.length]!]);
           break;
         }
-        case 'ArrowLeft':
         case 'KeyA':
+          // A attacks when own units are selected (chapter 1); otherwise it pans like WASD.
+          if (ownSelected().length) {
+            setMoveMode(false);
+            setPlanDraft(null);
+            setAttackMode((m) => (m ? null : 'mechanized'));
+            break;
+          }
+          r?.panBy(-PAN_STEP_PX, 0);
+          break;
+        case 'ArrowLeft':
           r?.panBy(-PAN_STEP_PX, 0);
           break;
         case 'ArrowRight':
@@ -339,13 +500,38 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [map, ownSelected, selectUnits, sendOrder]);
+  }, [map, ownSelected, selectUnits, sendOrder, savePlan]);
 
   const selectedProvince = selected && map ? map.provinces[provinceIndex.get(selected) ?? -1] : undefined;
   const selectedIdx = selected ? provinceIndex.get(selected) : undefined;
   const hoveredProvince = hovered && map ? map.provinces[provinceIndex.get(hovered) ?? -1] : undefined;
   const selectedList = units.filter((u) => selectedUnits.has(u.id));
   const unitsHere = selected ? units.filter((u) => u.province === selected) : [];
+  const ownSel = selectedList.filter((u) => u.side === playerSide);
+  const sharedPlan = ownSel[0]?.plan && ownSel.every((u) => u.plan === ownSel[0]!.plan) ? (world?.plans.find((p) => p.id === ownSel[0]!.plan) ?? null) : null;
+  const battle = battleOpen ? (world?.battles.find((b) => b.province === battleOpen) ?? null) : null;
+  const selectedBattle = selected ? (world?.battles.find((b) => b.province === selected) ?? null) : null;
+  const planLabel = (id: string) => t('plan.name', { n: /\d+$/.exec(id)?.[0] ?? id });
+  const unitLabel = (id: string) => {
+    const u = units.find((x) => x.id === id);
+    if (!u) return null;
+    return u.intel === 'detected' ? t('units.unknown') : unitName(lang, u.side, u.name, u.template);
+  };
+  const ownerAt = (id: string): Side | null => {
+    const i = provinceIndex.get(id);
+    return control && i !== undefined ? (control.owner[i] ? 'RU' : 'UA') : null;
+  };
+  const eventText = (e: EventView) => {
+    const params: Record<string, string | number> = { ...e.params };
+    if (typeof params['province'] === 'string') params['province'] = provinceName(params['province']);
+    if (typeof params['bridge'] === 'string') {
+      const b = world?.bridges.find((x) => x.id === params['bridge']);
+      if (b) params['bridge'] = bridgeLabel(lang, b);
+    }
+    if (typeof params['unit'] === 'string') params['unit'] = e.unit ? unitName(lang, e.unit.side, e.unit.name, e.unit.template) : t('units.unknown');
+    if (typeof params['type'] === 'string') params['type'] = t(`orders.attackType.${params['type']}`);
+    return t(e.key, params);
+  };
 
   return (
     <div className="app">
@@ -365,7 +551,7 @@ export function App() {
         playerSide={playerSide}
         setPlayerSide={setPlayerSide}
       />
-      <div className={moveMode ? 'map picking' : 'map'} ref={mapEl}>
+      <div className={moveMode || activeAttack || activeDraft ? `map picking${activeAttack ? ' attacking' : ''}` : 'map'} ref={mapEl}>
         {!map && !error && <div className="loading">{t('app.loading')}</div>}
         {error && <div className="loading error">{error}</div>}
         {hoveredProvince && (
@@ -381,13 +567,57 @@ export function App() {
             owner={control && selectedIdx !== undefined ? (control.owner[selectedIdx] ? 'RU' : 'UA') : null}
             controlPct={control && selectedIdx !== undefined ? control.controlPct[selectedIdx]! : 0}
             greyZone={control && selectedIdx !== undefined ? control.greyZone[selectedIdx] === 1 : false}
-            units={unitsHere.map((u) => ({ id: u.id, side: u.side, label: unitName(lang, u.side, u.name, u.template) }))}
+            fortifications={
+              control && selectedIdx !== undefined
+                ? { trenches: control.trenches[selectedIdx]!, mines: control.mines[selectedIdx]!, obstacles: control.obstacles[selectedIdx]! }
+                : null
+            }
+            weather={world?.weather[selectedProvince.oblast] ?? null}
+            night={world?.night ?? false}
+            bridges={world?.bridges.filter((b) => b.a === selectedProvince.id || b.b === selectedProvince.id) ?? []}
+            bridgeName={(b) => bridgeLabel(lang, b)}
+            canDemolish={(b) => b.condition > 0 && (ownerAt(b.a) === playerSide || ownerAt(b.b) === playerSide)}
+            onDemolish={(id) => sendOrder({ type: 'demolishBridge', bridgeId: id })}
+            battle={selectedBattle}
+            onBattle={() => setBattleOpen(selectedProvince.id)}
+            units={unitsHere.map((u) => ({ id: u.id, side: u.side, label: unitLabel(u.id) ?? '' }))}
             onUnitClick={(id) => selectUnits([id])}
             onClose={() => {
               setSelected(null);
               rendererRef.current?.select(null);
             }}
           />
+        )}
+        {battle && (
+          <BattlePanel t={t} lang={lang} battle={battle} provinceName={provinceName} etaLabel={etaLabel} unitLabel={unitLabel} onClose={() => setBattleOpen(null)} />
+        )}
+        {activeDraft && (
+          <PlanPanel
+            t={t}
+            front={activeDraft.front}
+            arrow={activeDraft.arrow}
+            units={ownSel.length}
+            provinceName={provinceName}
+            onSave={savePlan}
+            onUndo={() =>
+              setPlanDraft((d) => {
+                if (!d) return d;
+                // Undo the last province added, arrow first.
+                return d.arrow.length ? { ...d, arrow: d.arrow.slice(0, -1) } : { ...d, front: d.front.slice(0, -1) };
+              })
+            }
+            onCancel={() => setPlanDraft(null)}
+          />
+        )}
+        {world && world.events.length > 0 && (
+          <ul className="event-feed" aria-live="polite">
+            {world.events
+              .slice(-4)
+              .reverse()
+              .map((e, i) => (
+                <li key={`${e.tick}-${e.key}-${i}`}>{eventText(e)}</li>
+              ))}
+          </ul>
         )}
         {selectedList.length > 0 && (
           <OrderPanel
@@ -397,10 +627,30 @@ export function App() {
             playerSide={playerSide}
             provinceName={provinceName}
             etaLabel={etaLabel}
+            planLabel={planLabel}
             moveMode={moveMode}
+            attackMode={activeAttack}
+            planMode={!!activeDraft}
             message={message}
-            onMove={() => setMoveMode((m) => !m)}
+            plan={sharedPlan}
+            onMove={() => {
+              setAttackMode(null);
+              setMoveMode((m) => !m);
+            }}
             onStop={() => sendOrder({ type: 'stop', unitIds: ownSelected() })}
+            onAttack={(type) => {
+              setMoveMode(false);
+              setPlanDraft(null);
+              setAttackMode(type);
+            }}
+            onDig={() => sendOrder({ type: 'dig', unitIds: ownSelected() })}
+            onPlan={() => {
+              setMoveMode(false);
+              setAttackMode(null);
+              setPlanDraft((d) => (d ? null : { front: [], arrow: [] }));
+            }}
+            onExecutePlan={(id) => sendOrder({ type: 'executePlan', planId: id })}
+            onDeletePlan={(id) => sendOrder({ type: 'deletePlan', planId: id })}
             onPick={(id) => selectUnits([id])}
           />
         )}
