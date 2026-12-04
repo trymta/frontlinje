@@ -3,7 +3,8 @@
 
 import { enqueueOrder } from '../sim/orders';
 import { scenarioSchema } from '../sim/scenario';
-import { createGameState } from '../sim/state';
+import { createGameState, makeUnit } from '../sim/state';
+import { stepPlacement } from '../sim/placement';
 import { applyPendingOrders, step } from '../sim/tick';
 import { dateAtTick, formatIsoDate } from '../sim/time';
 import { isHeavy, remainingCentihours, routeFor, unitIds, unitSpeed } from '../sim/movement';
@@ -13,7 +14,7 @@ import { intelMap } from '../sim/intel';
 import { templateInfo, UNIT_TYPE_STATS } from '../sim/unitTypes';
 import { packEvents } from '../sim/combatEvents';
 import { FORT_LEVEL, type Battle, type CombatEvent, type GameState } from '../sim/types';
-import type { BattleLogView, BattleView, ClockSnapshot, ControlSnapshot, EventView, FromWorker, RouteView, ToWorker, UnitView, WorldSnapshot } from './protocol';
+import type { BattleLogView, BattleView, DebugAction, ClockSnapshot, ControlSnapshot, EventView, FromWorker, RouteView, ToWorker, UnitView, WorldSnapshot } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -24,6 +25,7 @@ const MAX_TICKS_PER_FRAME = 48;
 const scenarioModules = import.meta.glob('../data/scenarios/*.json');
 
 let state: GameState | null = null;
+let debug = false;
 let order: string[] = [];
 let lastControlKey = '';
 let carry = 0;
@@ -344,6 +346,25 @@ function postControlIfChanged(s: GameState) {
   }
 }
 
+/** Test hook (see DebugAction). Changes the state between ticks, outside the order queue. */
+function applyDebug(s: GameState, a: DebugAction) {
+  const p = s.provinces[a.province];
+  if (!p) return;
+  if (a.kind === 'fortify') p.fortifications = { trenches: a.trenches, mines: a.mines, obstacles: a.obstacles };
+  else if (a.kind === 'owner') {
+    p.owner = a.side;
+    p.controlPct = 0;
+    p.greyZone = false;
+  } else if (a.kind === 'wear') p.wear = a.wear;
+  else if (a.kind === 'spawn' && !s.units[a.id]) {
+    const u = makeUnit({ id: a.id, side: a.side, name: { list: 'test', n: Object.keys(s.units).length }, template: a.template, province: a.province, sector: 'debug', manning: 90, equipmentFill: 95, experience: 2, commander: null });
+    u.org = 9_000;
+    u.dug = !!a.dug;
+    s.units[a.id] = u;
+  }
+  stepPlacement(s);
+}
+
 self.onmessage = async (e: MessageEvent<ToWorker>) => {
   const msg = e.data;
   try {
@@ -355,6 +376,7 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
       const provinces = msg.provinces;
       order = provinces.map((p) => p.id);
       state = createGameState(provinces, scenario, { seed: msg.seed, playerSide: msg.playerSide }, msg.bridges);
+      debug = !!msg.debug;
       seenUnits.clear();
       pendingEvents = [];
       const c = control(state);
@@ -372,6 +394,11 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
         postUnitsIfChanged(state);
         postWorldIfChanged(state);
       }
+    } else if (msg.type === 'debug' && state && debug) {
+      applyDebug(state, msg.action);
+      postUnitsIfChanged(state);
+      postWorldIfChanged(state);
+      postControlIfChanged(state);
     } else if (msg.type === 'routeQuery' && state) {
       post(routePreview(state, msg.queryId, msg.unitIds, msg.target));
     }

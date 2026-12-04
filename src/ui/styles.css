@@ -175,7 +175,8 @@ body { background: var(--table); color: var(--ink); font: 15px/1.4 var(--font-bo
 .battle-timeline li.done { border-top-color: var(--ink-muted); }
 .battle-timeline li.current { border-top-color: var(--stamp-red); background: #a33a2a18; font-weight: 600; }
 .battle-timeline li.skipped { opacity: 0.45; }
-.battle-timeline .phase-time { display: block; color: var(--ink-muted); font-weight: 400; }
+.battle-timeline .phase-time { display: block; color: var(--ink-muted); font-weight: 400; font-family: var(--font-body); white-space: nowrap; font-size: 10px; }
+.battle-timeline .phase-name { display: block; overflow: hidden; text-overflow: ellipsis; }
 .battle-lines { display: grid; gap: 4px; margin-bottom: 10px; }
 .battle-line .label { font-size: 12px; }
 .battle-line.empty .label { color: var(--ink-muted); }

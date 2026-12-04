@@ -3,7 +3,10 @@
 // Phase 2: the start of Invasjonen, a zoomed view, a selection with the order panel, a group
 // on the move with its route, and the Russian side. Phase 3 (fase3-*): the Dnipro bridges in
 // Kyiv and a blown bridge at Kremenchuk, attack orders, a battle with its panel, a battle
-// plan, fortifications and the fog of war on the Donbas line in 2022.
+// plan, fortifications and the fog of war on the Donbas line in 2022. Phase 3b (fase3b-*): a
+// prepared breakthrough against three defence lines at close zoom through all five phases,
+// battalions and companies on their anchors, a battalion dragged to a strongpoint, a column on
+// the march, wear and wrecks after the battle.
 //
 //   npm run screenshots -- --no-build   (reuse dist/)
 //   npm run screenshots -- --only=fase3 (one set)
@@ -75,8 +78,9 @@ async function main() {
     await page.waitForTimeout(800);
     const shot = (name: string) => page.screenshot({ path: path.join(OUT, `${name}.png`) });
     const only = process.argv.find((a) => a.startsWith('--only='))?.slice(7);
-    if (only !== 'fase3') await phase2(page, shot);
+    if (!only) await phase2(page, shot);
     if (!only || only === 'fase3') await phase3(page, shot);
+    if (!only || only === 'fase3b') await phase3b(page, shot, errors);
 
     if (errors.length) console.log('Errors in the page:\n' + errors.join('\n'));
     console.log(`Screenshots in ${path.relative(ROOT, OUT)}`);
@@ -305,6 +309,147 @@ async function phase3(page: Page, shot: Shot) {
   await zoomTo(page, pick.target, 220);
   await page.waitForTimeout(600);
   await shot('fase3-take-av-krig');
+}
+
+/** Wait until a condition on the page holds (polled), or give up after `ms`. */
+async function until(page: Page, expr: string, ms: number): Promise<boolean> {
+  try {
+    await page.waitForFunction(expr, undefined, { timeout: ms, polling: 250 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function phase3b(page: Page, shot: Shot, errors: string[]) {
+  const hooks = 'window.__frontlinje';
+  // Start again with the test hook on, so the situation can be set up directly.
+  await page.goto(`http://localhost:${PORT}/?debug`);
+  await page.waitForFunction(`(window.__frontlinje?.units?.() ?? []).length > 0`, undefined, { timeout: 30_000 });
+  await page.waitForTimeout(800);
+  // A Ukrainian province on the Donbas line with a Russian-held plains neighbour over land.
+  const pick = (await page.evaluate(`(() => {
+    const h = ${hooks};
+    const map = h.map();
+    const byId = new Map(map.provinces.map((p) => [p.id, p]));
+    const kram = map.cities.find((c) => c.id === 'kramatorsk') ?? map.cities.find((c) => c.id === 'donetsk');
+    const cands = [];
+    for (const p of map.provinces) {
+      if (h.ownerOf(p.id) !== 'UA' || p.terrain === 'urban') continue;
+      for (const n of p.neighbors) {
+        const q = byId.get(n.id);
+        if (n.river || h.ownerOf(n.id) !== 'RU' || q.terrain === 'urban' || q.country !== 'UA') continue;
+        const d = (p.center[0] - kram.x) ** 2 + (p.center[1] - kram.y) ** 2;
+        cands.push({ from: p.id, target: n.id, d });
+      }
+    }
+    cands.sort((a, b) => a.d - b.d);
+    return cands[0];
+  })()`)) as { from: string; target: string };
+  const dbg = (a: object) => page.evaluate(`${hooks}.debug(${JSON.stringify(a)})`);
+  await dbg({ kind: 'fortify', province: pick.target, trenches: 50_000, mines: 30_000, obstacles: 20_000 });
+  for (let i = 1; i <= 3; i++) await dbg({ kind: 'spawn', id: `ru_dbg_d${i}`, side: 'RU', template: 'BTGM', province: pick.target, dug: true });
+  const att = ['ua_dbg_a1', 'ua_dbg_a2', 'ua_dbg_a3', 'ua_dbg_a4'];
+  for (let i = 0; i < 3; i++) await dbg({ kind: 'spawn', id: att[i], side: 'UA', template: 'MEK22', province: pick.from });
+  await dbg({ kind: 'spawn', id: att[3], side: 'UA', template: 'ART', province: pick.from });
+  await dbg({ kind: 'spawn', id: 'ua_dbg_s1', side: 'UA', template: 'ART', province: pick.from });
+  await page.waitForTimeout(600);
+
+  // Battalions on their anchors (tactical zoom), then companies (close zoom).
+  await zoomTo(page, pick.from, 110);
+  await page.waitForTimeout(900);
+  await shot('fase3b-bataljoner');
+  await zoomTo(page, pick.from, 32);
+  await page.waitForTimeout(900);
+  await shot('fase3b-kompanier');
+
+  // A battalion of the defenders' neighbour dragged to another anchor: the anchors show.
+  const fig = (await page.evaluate(`(() => {
+    const r = ${hooks}.renderer;
+    const f = r.figures;
+    const u = ${hooks}.units().find((x) => x.id === 'ua_dbg_s1');
+    if (!u) return null;
+    const p = f.battalionPositions(u)[0];
+    const [x0, y0, x1, y1] = r.visibleRect();
+    const rect = r.renderer.domElement.getBoundingClientRect();
+    return { x: rect.left + (p[0] - x0) / (x1 - x0) * rect.width, y: rect.top + (y1 - p[1]) / (y1 - y0) * rect.height };
+  })()`)) as { x: number; y: number } | null;
+  if (fig) {
+    await page.mouse.move(fig.x, fig.y);
+    await page.mouse.down();
+    await page.mouse.move(fig.x + 60, fig.y - 40, { steps: 6 });
+    await page.waitForTimeout(500);
+    await shot('fase3b-dra-bataljon');
+    await page.mouse.up();
+  }
+
+  // The prepared breakthrough: seven days of planning, fast, then slow for the battle itself.
+  await page.evaluate(`${hooks}.order({ type: 'attack', unitIds: ${JSON.stringify(att)}, target: ${JSON.stringify(pick.target)}, attackType: 'prepared' })`);
+  await page.evaluate(`${hooks}.order({ type: 'setSpeed', speed: 4 }); ${hooks}.order({ type: 'setPaused', paused: false })`);
+  const phase = (p: string) => `(${hooks}.world()?.battles ?? []).some((b) => b.province === ${JSON.stringify(pick.target)} && b.phase === '${p}')`;
+  // Slow down a few hours before the planning ends (the page lags in software rendering).
+  await until(page, `(${hooks}.units() ?? []).some((u) => u.id === 'ua_dbg_a1' && u.prepareIn > 0 && u.prepareIn <= 20)`, 120_000);
+  await page.evaluate(`${hooks}.order({ type: 'setSpeed', speed: 2 })`);
+  await zoomTo(page, pick.target, 34);
+  await page.evaluate(`${hooks}.openBattle(${JSON.stringify(pick.target)})`);
+  await until(page, phase('buildup'), 60_000);
+  await page.waitForTimeout(2500);
+  await shot('fase3b-1-oppmarsj');
+  await until(page, phase('preparation'), 60_000);
+  await page.waitForTimeout(3000);
+  await shot('fase3b-2-forberedende-ild');
+  await until(page, phase('approach'), 60_000);
+  await page.waitForTimeout(1500);
+  await shot('fase3b-3-framrykking');
+  await until(page, phase('assault'), 30_000);
+  await page.waitForTimeout(3500);
+  await shot('fase3b-4-kamp');
+  await page.evaluate(`${hooks}.order({ type: 'setSpeed', speed: 3 })`);
+  const lines = `(${hooks}.world()?.battles ?? []).some((b) => b.province === ${JSON.stringify(pick.target)} && b.linesTaken >= 1)`;
+  await until(page, lines, 90_000);
+  await page.waitForTimeout(1500);
+  await shot('fase3b-5-linje-tatt');
+  const ended = `(${hooks}.world()?.endedBattles ?? []).some((b) => b.province === ${JSON.stringify(pick.target)})`;
+  await until(page, ended, 120_000);
+  await page.waitForTimeout(1200);
+  await page.evaluate(`${hooks}.order({ type: 'setPaused', paused: true })`);
+  await page.waitForTimeout(800);
+  await shot('fase3b-6-avgjorelse');
+  await page.keyboard.press('Escape');
+  // Wear and wrecks after the battle, a little further out.
+  await zoomTo(page, pick.target, 60);
+  await page.waitForTimeout(800);
+  await shot('fase3b-slitasje');
+
+  // A column on the march into the drone zone: a brigade from the rear to the front.
+  const rear = (await page.evaluate(`(() => {
+    const h = ${hooks};
+    const map = h.map();
+    const byId = new Map(map.provinces.map((p) => [p.id, p]));
+    const from = byId.get(${JSON.stringify(pick.from)});
+    // Two steps back from the front, own territory.
+    for (const n of from.neighbors) {
+      const q = byId.get(n.id);
+      if (h.ownerOf(q.id) !== 'UA') continue;
+      for (const m of q.neighbors) if (h.ownerOf(m.id) === 'UA' && m.id !== from.id && !from.neighbors.some((x) => x.id === m.id)) return m.id;
+    }
+    return null;
+  })()`)) as string | null;
+  if (rear) {
+    await dbg({ kind: 'spawn', id: 'ua_dbg_c1', side: 'UA', template: 'MEK22', province: rear });
+    await page.waitForTimeout(400);
+    await page.evaluate(`${hooks}.order({ type: 'move', unitIds: ['ua_dbg_c1'], target: ${JSON.stringify(pick.from)} })`);
+    await page.evaluate(`${hooks}.order({ type: 'setSpeed', speed: 1 }); ${hooks}.order({ type: 'setPaused', paused: false })`);
+    await until(page, `(${hooks}.units() ?? []).some((u) => u.id === 'ua_dbg_c1' && u.legTo && u.legProgress > 350)`, 60_000);
+    await page.evaluate(`${hooks}.order({ type: 'setPaused', paused: true })`);
+    const pos = (await page.evaluate(`(() => { const u = ${hooks}.units().find((x) => x.id === 'ua_dbg_c1'); return u ? ${hooks}.renderer.figures.battalionPositions(u)[0] : null; })()`)) as [number, number] | null;
+    if (pos) {
+      await page.evaluate(`(() => { const r = ${hooks}.renderer; r.centerOn(${pos[0]}, ${pos[1]}); r.zoomAt(40 / r.viewWidthKm(), window.innerWidth / 2, window.innerHeight / 2); r.centerOn(${pos[0]}, ${pos[1]}); })()`);
+      await page.waitForTimeout(900);
+      await shot('fase3b-kolonne');
+    }
+  }
+  console.log(`fase3b: ${pick.from} → ${pick.target}; page errors so far: ${errors.length}`);
 }
 
 main().catch((e: unknown) => {

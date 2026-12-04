@@ -3,7 +3,7 @@ import mapUrl from '../data/map.json?url';
 import type { MapData, MapProvince } from '../sim/mapTypes';
 import type { AttackType, Command, ProvinceStatic, Side } from '../sim/types';
 import { SCENARIO_IDS } from '../sim/scenario';
-import type { BridgeView, ClockSnapshot, ControlSnapshot, EventView, FromWorker, RouteView, ToWorker, UnitView, WorldSnapshot } from '../worker/protocol';
+import type { DebugAction, BridgeView, ClockSnapshot, ControlSnapshot, EventView, FromWorker, RouteView, ToWorker, UnitView, WorldSnapshot } from '../worker/protocol';
 import { MapRenderer } from '../render/MapRenderer';
 import { formatNumber, translate, type Lang } from './i18n';
 import { TopBar } from './TopBar';
@@ -29,6 +29,9 @@ declare global {
       setPlanDraft?: (draft: PlanDraft | null) => void;
       map?: () => MapData;
       ownerOf?: (id: string) => Side | null;
+      /** Only works with ?debug in the address (see DebugAction). */
+      debug?: (action: DebugAction) => void;
+      following?: (id: string | null) => void;
     };
   }
 }
@@ -316,6 +319,8 @@ export function App() {
       setPlanDraft,
       map: () => map,
       ownerOf,
+      debug: (action) => workerRef.current?.postMessage({ type: 'debug', action } satisfies ToWorker),
+      following: setFollowing,
     };
     return () => {
       r.dispose();
@@ -361,6 +366,7 @@ export function App() {
       playerSide,
       provinces: map.provinces.map(staticFields),
       bridges: map.bridges ?? [],
+      debug: new URLSearchParams(location.search).has('debug'),
     };
     worker.postMessage(init);
     return () => {

@@ -1,5 +1,7 @@
 // npm run perf
 // Phase 1 gate: the map loads in under 3 s and holds 60 fps while zooming.
+// Phase 3b gate: 300 figures and a big battle at 60 fps (docs/kamp.md, section 13). With
+// ?debug, a dozen battles are set up on the Donbas line and played at speed 2 at tactical zoom.
 // Builds the app, serves it with vite preview, opens it in Chromium, measures the load
 // time and the frame rate during a scripted zoom, and saves a screenshot to perf/results/.
 //
@@ -97,9 +99,10 @@ async function main() {
       await page.waitForTimeout(1500);
       await page.screenshot({ path: path.join(OUT, `scenario-${id}.png`) });
     }
+    const battle = await battlePerf(page);
     await browser.close();
 
-    const result = { date: new Date().toISOString(), loadMs: Math.round(loadMs), wallMs, fps: Math.round(fps.avg), p95FrameMs: Math.round(fps.p95FrameMs), errors };
+    const result = { date: new Date().toISOString(), loadMs: Math.round(loadMs), wallMs, fps: Math.round(fps.avg), p95FrameMs: Math.round(fps.p95FrameMs), battle, errors };
     fs.writeFileSync(path.join(OUT, 'perf.json'), JSON.stringify(result, null, 2));
     console.log(result);
     const ok = loadMs < 3000 && errors.length === 0;
@@ -109,6 +112,87 @@ async function main() {
     // Kill the whole process group (npx and vite).
     if (server.pid) process.kill(-server.pid, 'SIGTERM');
   }
+}
+
+/** Phase 3b: many figures and battles on screen with effects playing. */
+async function battlePerf(page: import('playwright').Page) {
+  await page.goto(`http://localhost:${PORT}/?debug`);
+  await page.waitForFunction(`(window.__frontlinje?.units?.() ?? []).length > 0`, undefined, { timeout: 30_000 });
+  await page.waitForTimeout(800);
+  const setup = (await page.evaluate(`(() => {
+    const h = window.__frontlinje;
+    const map = h.map();
+    const byId = new Map(map.provinces.map((p) => [p.id, p]));
+    const c0 = map.cities.find((c) => c.id === 'donetsk');
+    const pairs = [];
+    const used = new Set();
+    const list = map.provinces
+      .filter((p) => h.ownerOf(p.id) === 'UA')
+      .map((p) => ({ p, d: (p.center[0] - c0.x) ** 2 + (p.center[1] - c0.y) ** 2 }))
+      .sort((a, b) => a.d - b.d);
+    for (const { p } of list) {
+      if (pairs.length >= 12 || used.has(p.id)) continue;
+      const n = p.neighbors.find((x) => !x.river && h.ownerOf(x.id) === 'RU' && !used.has(x.id) && byId.get(x.id).country === 'UA');
+      if (!n) continue;
+      used.add(p.id);
+      used.add(n.id);
+      pairs.push({ from: p.id, target: n.id });
+    }
+    let k = 0;
+    for (const pr of pairs) {
+      const ids = [];
+      for (let i = 0; i < 3; i++) {
+        const id = 'ua_perf_' + k++;
+        h.debug({ kind: 'spawn', id, side: 'UA', template: 'MEK22', province: pr.from });
+        ids.push(id);
+      }
+      const art = 'ua_perf_' + k++;
+      h.debug({ kind: 'spawn', id: art, side: 'UA', template: 'ART', province: pr.from });
+      ids.push(art);
+      for (let i = 0; i < 3; i++) h.debug({ kind: 'spawn', id: 'ru_perf_' + k++, side: 'RU', template: 'BTGM', province: pr.target, dug: true });
+      pr.ids = ids;
+    }
+    return pairs;
+  })()`)) as { from: string; target: string; ids: string[] }[];
+  await page.waitForTimeout(800);
+  for (const pr of setup) await page.evaluate(`window.__frontlinje.order({ type: 'attack', unitIds: ${JSON.stringify(pr.ids)}, target: ${JSON.stringify(pr.target)}, attackType: 'mechanized' })`);
+  // Centre on the battles at tactical zoom (battalion figures).
+  await page.evaluate(`(() => {
+    const r = window.__frontlinje.renderer;
+    const pts = ${JSON.stringify(setup.map((p) => p.target))}.map((id) => r.units.centerOf(id));
+    const x = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+    const y = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    r.centerOn(x, y);
+    r.zoomAt(120 / r.viewWidthKm(), window.innerWidth / 2, window.innerHeight / 2);
+    r.centerOn(x, y);
+    window.__frontlinje.order({ type: 'setSpeed', speed: 2 });
+    window.__frontlinje.order({ type: 'setPaused', paused: false });
+  })()`);
+  // Into the assault (about 14 game hours at 2 per second).
+  await page.waitForTimeout(8000);
+  const m = (await page.evaluate(`(async () => {
+    const r = window.__frontlinje.renderer;
+    const frames = [];
+    let fx = 0;
+    const start = performance.now();
+    await new Promise((done) => {
+      const tick = (t) => {
+        frames.push(t);
+        fx = Math.max(fx, r.fx.activeCount());
+        if (t - start < 4000) requestAnimationFrame(tick);
+        else done();
+      };
+      requestAnimationFrame(tick);
+    });
+    return {
+      fps: ((frames.length - 1) * 1000) / (frames[frames.length - 1] - frames[0]),
+      figures: r.figures.count(),
+      maxEffects: fx,
+      battles: (window.__frontlinje.world()?.battles ?? []).length,
+    };
+  })()`)) as { fps: number; figures: number; maxEffects: number; battles: number };
+  await page.screenshot({ path: path.join(OUT, 'battle-perf.png') });
+  return { fps: Math.round(m.fps), figures: m.figures, maxEffects: m.maxEffects, battles: m.battles };
 }
 
 main().catch((e) => {

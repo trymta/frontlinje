@@ -5,10 +5,21 @@ import type { ProvinceAnchors } from '../sim/mapTypes';
 import type { ArtilleryMission, AttackType, BattleOutcome, BattlePhase, BattleSample, Casualties, Command, CombatEventType, ModifierView, Posture, ProvinceStatic, Side, Speed, Stance, SupportFire, UnitName, UnitTypeId, WeatherKind } from '../sim/types';
 
 export type ToWorker =
-  | { type: 'init'; scenarioId: string; seed: number; playerSide: Side; provinces: (ProvinceStatic & { anchors?: ProvinceAnchors })[]; bridges: MapBridge[] }
+  | { type: 'init'; scenarioId: string; seed: number; playerSide: Side; provinces: (ProvinceStatic & { anchors?: ProvinceAnchors })[]; bridges: MapBridge[]; debug?: boolean }
+  /**
+   * Test hook for screenshots and performance checks, honoured only when the game was started
+   * with ?debug in the address: set up a situation without playing up to it.
+   */
+  | { type: 'debug'; action: DebugAction }
   | { type: 'order'; command: Command }
   /** Route preview while the right mouse button is held (chapter 1). */
   | { type: 'routeQuery'; queryId: number; unitIds: string[]; target: string };
+
+export type DebugAction =
+  | { kind: 'fortify'; province: string; trenches: number; mines: number; obstacles: number }
+  | { kind: 'owner'; province: string; side: Side }
+  | { kind: 'spawn'; id: string; side: Side; template: string; province: string; dug?: boolean }
+  | { kind: 'wear'; province: string; wear: number };
 
 export interface ClockSnapshot {
   tick: number;
