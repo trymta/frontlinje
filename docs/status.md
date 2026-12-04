@@ -47,10 +47,11 @@ underveis). Fase 4 var påbegynt og er lagt til side som en patch
 
 ### Port for fase 3b
 
-- Testene i seksjon 11 i docs/kamp.md: `tests/unit/battle.test.ts` (34). De dekker linjer og
+- Testene i seksjon 11 i docs/kamp.md: `tests/unit/battle.test.ts` (33). De dekker linjer og
   kontroll, fasene i rekkefølge, angrep som stopper i framrykkingen, samme frø gir samme hendelser
   (med og uten avspilling), pakking, avspilling mot en frosset state, ankerpunkter, plassering,
-  sterke punkter, støtteild, motbatteri, droner, slitasje og lagring.
+  sterke punkter, støtteild, motbatteri, droner, slitasje og lagring. 202 tester grønne, og
+  `npm run check` er grønn.
 - Et forberedt gjennombrudd mot tre linjer går gjennom alle fasene på nær zoom: se skjermbildene
   `fase3b-1` til `fase3b-6` i `/mnt/project-files/frontlinje/skjermbilder/`.
 - Portene fra fase 3 holder fortsatt: angrep på slette tas på ett døgn, byslag tar rundt 23 døgn,
