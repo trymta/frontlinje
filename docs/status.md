@@ -80,6 +80,10 @@ underveis). Fase 4 var påbegynt og er lagt til side som en patch
 ### Gjenstår
 
 - Punktene under Gjenstår i fase 3 står fortsatt.
+- **Hvor mange linjer en by teller som skal avhenge av størrelsen** (trym, 4. desember 2026).
+  Landsby 1, småby 2, by 3, og store byer som Bakhmut, Avdiivka og Kharkiv 3 pluss en bonus for
+  bebyggelse. I dag teller alle byprovinser som 3 linjer. Tas i balanseringen sammen med
+  punktet om at byslag skal vare lenger jo større byen er.
 - Ekte figurer og effekter fra kapittel 27 (fase 3c og 3d). Nå er alt plassholdere.
 - Fiendens tap i panelet som et spenn med usikkerhet (seksjon 9). Nå vises egne tap nøyaktig.
 
