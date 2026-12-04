@@ -4,7 +4,7 @@
 import type { GameState } from './types';
 
 /** Bump when the GameState format changes, and add a migration (chapter 67.9). */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export function serializeState(state: GameState): string {
   return JSON.stringify(state);
@@ -12,6 +12,7 @@ export function serializeState(state: GameState): string {
 
 export function deserializeState(json: string): GameState {
   const state = JSON.parse(json) as GameState;
+  if (state.saveVersion === 3) migrate3to4(state as unknown as Record<string, unknown>);
   if (state.saveVersion !== SAVE_VERSION) {
     throw new Error(`save version ${state.saveVersion} is not supported (expected ${SAVE_VERSION})`);
   }
@@ -27,4 +28,46 @@ export function stateChecksum(state: GameState): string {
     h = Math.imul(h, 0x01000193) >>> 0;
   }
   return h.toString(16).padStart(8, '0');
+}
+
+/**
+ * Version 3 → 4 (phase 3b): battle phases, combat events, wear, artillery missions, stances
+ * and battalion slots. Battles in progress continue in the assault phase.
+ */
+function migrate3to4(raw: Record<string, unknown>): void {
+  const s = raw as unknown as GameState;
+  s.nextBattleId = 1;
+  s.endedBattles = [];
+  s.combatEvents = [];
+  s.nextCombatEventId = 1;
+  for (const p of Object.values(s.provinces)) p.wear ??= 0;
+  for (const u of Object.values(s.units)) {
+    u.mission ??= 'support';
+    u.firedAt ??= -1000;
+    u.stance ??= 'line';
+    u.posture ??= 'rest';
+    u.slots ??= [];
+    u.slotsProvince ??= u.province;
+  }
+  for (const b of Object.values(s.battles)) {
+    const old = b as Partial<GameState['battles'][string]>;
+    Object.assign(b, {
+      id: s.nextBattleId++,
+      attackType: old.attackType ?? 'mechanized',
+      phase: 'assault',
+      phaseStartTick: b.startTick,
+      timeline: [{ phase: 'assault', tick: b.startTick }],
+      lines: 0,
+      linesTaken: 0,
+      detected: false,
+      outcome: null,
+      history: [],
+      log: [],
+      supportFire: [],
+      sorties: { UA: 0, RU: 0 },
+      droneHits: { UA: 0, RU: 0 },
+      reserves: { attacker: [], defender: [] },
+    });
+  }
+  s.saveVersion = 4;
 }

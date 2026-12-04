@@ -5,7 +5,8 @@ import { canDemolish, damageBridge } from './bridges';
 import { attackRequirementMet, orderAttack } from './combat';
 import { orderMove, stopMove } from './movement';
 import { detachFromPlan } from './plans';
-import type { Command, GameState, Order, Side, Unit } from './types';
+import { moveBattalion } from './placement';
+import { ARTILLERY_MISSIONS, STANCES, type Command, type GameState, type Order, type Side, type Unit } from './types';
 
 /** Queue a command. It takes effect at the start of the next tick unless `atTick` is later. */
 export function enqueueOrder(state: GameState, issuer: Side, command: Command, atTick?: number): Order {
@@ -113,6 +114,17 @@ export function applyCommand(state: GameState, order: Order): void {
       if (!plan || plan.side !== order.issuer) break;
       for (const id of plan.unitIds) if (state.units[id]?.plan === c.planId) state.units[id]!.plan = null;
       delete state.plans[c.planId];
+      break;
+    }
+    case 'setMission':
+      for (const u of ownUnits(state, c.unitIds, order.issuer)) if (u.type === 'artillery' && ARTILLERY_MISSIONS.includes(c.mission)) u.mission = c.mission;
+      break;
+    case 'setStance':
+      for (const u of ownUnits(state, c.unitIds, order.issuer)) if (STANCES.includes(c.stance)) u.stance = c.stance;
+      break;
+    case 'moveBattalion': {
+      const u = state.units[c.unitId];
+      if (u && u.side === order.issuer) moveBattalion(state, u, c.battalion, c.anchor);
       break;
     }
     default: {

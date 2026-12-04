@@ -1,7 +1,7 @@
 // The order panel at the bottom of the screen (chapter 1): the selected formations and the
 // orders that can be given. Orders from later phases are shown greyed out with the reason.
 
-import { ATTACK_TYPES, type AttackType } from '../sim/types';
+import { ARTILLERY_MISSIONS, ATTACK_TYPES, STANCES, type ArtilleryMission, type AttackType, type Stance } from '../sim/types';
 import type { PlanView, UnitView } from '../worker/protocol';
 import { formatNumber, type Lang } from './i18n';
 import { unitName } from './unitNames';
@@ -25,6 +25,8 @@ interface Props {
   onStop: () => void;
   onAttack: (type: AttackType | null) => void;
   onDig: () => void;
+  onStance: (s: Stance) => void;
+  onMission: (m: ArtilleryMission) => void;
   onPlan: () => void;
   onExecutePlan: (id: string) => void;
   onDeletePlan: (id: string) => void;
@@ -105,6 +107,32 @@ export function OrderPanel(p: Props) {
             </button>
           ))}
           <div className="hint">{t(`orders.attackTypeHelp.${p.attackMode}`)}</div>
+        </div>
+      )}
+      {own.length > 0 && (
+        <div className="stances" role="radiogroup" aria-label={t('orders.stance')}>
+          <span className="label">{t('orders.stance')}</span>
+          {STANCES.map((st) => {
+            const on = own.every((u) => u.stance === st);
+            return (
+              <button key={st} role="radio" aria-checked={on} className={on ? 'active' : ''} onClick={() => p.onStance(st)} title={t(`orders.stanceHelp.${st}`)}>
+                {t(`orders.stanceName.${st}`)}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {own.some((u) => u.type === 'artillery') && (
+        <div className="stances" role="radiogroup" aria-label={t('orders.mission')}>
+          <span className="label">{t('orders.mission')}</span>
+          {ARTILLERY_MISSIONS.map((m) => {
+            const on = own.filter((u) => u.type === 'artillery').every((u) => u.mission === m);
+            return (
+              <button key={m} role="radio" aria-checked={on} className={on ? 'active' : ''} onClick={() => p.onMission(m)} title={t(`orders.missionHelp.${m}`)}>
+                {t(`orders.missionName.${m}`)}
+              </button>
+            );
+          })}
         </div>
       )}
       {p.plan && !p.planMode && (

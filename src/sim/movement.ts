@@ -12,6 +12,7 @@
 // unit can use (bridges.ts: closed at 0 %, light vehicles only under 50 %).
 // All times are integers in hundredths of an hour (one tick = 100).
 
+import { wearSpeedFactor } from './wear';
 import { BALANCE, type Balance } from './balance';
 import { bridgeUsable } from './bridges';
 import { ONE, divRound, isqrt, mulFx } from './fixed';
@@ -116,7 +117,7 @@ export function riverDelay(edge: Edge | undefined): boolean {
   return !!edge?.river && !edge.bridge;
 }
 
-type LegProvince = Pick<ProvinceStatic, 'center' | 'terrain' | 'roadQuality'>;
+type LegProvince = Pick<ProvinceStatic, 'center' | 'terrain' | 'roadQuality'> & { wear?: number };
 
 /**
  * Time for one leg in hundredths of an hour.
@@ -131,8 +132,9 @@ export function legCentihours(
   b: Balance = BALANCE,
 ): number {
   const d = distanceKm10(from, to);
-  const f1 = provinceFactor(from, season, edge?.road, b);
-  const f2 = provinceFactor(to, season, edge?.road, b);
+  // Ground ploughed up by fighting (wear 80+) slows everyone by 20 %.
+  const f1 = Math.max(1, mulFx(provinceFactor(from, season, edge?.road, b), wearSpeedFactor(from.wear ?? 0, b)));
+  const f2 = Math.max(1, mulFx(provinceFactor(to, season, edge?.road, b), wearSpeedFactor(to.wear ?? 0, b)));
   // d is in tenths of a km: d/10/2 × 24 × 100 × ONE / (v × f) = d × 120 × ONE / (v × f).
   const travel = divRound(d * 120 * ONE * (f1 + f2), speedKmDay * f1 * f2);
   const crossing = riverDelay(edge) ? b.movement.riverHoursNoBridge * 100 : 0;

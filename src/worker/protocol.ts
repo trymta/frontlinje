@@ -1,10 +1,11 @@
 // Messages between the UI thread and the simulation worker.
 
 import type { MapBridge } from '../sim/mapTypes';
-import type { AttackType, Casualties, Command, ModifierView, ProvinceStatic, Side, Speed, UnitName, UnitTypeId, WeatherKind } from '../sim/types';
+import type { ProvinceAnchors } from '../sim/mapTypes';
+import type { ArtilleryMission, AttackType, BattleOutcome, BattlePhase, BattleSample, Casualties, Command, CombatEventType, ModifierView, Posture, ProvinceStatic, Side, Speed, Stance, SupportFire, UnitName, UnitTypeId, WeatherKind } from '../sim/types';
 
 export type ToWorker =
-  | { type: 'init'; scenarioId: string; seed: number; playerSide: Side; provinces: ProvinceStatic[]; bridges: MapBridge[] }
+  | { type: 'init'; scenarioId: string; seed: number; playerSide: Side; provinces: (ProvinceStatic & { anchors?: ProvinceAnchors })[]; bridges: MapBridge[] }
   | { type: 'order'; command: Command }
   /** Route preview while the right mouse button is held (chapter 1). */
   | { type: 'routeQuery'; queryId: number; unitIds: string[]; target: string };
@@ -27,6 +28,8 @@ export interface ControlSnapshot {
   trenches: Uint16Array;
   mines: Uint16Array;
   obstacles: Uint16Array;
+  /** Wear 0–100. */
+  wear: Uint8Array;
 }
 
 /** What the UI and the renderer need to know about a unit. Built from GameState by the worker. */
@@ -72,11 +75,48 @@ export interface UnitView {
   plan: string | null;
   /** The unit fights in a battle this tick. */
   inBattle: boolean;
+  posture: Posture;
+  stance: Stance;
+  /** Battalions in the formation (1 for a formation that is only detected). */
+  battalions: number;
+  mission: ArtilleryMission;
+  /** Anchor id per battalion in `province` (empty on the march). */
+  slots: string[];
+  /** Battalions the player placed by hand. */
+  manual: boolean[];
+}
+
+export interface BattleLogView {
+  tick: number;
+  subTick: number;
+  type: CombatEventType;
+  side: Side;
+  unit?: { side: Side; name: UnitName; template: string };
+  equipment?: string;
+  magnitude: number;
 }
 
 export interface BattleView {
+  id: number;
   province: string;
   attacker: Side;
+  attackType: AttackType;
+  phase: BattlePhase;
+  /** Hours in the current phase. */
+  phaseHours: number;
+  timeline: { phase: BattlePhase; tick: number }[];
+  lines: number;
+  linesTaken: number;
+  detected: boolean;
+  outcome: BattleOutcome | null;
+  /** Tick the battle ended, for ended battles. */
+  endTick: number | null;
+  history: BattleSample[];
+  log: BattleLogView[];
+  supportFire: SupportFire[];
+  sorties: Record<Side, number>;
+  droneHits: Record<Side, number>;
+  reserves: { attacker: string[]; defender: string[] };
   /** Strength ratio in basis points (10 000 = 1.0). */
   ratio: number;
   controlPct: number;
@@ -123,6 +163,8 @@ export interface EventView {
 
 export interface WorldSnapshot {
   battles: BattleView[];
+  /** The last battles that ended, newest last. */
+  endedBattles: BattleView[];
   bridges: BridgeView[];
   plans: PlanView[];
   /** Weather per oblast id. */
@@ -147,5 +189,7 @@ export type FromWorker =
   | { type: 'control'; control: ControlSnapshot }
   | { type: 'units'; units: UnitView[] }
   | { type: 'world'; world: WorldSnapshot }
+  /** Combat events since the last message, packed (see packEvents in sim/combatEvents.ts). */
+  | { type: 'combat'; tick: number; ints: Int32Array; strings: string[] }
   | { type: 'route'; queryId: number; target: string; routes: RouteView[]; unreachable: string[] }
   | { type: 'error'; message: string };

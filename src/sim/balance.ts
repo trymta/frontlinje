@@ -12,6 +12,7 @@ const month = z.number().int().min(1).max(12);
 const pct = z.number().int().min(0).max(100);
 const perSide = z.object({ UA: pct, RU: pct });
 const terrainOf = <T extends z.ZodTypeAny>(t: T) => z.object({ plains: t, forest: t, urban: t, mountain: t, marsh: t });
+const perType = z.object({ mechanized: z.number().int().min(0), infiltration: z.number().int().min(0), prepared: z.number().int().min(0) });
 const attackType = z.object({ control: fx, equipmentLoss: fx, menLoss: fx, mineVulnerability: fx, trenchFactor: fx });
 
 export const balanceSchema = z.object({
@@ -92,6 +93,58 @@ export const balanceSchema = z.object({
     moraleRetreat: int,
     moraleAttackFailed: int,
     moraleVictory: int,
+  }),
+  battle: z.object({
+    comment: z.string().optional(),
+    buildupHours: perType,
+    preparationHours: perType,
+    approachHours: perType,
+    detectPerHourPct: perSide,
+    detectedDefense: nonneg,
+    preparationLossPct: pct,
+    preparationTrenchPerHit: nonneg,
+    approachFirePct: pct,
+    approachArtilleryPct: pct,
+    approachMineEquipmentPerLevel: nonneg,
+    approachMineOrgPerLevel: nonneg,
+    skipBelowDefenderOrg: nonneg,
+    strongpointDefense: nonneg,
+    lineLostMorale: int,
+  }),
+  support: z.object({
+    comment: z.string().optional(),
+    artilleryRangeKm: nonneg,
+    supportFirePct: pct,
+    counterbatteryWindowHours: nonneg,
+    counterbatteryHitPct: pct,
+    counterbatteryEquipment: nonneg,
+    counterbatteryOrg: nonneg,
+    interdictionEquipmentPerHour: nonneg,
+    drones: z.object({
+      sortiesPerHour: z.object({ UA: nonneg, RU: nonneg }),
+      maxSortiesPerHour: nonneg,
+      hitPct: pct,
+      ewPct: perSide,
+      forestCover: fx,
+      smoke: fx,
+      equipmentPerHit: nonneg,
+      menPerHit: nonneg,
+      destroyedPct: pct,
+    }),
+  }),
+  wear: z.object({
+    comment: z.string().optional(),
+    perAssaultHour: nonneg,
+    perArtilleryImpact: nonneg,
+    forestHalfAt: nonneg,
+    noForestCoverAt: nonneg,
+    slowAt: nonneg,
+    slowSpeed: fx,
+  }),
+  events: z.object({
+    comment: z.string().optional(),
+    vehiclesPerBattalion: z.record(z.string(), nonneg),
+    destroyedPct: pct,
   }),
   recovery: z.object({
     comment: z.string().optional(),

@@ -7,11 +7,14 @@ import { stepFortifications } from './fortifications';
 import { stepMovement } from './movement';
 import { applyCommand, takeDueOrders } from './orders';
 import { stepPlans } from './plans';
+import { stepPlacement } from './placement';
 import { stepRecovery } from './recovery';
+import { stepArtilleryMissions } from './support';
 import type { GameState } from './types';
 
 /** Apply orders that are due, then advance the clock by one tick. */
 export function step(state: GameState): void {
+  state.combatEvents = [];
   for (const order of takeDueOrders(state)) applyCommand(state, order);
   // Systems run in a fixed order. Later phases add supply, production, etc.
   stepWeather(state);
@@ -20,10 +23,12 @@ export function step(state: GameState): void {
   stepMovement(state);
   stepDroneZone(state);
   const fought = stepCombat(state);
+  stepArtilleryMissions(state);
   stepConcentration(state);
   stepFortifications(state);
   stepRecovery(state, fought);
   stepContestedDecay(state);
+  stepPlacement(state);
   state.tick += 1;
 }
 

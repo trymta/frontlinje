@@ -11,8 +11,9 @@ import { manningBp } from '../sim/combat';
 import { isNight } from '../sim/environment';
 import { intelMap } from '../sim/intel';
 import { templateInfo, UNIT_TYPE_STATS } from '../sim/unitTypes';
-import { FORT_LEVEL, type GameState, type ProvinceStatic } from '../sim/types';
-import type { ClockSnapshot, ControlSnapshot, EventView, FromWorker, RouteView, ToWorker, UnitView, WorldSnapshot } from './protocol';
+import { packEvents } from '../sim/combatEvents';
+import { FORT_LEVEL, type Battle, type CombatEvent, type GameState } from '../sim/types';
+import type { BattleLogView, BattleView, ClockSnapshot, ControlSnapshot, EventView, FromWorker, RouteView, ToWorker, UnitView, WorldSnapshot } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
 
@@ -44,6 +45,7 @@ function control(s: GameState): ControlSnapshot {
   const trenches = new Uint16Array(n);
   const mines = new Uint16Array(n);
   const obstacles = new Uint16Array(n);
+  const wear = new Uint8Array(n);
   order.forEach((id, i) => {
     const p = s.provinces[id]!;
     owner[i] = p.owner === 'RU' ? 1 : 0;
@@ -52,33 +54,60 @@ function control(s: GameState): ControlSnapshot {
     trenches[i] = Math.floor((p.fortifications.trenches * 100) / FORT_LEVEL);
     mines[i] = Math.floor((p.fortifications.mines * 100) / FORT_LEVEL);
     obstacles[i] = Math.floor((p.fortifications.obstacles * 100) / FORT_LEVEL);
+    wear[i] = Math.floor(p.wear / 100);
   });
-  return { owner, controlPct, greyZone, trenches, mines, obstacles };
+  return { owner, controlPct, greyZone, trenches, mines, obstacles, wear };
 }
 
-const controlBuffers = (c: ControlSnapshot): Transferable[] => [c.owner.buffer, c.controlPct.buffer, c.greyZone.buffer, c.trenches.buffer, c.mines.buffer, c.obstacles.buffer];
+const controlBuffers = (c: ControlSnapshot): Transferable[] => [c.owner.buffer, c.controlPct.buffer, c.greyZone.buffer, c.trenches.buffer, c.mines.buffer, c.obstacles.buffer, c.wear.buffer];
+
+function battleView(s: GameState, b: Battle, ended: boolean): BattleView {
+  const p = s.provinces[b.province]!;
+  const last = b.timeline[b.timeline.length - 1]!;
+  return {
+    id: b.id,
+    province: b.province,
+    attacker: b.attacker,
+    attackType: b.attackType,
+    phase: b.phase,
+    phaseHours: s.tick - b.phaseStartTick,
+    timeline: b.timeline.map((t) => ({ ...t })),
+    lines: b.lines,
+    linesTaken: b.linesTaken,
+    detected: b.detected,
+    outcome: b.outcome,
+    endTick: ended ? last.tick : null,
+    history: b.history.map((h) => ({ ...h })),
+    log: b.log.map((e): BattleLogView => {
+      const unit = e.unit ? seenUnits.get(e.unit) : undefined;
+      const v: BattleLogView = { tick: e.tick, subTick: e.subTick, type: e.type, side: e.side, magnitude: e.magnitude };
+      if (unit) v.unit = unit;
+      if (e.equipment) v.equipment = e.equipment;
+      return v;
+    }),
+    supportFire: b.supportFire.map((x) => ({ ...x })),
+    sorties: { ...b.sorties },
+    droneHits: { ...b.droneHits },
+    reserves: { attacker: [...b.reserves.attacker], defender: [...b.reserves.defender] },
+    ratio: b.ratio,
+    controlPct: ended ? (b.outcome === 'taken' ? 100 : p.controlPct) : p.controlPct,
+    hours: (ended ? last.tick : s.tick) - b.startTick,
+    attackers: [...b.attackers],
+    defenders: [...b.defenders],
+    widthAttacker: b.widthAttacker,
+    widthDefender: b.widthDefender,
+    lossesAttacker: { ...b.lossesAttacker },
+    lossesDefender: { ...b.lossesDefender },
+    modifiers: b.modifiers.map((m) => ({ ...m })),
+  };
+}
 
 function world(s: GameState): WorldSnapshot {
   return {
     battles: Object.keys(s.battles)
       .sort()
-      .map((pid) => {
-        const b = s.battles[pid]!;
-        return {
-          province: pid,
-          attacker: b.attacker,
-          ratio: b.ratio,
-          controlPct: s.provinces[pid]!.controlPct,
-          hours: s.tick - b.startTick,
-          attackers: [...b.attackers],
-          defenders: [...b.defenders],
-          widthAttacker: b.widthAttacker,
-          widthDefender: b.widthDefender,
-          lossesAttacker: { ...b.lossesAttacker },
-          lossesDefender: { ...b.lossesDefender },
-          modifiers: b.modifiers.map((m) => ({ ...m })),
-        };
-      }),
+      .map((pid) => battleView(s, s.battles[pid]!, false)),
+    endedBattles: s.endedBattles.map((b) => battleView(s, b, true)),
     bridges: Object.keys(s.bridges)
       .sort()
       .map((id) => {
@@ -117,6 +146,19 @@ function world(s: GameState): WorldSnapshot {
 const EVENTS_SHOWN = 6;
 /** Names of units the player has identified, so events about them can name them after they are gone. */
 const seenUnits = new Map<string, NonNullable<EventView['unit']>>();
+
+/** Combat events gathered over the ticks of one loop; the map plays at most a few hundred per tick. */
+let pendingEvents: CombatEvent[] = [];
+const MAX_PENDING_EVENTS = 8000;
+function collectEvents(s: GameState) {
+  if (pendingEvents.length + s.combatEvents.length <= MAX_PENDING_EVENTS) pendingEvents.push(...s.combatEvents);
+}
+function postCombatEvents(s: GameState) {
+  if (!pendingEvents.length) return;
+  const packed = packEvents(pendingEvents);
+  pendingEvents = [];
+  post({ type: 'combat', tick: s.tick, ints: packed.ints, strings: packed.strings }, [packed.ints.buffer]);
+}
 
 let lastWorldKey = '';
 function postWorldIfChanged(s: GameState) {
@@ -169,6 +211,12 @@ function unitViews(s: GameState): UnitView[] {
       prepareIn: u.attack?.prepareIn ?? 0,
       plan: u.plan,
       inBattle,
+      posture: u.posture,
+      stance: u.stance,
+      battalions: t.battalions,
+      mission: u.mission,
+      slots: u.slotsProvince === u.province ? u.slots.map((x) => x.anchor) : [],
+      manual: u.slotsProvince === u.province ? u.slots.map((x) => x.manual) : [],
     };
     if (lv === 'detected') {
       // Something is there, but not what: no name, type or exact strength.
@@ -192,10 +240,14 @@ function unitViews(s: GameState): UnitView[] {
         attackType: null,
         prepareIn: 0,
         plan: null,
+        stance: 'line',
+        mission: 'support',
+        manual: [],
+        battalions: 1,
       });
     } else if (u.side !== s.playerSide) {
       // Identified enemies: type and size, not their orders.
-      Object.assign(v, { path: [], target: null, etaHours: 0, attackTarget: null, attackType: null, prepareIn: 0, plan: null, sector: '' });
+      Object.assign(v, { path: [], target: null, etaHours: 0, attackTarget: null, attackType: null, prepareIn: 0, plan: null, sector: '', stance: 'line', mission: 'support', manual: [] });
     }
     if (lv === 'identified') seenUnits.set(id, { side: u.side, name: u.name, template: u.template });
     out.push(v);
@@ -214,7 +266,7 @@ function unitsKey(s: GameState): string {
   for (const id of unitIds(s)) {
     const u = s.units[id]!;
     const m = u.move;
-    const str = `${u.province}|${m ? `${m.legTo}|${m.legElapsed}|${m.returning}|${m.path.length}|${m.target}` : ''}|${u.men}|${Math.round(u.org / 100)}|${u.dug}|${u.attack?.target}|${u.attack?.prepareIn}|${u.readyIn}|${u.plan}|${s.tick % 24 === 0 ? s.tick : ''}`;
+    const str = `${u.province}|${m ? `${m.legTo}|${m.legElapsed}|${m.returning}|${m.path.length}|${m.target}` : ''}|${u.men}|${Math.round(u.org / 100)}|${u.dug}|${u.attack?.target}|${u.attack?.prepareIn}|${u.readyIn}|${u.plan}|${u.posture}|${u.stance}|${u.mission}|${u.slots.map((x) => x.anchor).join(',')}|${s.tick % 24 === 0 ? s.tick : ''}`;
     for (let i = 0; i < str.length; i++) h = (Math.imul(h, 31) + str.charCodeAt(i)) | 0;
   }
   return String(h);
@@ -250,7 +302,7 @@ function routePreview(s: GameState, queryId: number, ids: string[], target: stri
 function controlKey(c: ControlSnapshot): string {
   let h = 0;
   for (let i = 0; i < c.owner.length; i++)
-    h = (Math.imul(h, 31) + c.owner[i]! * 7 + c.controlPct[i]! + c.greyZone[i]! * 101 + c.trenches[i]! * 3 + c.mines[i]! * 5 + c.obstacles[i]! * 11) | 0;
+    h = (Math.imul(h, 31) + c.owner[i]! * 7 + c.controlPct[i]! + c.greyZone[i]! * 101 + c.trenches[i]! * 3 + c.mines[i]! * 5 + c.obstacles[i]! * 11 + c.wear[i]! * 13) | 0;
   return String(h);
 }
 
@@ -272,7 +324,11 @@ function loop() {
   carry -= Math.floor(carry);
   if (n === 0 && state.orderQueue.length) applyPendingOrders(state);
   const ran = n > 0;
-  while (n-- > 0) step(state);
+  while (n-- > 0) {
+    step(state);
+    collectEvents(state);
+  }
+  postCombatEvents(state);
   post({ type: 'clock', clock: clock(state) });
   postUnitsIfChanged(state);
   if (ran) postWorldIfChanged(state);
@@ -296,10 +352,11 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
       if (!load) throw new Error(`unknown scenario ${msg.scenarioId}`);
       const mod = (await load()) as { default: unknown };
       const scenario = scenarioSchema.parse(mod.default);
-      const provinces: ProvinceStatic[] = msg.provinces;
+      const provinces = msg.provinces;
       order = provinces.map((p) => p.id);
       state = createGameState(provinces, scenario, { seed: msg.seed, playerSide: msg.playerSide }, msg.bridges);
       seenUnits.clear();
+      pendingEvents = [];
       const c = control(state);
       lastControlKey = controlKey(c);
       lastUnitsKey = unitsKey(state);
