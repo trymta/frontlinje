@@ -1,23 +1,57 @@
 {
-  "balanceVersion": 3,
+  "balanceVersion": 4,
   "comment": "Start values from Formler og startverdier in docs/design.md and chapter 4, 5 and 8 in docs/spilldesign.md. Factors are fixed point with 10000 = 1.0; percentages and levels in hundredths where noted. Values marked as estimates in the comments are not in the design documents. Tuned in phase 10.",
   "movement": {
-    "terrain": { "plains": 10000, "forest": 7000, "urban": 6000, "mountain": 5000, "marsh": 4000 },
+    "terrain": {
+      "plains": 10000,
+      "forest": 7000,
+      "urban": 6000,
+      "mountain": 5000,
+      "marsh": 4000
+    },
     "roadReason": "motorway and trunk 2.0, primary 1.5: above the design document's good road 1.0, so that motorised units drive Kyiv–Poltava (about 340 km) in a few days on the main road. Asked for by the project owner 2026-12-03. See CHANGELOG-balance.md.",
-    "road": { "motorway": 20000, "trunk": 20000, "primary": 15000, "secondary": 10000, "good": 10000, "poor": 7000, "offRoad": 5000 },
-    "season": { "normal": 10000, "winter": 8000, "mud": 5000 },
-    "weather": { "clear": 10000 },
+    "road": {
+      "motorway": 20000,
+      "trunk": 20000,
+      "primary": 15000,
+      "secondary": 10000,
+      "good": 10000,
+      "poor": 7000,
+      "offRoad": 5000
+    },
+    "season": {
+      "normal": 10000,
+      "winter": 8000,
+      "mud": 5000
+    },
+    "weather": {
+      "clear": 10000
+    },
     "riverHoursNoBridge": 48,
     "riverHoursPontoon": 12,
-    "mudMonths": [3, 4, 10, 11],
-    "winterMonths": [12, 1, 2]
+    "mudMonths": [
+      3,
+      4,
+      10,
+      11
+    ],
+    "winterMonths": [
+      12,
+      1,
+      2
+    ]
   },
   "bridges": {
     "comment": "Chapter 5: under 50 % the capacity is halved (and heavy vehicles cannot cross, chapter 62.5), at 0 % the bridge is closed. Repairs take 14 days for light damage up to 90 days from 0 %, linear in the damage. Capacity in supply points per day (1 point = 100 tonnes, chapter 42) by road class is an estimate for phase 5.",
     "halfBelow": 50,
     "repairDaysMin": 14,
     "repairDaysMax": 90,
-    "capacity": { "motorway": 40, "trunk": 40, "primary": 20, "secondary": 10 }
+    "capacity": {
+      "motorway": 40,
+      "trunk": 40,
+      "primary": 20,
+      "secondary": 10
+    }
   },
   "combat": {
     "comment": "Kamp (hvert tick) in docs/design.md. Attack and defence come from unit-types.json per battalion. hitChance in basis points, orgPerHit in hundredths of organisation, strengthPerHit in thousandths of a percent of full strength (15 = 0.015 %).",
@@ -30,10 +64,22 @@
     "cityControlDivisor": 5,
     "emptyControlPerTick": 400,
     "contestedDecayPerDay": 400,
-    "frontWidth": { "plains": 12, "forest": 8, "mountain": 6, "urban": 6, "marsh": 4 },
+    "frontWidth": {
+      "plains": 12,
+      "forest": 8,
+      "mountain": 6,
+      "urban": 6,
+      "marsh": 4
+    },
     "extraDirectionWidthPct": 50,
     "maxExtraWidthPct": 100,
-    "terrainDefense": { "plains": 10000, "forest": 11000, "urban": 14000, "mountain": 11000, "marsh": 11000 },
+    "terrainDefense": {
+      "plains": 10000,
+      "forest": 11000,
+      "urban": 14000,
+      "mountain": 11000,
+      "marsh": 11000
+    },
     "terrainDefenseComment": "by +40 % is in the design; forest, mountain and marsh +10 % follow chapter 5 (skogbelter +10 %) and chapter 22 (fjell +10 %), marsh is an estimate.",
     "riverAttack": -5000,
     "riverWidthPct": 50,
@@ -50,8 +96,14 @@
     "noArtilleryVsDugIn": -2000,
     "noInfantryInCity": -3000,
     "nightNoThermal": -2000,
-    "thermalSharePct": { "UA": 30, "RU": 40 },
-    "droneBonusPct": { "UA": 10, "RU": 5 },
+    "thermalSharePct": {
+      "UA": 30,
+      "RU": 40
+    },
+    "droneBonusPct": {
+      "UA": 10,
+      "RU": 5
+    },
     "droneComment": "Dronetetthet +0 to +30 %: a fixed value per side until drones are a resource (phase 5). Estimate for 2022.",
     "badWeatherDroneFactor": 5000,
     "exploitAttack": 1000,
@@ -59,24 +111,132 @@
     "exploitHours": 72,
     "attackerStopOrg": 1000,
     "attackTypes": {
-      "mechanized": { "control": 15000, "equipmentLoss": 15000, "menLoss": 10000, "mineVulnerability": 10000, "trenchFactor": 10000 },
-      "infiltration": { "control": 5000, "equipmentLoss": 5000, "menLoss": 15000, "mineVulnerability": 3000, "trenchFactor": 5000 },
-      "prepared": { "control": 10000, "equipmentLoss": 10000, "menLoss": 10000, "mineVulnerability": 5000, "trenchFactor": 5000 }
+      "mechanized": {
+        "control": 15000,
+        "equipmentLoss": 15000,
+        "menLoss": 10000,
+        "mineVulnerability": 10000,
+        "trenchFactor": 10000
+      },
+      "infiltration": {
+        "control": 5000,
+        "equipmentLoss": 5000,
+        "menLoss": 15000,
+        "mineVulnerability": 3000,
+        "trenchFactor": 5000
+      },
+      "prepared": {
+        "control": 10000,
+        "equipmentLoss": 10000,
+        "menLoss": 10000,
+        "mineVulnerability": 5000,
+        "trenchFactor": 5000
+      }
     },
     "attackTypesComment": "Control, losses and vulnerability from the table in chapter 8. How much of the trench bonus counts (trenchFactor) is an estimate: infiltration slips between the positions, a prepared breakthrough has artillery and engineers.",
     "preparedHours": 168,
     "dugInReadyHours": 12,
-    "casualtySplitPct": { "killed": 25, "wounded": 65, "missing": 10 },
+    "casualtySplitPct": {
+      "killed": 25,
+      "wounded": 65,
+      "missing": 10
+    },
     "woundedReturnPct": 40,
     "woundedReturnDays": 30,
     "droneZoneEvacuationPct": 70,
-    "routEquipmentLossPct": [10, 30],
+    "routEquipmentLossPct": [
+      10,
+      30
+    ],
     "routCapturedPct": 5,
     "plannedRetreatEquipmentLossPct": 5,
     "moraleRout": -2000,
     "moraleRetreat": -500,
     "moraleAttackFailed": -500,
     "moraleVictory": 500
+  },
+  "battle": {
+    "comment": "Battle phases (docs/kamp.md, section 4). Hours per attack type are estimates inside the ranges in the design (buildup 6–48 h, preparation 0–24 h, approach 2–24 h). A prepared breakthrough still spends combat.preparedHours (7 days, chapter 8) planning before the buildup starts. Detection is the defender's chance per hour to spot the buildup, halved at night and in bad weather; spotted gives +10 % defence (design). Preparation fire hits only with artillery: defenders lose organisation in full but men and equipment at preparationLossPct, and each hit wears trenches and mines (ten-thousandths of a level per hit). In the approach the defenders fire at approachFirePct of their attack while the attackers cannot answer except with artillery; minefields take equipment (hundredths of a percent per mine level per hour) and organisation (hundredths per mine level per hour), both times the attack type's mine vulnerability. Attacks against a defender below skipBelowDefenderOrg organisation go straight to the assault. Strongpoint: +10 % defence for battalions on a height or forest edge (estimate). Losing a defence line costs the defenders morale (estimate).",
+    "buildupHours": {
+      "mechanized": 6,
+      "infiltration": 6,
+      "prepared": 24
+    },
+    "preparationHours": {
+      "mechanized": 4,
+      "infiltration": 0,
+      "prepared": 24
+    },
+    "approachHours": {
+      "mechanized": 4,
+      "infiltration": 2,
+      "prepared": 6
+    },
+    "detectPerHourPct": {
+      "UA": 6,
+      "RU": 4
+    },
+    "detectedDefense": 1000,
+    "preparationLossPct": 30,
+    "preparationTrenchPerHit": 20,
+    "approachFirePct": 60,
+    "approachArtilleryPct": 50,
+    "approachMineEquipmentPerLevel": 8,
+    "approachMineOrgPerLevel": 40,
+    "skipBelowDefenderOrg": 2000,
+    "strongpointDefense": 1000,
+    "lineLostMorale": -300
+  },
+  "support": {
+    "comment": "Fire from outside the battle (docs/kamp.md, section 5). Artillery formations with the Støtte mission fire into the nearest battle of their side within range (province centre to centre) at supportFirePct of their attack. Motbatteri hunts enemy artillery that fired in the last counterbatteryWindowHours within range: hit chance per hour, equipment (hundredths of a percent) and organisation (hundredths) per hit. Interdiksjon hits enemy formations moving within range (equipment per hour; supply comes in phase 5). Drones: sorties per hour per side in each battle (a stand-in for drone battalions until phase 4/5), only the thermal share at night (combat.thermalSharePct), half in bad weather; hit chance falls with the target side's EW, forest in leaf (until wear 50) and smoke in the approach. Aircraft and glide bombs need the air war (phase 5). All values are estimates.",
+    "artilleryRangeKm": 30,
+    "supportFirePct": 50,
+    "counterbatteryWindowHours": 3,
+    "counterbatteryHitPct": 25,
+    "counterbatteryEquipment": 60,
+    "counterbatteryOrg": 300,
+    "interdictionEquipmentPerHour": 4,
+    "drones": {
+      "sortiesPerHour": {
+        "UA": 2,
+        "RU": 2
+      },
+      "maxSortiesPerHour": 8,
+      "hitPct": 30,
+      "ewPct": {
+        "UA": 20,
+        "RU": 30
+      },
+      "forestCover": 6000,
+      "smoke": 6000,
+      "equipmentPerHit": 8,
+      "menPerHit": 2,
+      "destroyedPct": 40
+    }
+  },
+  "wear": {
+    "comment": "Slitasje 0–100 in hundredths (docs/kamp.md, section 7). Rise per hour of assault and per artillery impact (per point of magnitude) are estimates. Thresholds and the −20 % speed are from the design.",
+    "perAssaultHour": 6,
+    "perArtilleryImpact": 2,
+    "forestHalfAt": 2000,
+    "noForestCoverAt": 5000,
+    "slowAt": 8000,
+    "slowSpeed": 8000
+  },
+  "events": {
+    "comment": "Graphics only: vehicles per battalion by unit type, to turn equipment losses into destroyed and damaged vehicles in the event stream. Estimates until equipment is counted per system in phase 4.",
+    "vehiclesPerBattalion": {
+      "mech": 40,
+      "tank": 31,
+      "infantry": 12,
+      "air_assault": 14,
+      "marines": 20,
+      "artillery": 18,
+      "territorial": 3,
+      "special": 6,
+      "engineer": 15
+    },
+    "destroyedPct": 45
   },
   "recovery": {
     "comment": "Rates per hour, in hundredths. Estimates.",
@@ -98,10 +258,27 @@
     "engineerBattalionPoints": 10,
     "engineerMinePoints": 5,
     "engineerObstaclePoints": 5,
-    "ground": { "normal": 10000, "urban": 8000, "frozen": 5000, "marsh": 3000 },
+    "ground": {
+      "normal": 10000,
+      "urban": 8000,
+      "frozen": 5000,
+      "marsh": 3000
+    },
     "underFire": 5000,
-    "thresholds": [20, 60, 140, 300, 600],
-    "maxLevel": { "plains": 5, "forest": 5, "urban": 5, "mountain": 5, "marsh": 2 },
+    "thresholds": [
+      20,
+      60,
+      140,
+      300,
+      600
+    ],
+    "maxLevel": {
+      "plains": 5,
+      "forest": 5,
+      "urban": 5,
+      "mountain": 5,
+      "marsh": 2
+    },
     "decayPerWeek": 1000,
     "capturedLoss": 20000
   },
@@ -115,7 +292,13 @@
       "referenceAreaKm2": 400,
       "orgPerHour": 20,
       "menPerDayPct": 1,
-      "concealment": { "plains": 10000, "forest": 6000, "urban": 5000, "mountain": 7000, "marsh": 8000 },
+      "concealment": {
+        "plains": 10000,
+        "forest": 6000,
+        "urban": 5000,
+        "mountain": 7000,
+        "marsh": 8000
+      },
       "foliageForest": 4000,
       "night": 7000,
       "badWeather": 6000
@@ -123,12 +306,35 @@
   },
   "weather": {
     "comment": "A simple model per oblast: each spell lasts 1–5 days (chapter 5). Chances in percent.",
-    "chances": { "clear": 65, "rain": 20, "fog": 15 },
+    "chances": {
+      "clear": 65,
+      "rain": 20,
+      "fog": 15
+    },
     "minDays": 1,
     "maxDays": 5,
-    "daylightHours": [8, 10, 12, 14, 15, 16, 16, 14, 13, 11, 9, 8],
+    "daylightHours": [
+      8,
+      10,
+      12,
+      14,
+      15,
+      16,
+      16,
+      14,
+      13,
+      11,
+      9,
+      8
+    ],
     "utcOffsetHours": 2,
-    "foliageMonths": [5, 6, 7, 8, 9]
+    "foliageMonths": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
   },
   "intel": {
     "comment": "Etterretningsnivå: next to own units = identified; within the drone range of own territory = detected; Ukraine also sees concentrations of 6 or more battalions within 60 km through Western satellites.",

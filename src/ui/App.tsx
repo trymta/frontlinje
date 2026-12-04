@@ -3,13 +3,14 @@ import mapUrl from '../data/map.json?url';
 import type { MapData, MapProvince } from '../sim/mapTypes';
 import type { AttackType, Command, ProvinceStatic, Side } from '../sim/types';
 import { SCENARIO_IDS } from '../sim/scenario';
-import type { BridgeView, ClockSnapshot, ControlSnapshot, EventView, FromWorker, RouteView, ToWorker, UnitView, WorldSnapshot } from '../worker/protocol';
+import type { DebugAction, BridgeView, ClockSnapshot, ControlSnapshot, EventView, FromWorker, RouteView, ToWorker, UnitView, WorldSnapshot } from '../worker/protocol';
 import { MapRenderer } from '../render/MapRenderer';
 import { formatNumber, translate, type Lang } from './i18n';
 import { TopBar } from './TopBar';
 import { ProvincePanel } from './ProvincePanel';
 import { OrderPanel } from './OrderPanel';
 import { BattlePanel } from './BattlePanel';
+import { unpackEvents } from '../sim/combatEvents';
 import { PlanPanel } from './PlanPanel';
 import { unitName } from './unitNames';
 
@@ -28,6 +29,9 @@ declare global {
       setPlanDraft?: (draft: PlanDraft | null) => void;
       map?: () => MapData;
       ownerOf?: (id: string) => Side | null;
+      /** Only works with ?debug in the address (see DebugAction). */
+      debug?: (action: DebugAction) => void;
+      following?: (id: string | null) => void;
     };
   }
 }
@@ -59,6 +63,7 @@ export function App() {
   const [scenarioId, setScenarioId] = useState<string>('invasjonen-2022');
   const [playerSide, setPlayerSide] = useState<Side>('UA');
   const [clock, setClock] = useState<ClockSnapshot | null>(null);
+  const [following, setFollowing] = useState<string | null>(null);
   const [control, setControl] = useState<ControlSnapshot | null>(null);
   const [units, setUnits] = useState<UnitView[]>([]);
   const [selectedUnits, setSelectedUnits] = useState<ReadonlySet<string>>(new Set());
@@ -286,6 +291,17 @@ export function App() {
         },
         bridgeTitle: (b) => `${bridgeLabel(langRef.current, b)} · ${b.condition} %`,
       },
+      fx: {
+        onEdgeMarkerClick: (id) => {
+          const p = map.provinces[provinceIdx.current.get(id) ?? -1];
+          if (p) r.centerOn(p.center[0], p.center[1]);
+          setSelected(id);
+          r.select(id);
+          setBattleOpen(id);
+        },
+        edgeTitle: (id) => translate(langRef.current, 'battle.edge', { place: map.provinces[provinceIdx.current.get(id) ?? -1]?.name ?? id }),
+      },
+      onMoveBattalion: (unitId, battalion, anchor) => sendOrder({ type: 'moveBattalion', unitId, battalion, anchor }),
     });
     rendererRef.current = r;
     window.__frontlinje = {
@@ -303,6 +319,8 @@ export function App() {
       setPlanDraft,
       map: () => map,
       ownerOf,
+      debug: (action) => workerRef.current?.postMessage({ type: 'debug', action } satisfies ToWorker),
+      following: setFollowing,
     };
     return () => {
       r.dispose();
@@ -333,6 +351,7 @@ export function App() {
       else if (msg.type === 'world') setWorld(msg.world);
       else if (msg.type === 'control') setControl(msg.control);
       else if (msg.type === 'units') setUnits(msg.units);
+      else if (msg.type === 'combat') rendererRef.current?.playEvents(unpackEvents({ ints: msg.ints, strings: msg.strings }));
       else if (msg.type === 'route') {
         if (msg.queryId !== queryRef.current) return;
         previewRef.current = { target: msg.target, routes: msg.routes, unreachable: msg.unreachable };
@@ -347,6 +366,7 @@ export function App() {
       playerSide,
       provinces: map.provinces.map(staticFields),
       bridges: map.bridges ?? [],
+      debug: new URLSearchParams(location.search).has('debug'),
     };
     worker.postMessage(init);
     return () => {
@@ -375,8 +395,24 @@ export function App() {
   }, [selectedUnits]);
 
   useEffect(() => {
-    if (world) rendererRef.current?.setWorld(world, playerSide);
-  }, [world, playerSide]);
+    if (!world) return;
+    const r = rendererRef.current;
+    r?.setWorld(world, playerSide);
+    // Følg slaget: keep the camera on the battle while it lasts.
+    if (r?.following) {
+      if (!world.battles.some((b) => b.province === r.following)) {
+        r.followProvince(null);
+        setFollowing(null);
+      } else {
+        const p = map?.provinces[provinceIndex.get(r.following) ?? -1];
+        if (p) r.centerOn(p.center[0], p.center[1]);
+      }
+    }
+  }, [world, playerSide, map, provinceIndex]);
+
+  useEffect(() => {
+    if (clock) rendererRef.current?.setClock(clock.tick, clock.paused ? 0 : clock.speed);
+  }, [clock]);
 
   useEffect(() => {
     rendererRef.current?.setPlanDraft(activeDraft);
@@ -509,7 +545,8 @@ export function App() {
   const unitsHere = selected ? units.filter((u) => u.province === selected) : [];
   const ownSel = selectedList.filter((u) => u.side === playerSide);
   const sharedPlan = ownSel[0]?.plan && ownSel.every((u) => u.plan === ownSel[0]!.plan) ? (world?.plans.find((p) => p.id === ownSel[0]!.plan) ?? null) : null;
-  const battle = battleOpen ? (world?.battles.find((b) => b.province === battleOpen) ?? null) : null;
+  // A battle that just ended stays in the panel with its outcome.
+  const battle = battleOpen ? (world?.battles.find((b) => b.province === battleOpen) ?? [...(world?.endedBattles ?? [])].reverse().find((b) => b.province === battleOpen) ?? null) : null;
   const selectedBattle = selected ? (world?.battles.find((b) => b.province === selected) ?? null) : null;
   const planLabel = (id: string) => t('plan.name', { n: /\d+$/.exec(id)?.[0] ?? id });
   const unitLabel = (id: string) => {
@@ -589,7 +626,28 @@ export function App() {
           />
         )}
         {battle && (
-          <BattlePanel t={t} lang={lang} battle={battle} provinceName={provinceName} etaLabel={etaLabel} unitLabel={unitLabel} onClose={() => setBattleOpen(null)} />
+          <BattlePanel
+            t={t}
+            lang={lang}
+            battle={battle}
+            tick={clock?.tick ?? 0}
+            timeLabel={(tick, minute) => {
+              // The clock's date is for the current tick; count back to the event's hour (as the top bar shows it).
+              if (!clock) return '';
+              const d = new Date(`${clock.date}Z`);
+              d.setUTCHours(d.getUTCHours() - (clock.tick - tick), minute);
+              return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+            }}
+            provinceName={provinceName}
+            etaLabel={etaLabel}
+            unitLabel={unitLabel}
+            following={following === battle.province}
+            onFollow={(on: boolean) => {
+              rendererRef.current?.followProvince(on ? battle.province : null);
+              setFollowing(on ? battle.province : null);
+            }}
+            onClose={() => setBattleOpen(null)}
+          />
         )}
         {activeDraft && (
           <PlanPanel
@@ -644,6 +702,8 @@ export function App() {
               setAttackMode(type);
             }}
             onDig={() => sendOrder({ type: 'dig', unitIds: ownSelected() })}
+            onStance={(stance) => sendOrder({ type: 'setStance', unitIds: ownSelected(), stance })}
+            onMission={(mission) => sendOrder({ type: 'setMission', unitIds: ownSelected(), mission })}
             onPlan={() => {
               setMoveMode(false);
               setAttackMode(null);

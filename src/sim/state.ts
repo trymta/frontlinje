@@ -4,7 +4,9 @@ import { seedRng } from './rng';
 import { bridgeFromMap } from './bridges';
 import { BALANCE } from './balance';
 import { initWeather } from './environment';
-import type { MapBridge } from './mapTypes';
+import type { MapBridge, ProvinceAnchors } from './mapTypes';
+import { registerAnchors } from './anchors';
+import { stepPlacement } from './placement';
 import type { Scenario } from './scenario';
 import type { GameState, Province, ProvinceStatic, Side, Unit } from './types';
 import { SAVE_VERSION } from './save';
@@ -17,7 +19,7 @@ export interface NewGameOptions {
 }
 
 /** Fields of map.json the simulation needs (the renderer reads the geometry). */
-export type MapProvinceInput = ProvinceStatic & { polygons?: unknown; raionName?: unknown };
+export type MapProvinceInput = ProvinceStatic & { polygons?: unknown; raionName?: unknown; anchors?: ProvinceAnchors };
 
 export function createGameState(
   mapProvinces: readonly MapProvinceInput[],
@@ -26,10 +28,12 @@ export function createGameState(
   mapBridges: readonly MapBridge[] = [],
 ): GameState {
   const provinces: Record<string, Province> = {};
+  // Anchor points live in a registry, like the geometry they come from.
+  registerAnchors(mapProvinces);
   for (const mp of mapProvinces) {
     // Copy static fields only; geometry stays out of GameState.
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { polygons, raionName, ...stat } = mp;
+    const { polygons, raionName, anchors, ...stat } = mp;
     const control = scenario.provinceControl[mp.id];
     // Belarusian territory is held by neither side at the start; it is drawn as Belarus.
     // In GameState it belongs to Russia's side of the map until Belarus becomes an actor.
@@ -43,6 +47,7 @@ export function createGameState(
       controlPct: control?.controlPct ?? 0,
       greyZone: control?.greyZone ?? false,
       fortifications: { trenches: 0, mines: 0, obstacles: 0 },
+      wear: 0,
     };
   }
   const bridges: GameState['bridges'] = {};
@@ -85,12 +90,17 @@ export function createGameState(
     commanders: (scenario.commanders ?? []).map((c) => ({ hq: c.hq, side: c.side, person: c.person, role: c.role, sectors: [...c.sectors] })),
     bridges,
     battles: {},
+    nextBattleId: 1,
+    endedBattles: [],
+    combatEvents: [],
+    nextCombatEventId: 1,
     weather: {},
     casualties: { UA: { killed: 0, wounded: 0, missing: 0 }, RU: { killed: 0, wounded: 0, missing: 0 } },
     prisoners: { UA: 0, RU: 0 },
     plans: {},
   };
   initWeather(state);
+  stepPlacement(state);
   return state;
 }
 
@@ -158,5 +168,11 @@ export function makeUnit(r: NewUnit): Unit {
     exploitUntil: 0,
     recovering: [],
     plan: null,
+    mission: 'support',
+    firedAt: -1000,
+    stance: 'line',
+    posture: 'rest',
+    slots: [],
+    slotsProvince: r.province,
   };
 }

@@ -12,6 +12,7 @@
     "test": "vitest run",
     "build-map": "tsx scripts/build-map.ts",
     "build-front": "tsx scripts/build-front.ts",
+    "build-anchors": "tsx scripts/build-anchors.ts",
     "build-scenarios": "tsx scripts/build-scenarios.ts",
     "validate-data": "tsx scripts/validate-data.ts",
     "perf": "tsx scripts/perf-map.ts",

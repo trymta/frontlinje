@@ -86,6 +86,11 @@ export interface ProvinceDynamic {
   /** Grey zone along the front line at scenario start (docs/data.md, Kontroll og frontlinje ved start). */
   greyZone: boolean;
   fortifications: Fortifications;
+  /**
+   * Wear (slitasje) 0–100 in hundredths (0–10 000): craters, broken forest belts and ruins from
+   * artillery and fighting (docs/kamp.md, section 7). It only rises.
+   */
+  wear: number;
 }
 
 export type Province = ProvinceStatic & ProvinceDynamic;
@@ -125,7 +130,30 @@ export type Command =
   | { type: 'setPlan'; planId: string; unitIds: string[]; front: string[]; arrow: string[] }
   /** Carry out the offensive arrow of a plan (Utfør). */
   | { type: 'executePlan'; planId: string }
-  | { type: 'deletePlan'; planId: string };
+  | { type: 'deletePlan'; planId: string }
+  /** Artillery mission for artillery formations (Støtte, Motbatteri, Interdiksjon). */
+  | { type: 'setMission'; unitIds: string[]; mission: ArtilleryMission }
+  /** How the formation stands when it is not attacking: in line, in depth, or held back. */
+  | { type: 'setStance'; unitIds: string[]; stance: Stance }
+  /** Put one battalion of a formation on another anchor point in the province it stands in. */
+  | { type: 'moveBattalion'; unitId: string; battalion: number; anchor: string };
+
+/** Artillery missions (docs/kamp.md, section 5). */
+export type ArtilleryMission = 'support' | 'counterbattery' | 'interdiction';
+export const ARTILLERY_MISSIONS: readonly ArtilleryMission[] = ['support', 'counterbattery', 'interdiction'];
+
+/** Defensive stance the player picks: Forsvar i linje, Dybdeforsvar or Reserve. */
+export type Stance = 'line' | 'depth' | 'reserve';
+export const STANCES: readonly Stance[] = ['line', 'depth', 'reserve'];
+
+/** How a formation's battalions stand in the province (Oppstilling, docs/kamp.md section 2). */
+export type Posture = 'defend_line' | 'depth' | 'attack' | 'reserve' | 'march' | 'rest';
+
+/** Where one battalion stands: an anchor id (see anchors.ts), and whether the player put it there. */
+export interface BattalionSlot {
+  anchor: string;
+  manual: boolean;
+}
 
 /** The three attack types in Moderne krigføring (docs/design.md) and chapter 8. */
 export type AttackType = 'mechanized' | 'infiltration' | 'prepared';
@@ -199,6 +227,15 @@ export interface Unit {
   recovering: { at: number; men: number }[];
   /** Battle plan the unit is assigned to, or null. */
   plan: string | null;
+  /** Artillery mission (only used by artillery formations). */
+  mission: ArtilleryMission;
+  /** Last tick the formation's artillery fired (counter-battery hunts recent shooters). */
+  firedAt: number;
+  stance: Stance;
+  posture: Posture;
+  /** One slot per battalion, in the province `slotsProvince`. Empty on the march. */
+  slots: BattalionSlot[];
+  slotsProvince: string;
 }
 
 export interface AttackOrder {
@@ -222,11 +259,71 @@ export interface ModifierView {
   value: number;
 }
 
+/** Phases of a battle (docs/kamp.md, section 4): Oppmarsj, Forberedende ild, Framrykking, Kamp om stillingene, Avgjørelse. */
+export type BattlePhase = 'buildup' | 'preparation' | 'approach' | 'assault' | 'decision';
+export const BATTLE_PHASES: readonly BattlePhase[] = ['buildup', 'preparation', 'approach', 'assault', 'decision'];
+
+/** How a battle ended, set in the decision phase. */
+export type BattleOutcome = 'taken' | 'attackFailed' | 'approachFailed' | 'abandoned';
+
+/** One hour of a battle for the graph in the battle panel. */
+export interface BattleSample {
+  tick: number;
+  /** Strength ratio, basis points. */
+  ratio: number;
+  /** Average organisation of the formations in the width, hundredths. */
+  orgAttacker: number;
+  orgDefender: number;
+}
+
+/** One line of the battle's event log: a combat event worth showing in the panel. */
+export interface BattleLogEntry {
+  tick: number;
+  subTick: number;
+  type: CombatEventType;
+  side: Side;
+  /** Unit that did it, or that it happened to. */
+  unit: string | null;
+  equipment?: string;
+  magnitude: number;
+}
+
+/** Artillery, drones or aircraft from outside the battle that fired into it this tick. */
+export interface SupportFire {
+  side: Side;
+  unit: string | null;
+  kind: 'artillery' | 'drones' | 'aircraft';
+  /** Attack added, ×100. */
+  value: number;
+}
+
 /** The fight for one province (Slag). Exists while someone attacks it. */
 export interface Battle {
+  /** Running number, also the seed for its graphics. */
+  id: number;
   province: string;
   attacker: Side;
+  attackType: AttackType;
   startTick: number;
+  phase: BattlePhase;
+  phaseStartTick: number;
+  /** When each phase began, in order. Skipped phases are left out. */
+  timeline: { phase: BattlePhase; tick: number }[];
+  /** Defence lines in the province (from the trench level, 0–3; a city counts as three). */
+  lines: number;
+  /** Lines the attacker has broken, from the control percentage: 0–33 % = 0, 33–66 % = 1, 66–100 % = 2, 100 % = 3. */
+  linesTaken: number;
+  /** The defender spotted the buildup: +10 % defence in this battle. */
+  detected: boolean;
+  outcome: BattleOutcome | null;
+  history: BattleSample[];
+  log: BattleLogEntry[];
+  supportFire: SupportFire[];
+  /** Drone sorties and hits this battle, per side. */
+  sorties: Record<Side, number>;
+  droneHits: Record<Side, number>;
+  /** Formations of each side in the province that are not in the front width. */
+  reserves: { attacker: string[]; defender: string[] };
   /** Units that took part at some point, sorted. */
   attackers: string[];
   defenders: string[];
@@ -327,6 +424,12 @@ export interface GameState {
   bridges: Record<string, Bridge>;
   /** Battles in progress, keyed by province id. */
   battles: Record<string, Battle>;
+  nextBattleId: number;
+  /** The last battles that ended, newest last (for the battle panel). */
+  endedBattles: Battle[];
+  /** Combat events of the last tick (docs/kamp.md, section 11). Cleared at the start of each tick. */
+  combatEvents: CombatEvent[];
+  nextCombatEventId: number;
   /** Weather per oblast id. */
   weather: Record<string, Weather>;
   /** Losses of each side so far. */
@@ -334,4 +437,55 @@ export interface GameState {
   /** Prisoners each side holds. */
   prisoners: Record<Side, number>;
   plans: Record<string, BattlePlan>;
+}
+
+/** Combat event types (docs/kamp.md, section 6). */
+export const COMBAT_EVENT_TYPES = [
+  'arty_fire',
+  'arty_impact',
+  'rocket_salvo',
+  'direct_fire',
+  'drone_hit',
+  'drone_down',
+  'vehicle_destroyed',
+  'vehicle_damaged',
+  'mine',
+  'infantry_losses',
+  'position_taken',
+  'line_lost',
+  'smoke',
+  'ew_on',
+  'breakthrough',
+  'retreat',
+  'rout',
+  'surrender',
+  'buildup_detected',
+  'phase',
+  'counterbattery',
+  'interdiction',
+] as const;
+export type CombatEventType = (typeof COMBAT_EVENT_TYPES)[number];
+
+/**
+ * Something that happened in combat, for the map to play back and the battle log. Graphics only:
+ * nothing in the simulation reads these back.
+ */
+export interface CombatEvent {
+  /** Running number; the renderer seeds its own randomness with it. */
+  id: number;
+  tick: number;
+  /** 0–59: when in the hour it happened. */
+  subTick: number;
+  /** Province of the battle, or null outside battles. */
+  battle: string | null;
+  type: CombatEventType;
+  source: string | null;
+  target: string | null;
+  /** Where: an anchor in a province, or the province centre when anchor is null. */
+  province: string;
+  anchor: string | null;
+  /** How big: drives the number of effects. Phase events carry the phase index. */
+  magnitude: number;
+  /** Equipment or unit type, for the right figure and the log. */
+  equipment?: string;
 }

@@ -164,3 +164,48 @@ body { background: var(--table); color: var(--ink); font: 15px/1.4 var(--font-bo
 .plan-head { pointer-events: none; line-height: 0; }
 .plan-head.executing svg { filter: drop-shadow(0 0 3px var(--stamp-red)); }
 .plan-dot { width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--brass); background: var(--paper-light); pointer-events: none; }
+
+/* Phase 3b: battle panel parts, stances, figures and edge markers. */
+.battle-status { margin: 4px 0 8px; font-size: 13px; }
+.battle-status .detected { color: var(--stamp-red); font-size: 12px; margin-top: 2px; }
+.battle-status .follow { display: block; margin-top: 6px; background: var(--paper-light); border: 1px solid var(--cardboard); padding: 2px 8px; font: 12px var(--font-body); cursor: pointer; }
+.battle-status .follow.active { background: var(--brass); color: var(--paper-light); border-color: var(--brass); }
+.battle-timeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; list-style: none; margin: 0 0 10px; padding: 0; }
+.battle-timeline li { background: #00000010; border-top: 3px solid var(--cardboard); padding: 3px 4px; font-size: 11px; line-height: 1.2; min-height: 34px; }
+.battle-timeline li.done { border-top-color: var(--ink-muted); }
+.battle-timeline li.current { border-top-color: var(--stamp-red); background: #a33a2a18; font-weight: 600; }
+.battle-timeline li.skipped { opacity: 0.45; }
+.battle-timeline .phase-time { display: block; color: var(--ink-muted); font-weight: 400; font-family: var(--font-body); white-space: nowrap; font-size: 10px; }
+.battle-timeline .phase-name { display: block; overflow: hidden; text-overflow: ellipsis; }
+.battle-lines { display: grid; gap: 4px; margin-bottom: 10px; }
+.battle-line .label { font-size: 12px; }
+.battle-line.empty .label { color: var(--ink-muted); }
+.line-bar { position: relative; height: 8px; background: #00000014; border: 1px solid var(--cardboard); }
+.line-bar .fill { position: absolute; left: 0; top: 0; bottom: 0; opacity: 0.8; }
+.battle-line.empty .line-bar { border-style: dashed; }
+.battle-graph { margin: 0 0 8px; }
+.battle-graph svg { display: block; background: #00000008; border: 1px solid var(--cardboard); }
+.battle-graph .g-one { stroke: var(--pencil); stroke-dasharray: 3 3; stroke-width: 1; }
+.battle-graph path { fill: none; stroke-width: 1.6; }
+.battle-graph .g-ratio { stroke: var(--ink); stroke-width: 2; }
+.battle-graph figcaption { display: flex; gap: 10px; font-size: 11px; color: var(--ink-muted); margin-top: 2px; }
+.g-key::before { content: ''; display: inline-block; width: 12px; height: 0; border-top: 2px solid currentColor; vertical-align: middle; margin-right: 4px; }
+.g-key-ratio { color: var(--ink); }
+.side-stroke-UA { stroke: var(--ukraine); color: var(--ukraine); }
+.side-stroke-RU { stroke: var(--russia); color: var(--russia); }
+.side-text-UA { color: var(--ukraine); font-weight: 600; }
+.side-text-RU { color: var(--russia); font-weight: 600; }
+.battle-support, .battle-log { list-style: none; margin: 0 0 8px; padding: 0; font-size: 12px; }
+.battle-support li, .battle-log li { padding: 1px 0; }
+.battle-log { max-height: 180px; overflow-y: auto; }
+.battle-log .time { color: var(--ink-muted); margin-right: 4px; }
+.stances { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px dotted var(--cardboard); }
+.stances .label { font-size: 12px; color: var(--ink-muted); margin-right: 2px; }
+.stances button { background: var(--paper-light); border: 1px solid var(--cardboard); padding: 2px 9px; font: 12px var(--font-body); cursor: pointer; }
+.stances button.active { background: var(--ink); color: var(--paper-light); border-color: var(--ink); }
+.battle-edge { position: absolute; z-index: 4; width: 0; height: 0; border-left: 14px solid var(--stamp-red); border-top: 8px solid transparent; border-bottom: 8px solid transparent; cursor: pointer; pointer-events: auto; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5)); animation: edge-pulse 1.2s ease-in-out infinite; }
+.battle-edge.side-UA { border-left-color: var(--ukraine); }
+.battle-edge.side-RU { border-left-color: var(--russia); }
+@keyframes edge-pulse { 50% { opacity: 0.55; } }
+.zoom-tactical .unit-plate { transform: scale(0.8); opacity: 0.92; }
+.zoom-close .unit-plate { transform: scale(0.62) translateY(-18px); opacity: 0.85; }

@@ -14,6 +14,12 @@ import { COLORS, TERRAIN_COLORS } from './palette';
 import { PickGrid } from './pickGrid';
 import { UnitLayer, type UnitLayerOptions } from './UnitLayer';
 import { OverlayLayer, type OverlayOptions } from './OverlayLayer';
+import { BattleFxLayer, type FxOptions } from './BattleFxLayer';
+import { FigureLayer } from './FigureLayer';
+import type { CombatEvent } from '../sim/types';
+
+/** Real milliseconds one tick takes at speeds 0–5 (the worker's ticks per second). */
+const TICK_MS = [1000, 1000, 500, 250, 125, 1000 / 24];
 
 export interface MapRendererOptions {
   /** Label text for a city id (the UI owns translations). */
@@ -29,6 +35,9 @@ export interface MapRendererOptions {
   onRightUp?: (provinceId: string | null) => void;
   units: Omit<UnitLayerOptions, 'forwardPointer' | 'forwardWheel'>;
   overlay: OverlayOptions;
+  fx: FxOptions;
+  /** The player dropped a battalion on another anchor in its province. */
+  onMoveBattalion?: (unitId: string, battalion: number, anchor: string) => void;
 }
 
 const TERRAIN_INDEX: Record<Terrain, number> = { plains: 0, forest: 1, marsh: 2, urban: 3, mountain: 4 };
@@ -68,6 +77,12 @@ export class MapRenderer {
   private readonly cleanup: (() => void)[] = [];
   readonly units: UnitLayer;
   readonly overlay: OverlayLayer;
+  readonly fx: BattleFxLayer;
+  readonly figures: FigureLayer;
+  private gameTick = 0;
+  private speed = 1;
+  /** Province the camera follows (Følg slaget), or null. */
+  private follow: string | null = null;
   private readonly boxEl: HTMLDivElement;
   private pointerDown: ((e: PointerEvent) => void) | null = null;
   private pointerMove: ((e: PointerEvent) => void) | null = null;
@@ -120,6 +135,8 @@ export class MapRenderer {
     this.buildCities();
     this.updateFront();
     this.overlay = new OverlayLayer(this.scene, map, opts.overlay);
+    this.fx = new BattleFxLayer(this.scene, map, container, opts.fx);
+    this.figures = new FigureLayer(this.scene, map);
     this.units = new UnitLayer(this.scene, map, {
       ...opts.units,
       forwardPointer: (e) => {
@@ -160,12 +177,63 @@ export class MapRenderer {
     }
     this.dataTex.needsUpdate = true;
     this.updateFront();
+    this.figures.setOwners(c.owner);
+    this.fx.setWear(c.wear);
     this.dirty = true;
   }
 
   setUnits(units: UnitView[], playerSide: 'UA' | 'RU'): void {
     this.units.setUnits(units, playerSide);
+    this.figures.setUnits(units, playerSide);
     this.dirty = true;
+  }
+
+  /** Game clock, for playback timing and wrecks. */
+  setClock(tick: number, speed: number): void {
+    this.gameTick = tick;
+    this.speed = speed;
+  }
+
+  /** Combat events from the worker: played over the next tick (docs/kamp.md, section 6). */
+  playEvents(events: CombatEvent[]): void {
+    if (!events.length) return;
+    const now = performance.now();
+    const tickMs = TICK_MS[this.speed] ?? 1000;
+    const firstTick = events.reduce((m, e) => Math.min(m, e.tick), Infinity);
+    const lastTick = events.reduce((m, e) => Math.max(m, e.tick), -Infinity);
+    // A batch can hold several ticks; play them back to back, starting now.
+    const span = (lastTick - firstTick + 1) * tickMs;
+    const start = now + Math.max(0, tickMs - span);
+    this.fx.push(
+      events,
+      {
+        speed: Math.max(1, this.speed),
+        tickMs,
+        start,
+        firstTick,
+        view: this.visibleRect(),
+        unitsPerKm: this.map.coordUnitsPerKm,
+        unitPosition: (id, salt) => this.figures.positionOf(id, salt),
+        sideOf: (id) => this.figures.sideOf(id),
+      },
+      now,
+    );
+  }
+
+  /** Følg slaget: zoom in close over a province and keep the camera there; null stops. */
+  followProvince(id: string | null): void {
+    this.follow = id;
+    if (!id) return;
+    const i = this.provinceIndex.get(id);
+    if (i === undefined) return;
+    const c = this.map.provinces[i]!.center;
+    this.viewWidth = 30 * this.map.coordUnitsPerKm;
+    this.center.set(c[0], c[1]);
+    this.updateCamera();
+  }
+
+  get following(): string | null {
+    return this.follow;
   }
 
   setUnitSelection(ids: ReadonlySet<string>): void {
@@ -176,6 +244,7 @@ export class MapRenderer {
   /** Battles, bridges and battle plans. */
   setWorld(world: WorldSnapshot, playerSide: 'UA' | 'RU'): void {
     this.overlay.setWorld(world, playerSide);
+    this.fx.setWorld(world);
     this.dirty = true;
   }
 
@@ -192,6 +261,7 @@ export class MapRenderer {
 
   /** Move the view by a number of screen pixels (arrow keys and WASD). */
   panBy(dxPx: number, dyPx: number): void {
+    this.follow = null;
     const unitsPerPx = this.viewWidth / (this.container.clientWidth || 1);
     this.center.x += dxPx * unitsPerPx;
     this.center.y -= dyPx * unitsPerPx;
@@ -248,6 +318,8 @@ export class MapRenderer {
     this.labelRenderer.domElement.remove();
     this.units.dispose();
     this.overlay.dispose();
+    this.fx.dispose();
+    this.figures.dispose();
     this.boxEl.remove();
   }
 
@@ -514,6 +586,10 @@ export class MapRenderer {
     for (const { obj, population } of this.cityObjects) obj.visible = population >= minPop;
     this.units?.setResolution(w, h, unitsPerPx);
     this.overlay?.setResolution(w, h, unitsPerPx, km);
+    this.figures?.setView(km, unitsPerPx, performance.now());
+    // Close zoom: the plates shrink so the figures underneath can be seen.
+    this.container.classList.toggle('zoom-tactical', km < 150);
+    this.container.classList.toggle('zoom-close', km < 50);
     this.dirty = true;
   }
 
@@ -571,18 +647,34 @@ export class MapRenderer {
         return;
       }
       if (e.button !== 0 && e.button !== 1) return;
+      if (e.button === 0 && !e.altKey && !e.shiftKey && this.figures.zoomLevel > 0) {
+        // Grab one of the player's battalions (tactical zoom) to put it on another anchor.
+        const w = this.screenToWorld(e.clientX, e.clientY);
+        const f = this.figures.pick(w.x, w.y, 9 * (this.viewWidth / el.clientWidth));
+        if (f) {
+          this.figures.startDrag(f);
+          if (e.target === el) el.setPointerCapture(e.pointerId);
+          return;
+        }
+      }
       const pan = e.button === 1 || e.altKey;
       drag = { mode: pan ? 'pan' : 'click', x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, shift: e.shiftKey };
       if (e.target === el) el.setPointerCapture(e.pointerId);
       if (e.button === 1) e.preventDefault();
     };
     const onMove = (e: PointerEvent) => {
+      if (this.figures.dragging) {
+        const w = this.screenToWorld(e.clientX, e.clientY);
+        this.figures.moveDrag(w.x, w.y);
+        return;
+      }
       if (drag) {
         const dx = e.clientX - drag.x;
         const dy = e.clientY - drag.y;
         if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) > 4) drag.moved = true;
         if (drag.moved && drag.mode === 'click') drag.mode = 'box';
         if (drag.mode === 'pan' && drag.moved) {
+          this.follow = null;
           const unitsPerPx = this.viewWidth / el.clientWidth;
           this.center.x -= dx * unitsPerPx;
           this.center.y += dy * unitsPerPx;
@@ -608,6 +700,11 @@ export class MapRenderer {
       if (e.button === 2 && right) {
         right = null;
         this.opts.onRightUp?.(provinceIdAt(e));
+        return;
+      }
+      if (this.figures.dragging) {
+        const r = this.figures.endDrag();
+        if (r) this.opts.onMoveBattalion?.(r.unitId, r.battalion, r.anchor);
         return;
       }
       if (!drag) return;
@@ -656,7 +753,10 @@ export class MapRenderer {
     const now = performance.now();
     this.frameTimes.push(now);
     while (this.frameTimes.length && now - this.frameTimes[0]! > 1000) this.frameTimes.shift();
-    // The map is redrawn every frame so animations in later phases (front pulse, fill) are smooth.
+    const view = this.visibleRect();
+    this.figures.update(now, view);
+    this.fx.update(now, this.gameTick, view);
+    // The map is redrawn every frame so the battle effects and the figures move smoothly.
     this.renderer.render(this.scene, this.camera);
     if (this.dirty) {
       this.labelRenderer.render(this.scene, this.camera);

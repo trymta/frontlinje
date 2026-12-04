@@ -41,6 +41,8 @@ import {
 import { OBLAST_BY_CODE, OBLAST_BY_ISO, RU_BORDER_OBLASTS, UA_OBLASTS } from './lib/oblasts';
 import type { MapBridge, MapData, MapProvince, MapRiver, MapCity, FlatPolygon } from '../src/sim/mapTypes';
 import type { Country, Neighbor, ProvinceLevel, RoadClass, Terrain } from '../src/sim/types';
+import { computeAnchors } from './lib/anchors';
+import { BALANCE } from '../src/sim/balance';
 import { analyseRoads, borderBanks, drawRoads, loadRoads, ProvinceRaster, westRaster, type RiverCrossing, type RoadAnalysis, type RoadFeature } from './lib/roads';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -1044,6 +1046,10 @@ async function main() {
       ...(others.some((o) => o.source.startsWith('geoboundaries')) ? ['geoBoundaries (CC BY 4.0), Runfola et al. 2020.'] : []),
     ],
   };
+
+  // Anchor points for battalions (docs/kamp.md, ProvinceAnchors).
+  const anchors = computeAnchors({ map, frontWidth: BALANCE.combat.frontWidth });
+  for (const p of map.provinces) p.anchors = anchors.get(p.id)!;
 
   fs.writeFileSync(OUT, JSON.stringify(map));
   const totalUa = provinces.filter((p) => p.country === 'UA').reduce((s, p) => s + p.areaKm2, 0);

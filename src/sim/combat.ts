@@ -15,8 +15,13 @@
 // province changes hands at 100 % control.
 
 import { BALANCE, type Balance } from './balance';
+import { advancePhase, endBattle, layerControlFactor, linesTakenAt, newBattle, provinceLines, sampleHistory } from './battle';
+import { emit, pick } from './combatEvents';
 import { ONE, clamp, divRound, mulFx } from './fixed';
 import { hasFoliage, isBadWeather, isNight, weatherAt } from './environment';
+import { strongpointShareBp } from './placement';
+import { assignSupport, flySorties, type DroneTarget } from './support';
+import { addWear, droneConcealment, wornTerrainDefense } from './wear';
 import { distanceToSideKm10 } from './frontline';
 import { isHeavy, orderMove, routeFor, unitIds, unitSpeed } from './movement';
 import { nextInt, nextRange } from './rng';
@@ -126,29 +131,6 @@ export function attackRequirementMet(units: readonly Unit[], type: AttackType): 
   return units.some((u) => u.type === 'artillery') && units.some((u) => engineersOf(u) > 0 || u.type === 'engineer');
 }
 
-function emptyCasualties(): Casualties {
-  return { killed: 0, wounded: 0, missing: 0 };
-}
-
-function newBattle(state: GameState, province: string, attacker: Side): Battle {
-  return {
-    province,
-    attacker,
-    startTick: state.tick,
-    attackers: [],
-    defenders: [],
-    controlCarry: 0,
-    ratio: 0,
-    widthAttacker: 0,
-    widthDefender: 0,
-    lossesAttacker: emptyCasualties(),
-    lossesDefender: emptyCasualties(),
-    equipmentLostAttacker: 0,
-    equipmentLostDefender: 0,
-    modifiers: [],
-  };
-}
-
 interface Participant {
   u: Unit;
   /** Share of the unit in the front width, basis points. */
@@ -175,14 +157,14 @@ function fillWidth(units: Unit[], width: number, river: (u: Unit) => boolean): P
 }
 
 /** Weighted average of a per-attack-type value over the attackers, by battalions in the width. */
-function typeAverage(parts: Participant[], pick: (t: AttackType) => number): number {
+function typeAverage(parts: Participant[], value: (t: AttackType) => number): number {
   let w = 0;
   let s = 0;
   for (const p of parts) {
     w += p.weight;
-    s += p.weight * pick(p.u.attack?.type ?? 'mechanized');
+    s += p.weight * value(p.u.attack?.type ?? 'mechanized');
   }
-  return w ? divRound(s, w) : pick('mechanized');
+  return w ? divRound(s, w) : value('mechanized');
 }
 
 function avgHardness(parts: Participant[]): number {
@@ -207,7 +189,7 @@ function addCasualties(c: Casualties, men: number, b: Balance): { killed: number
 }
 
 /** Apply losses of men and equipment to a unit and record them. Wounded may come back later. */
-function takeLosses(state: GameState, u: Unit, men: number, equipmentH: number, battleLosses: Casualties, b: Balance): void {
+export function takeLosses(state: GameState, u: Unit, men: number, equipmentH: number, battleLosses: Casualties, b: Balance): void {
   men = Math.min(men, u.men);
   u.men -= men;
   u.equipmentFill = Math.max(0, u.equipmentFill - equipmentH);
@@ -250,6 +232,8 @@ function sendTo(u: Unit, target: string): void {
 
 /** Remove a unit that surrenders: its men become prisoners. */
 function surrender(state: GameState, u: Unit): void {
+  const battle = state.battles[u.province];
+  emit(state, { battle: battle ? u.province : null, type: 'surrender', target: u.id, province: u.province, anchor: u.slots[0]?.anchor ?? null, magnitude: u.men, side: u.side }, battle);
   state.casualties[u.side].missing += u.men;
   state.prisoners[otherSide(u.side)] += u.men;
   state.eventLog.push({ tick: state.tick, key: 'event.unitSurrendered', params: { unit: u.id, men: u.men } });
@@ -273,6 +257,8 @@ export function rout(state: GameState, u: Unit, from: string, b: Balance = BALAN
   state.prisoners[otherSide(u.side)] += captured;
   u.morale = clamp(u.morale + c.moraleRout, 0, ONE);
   u.org = 0;
+  const battle = state.battles[from];
+  emit(state, { battle: battle ? from : null, type: 'rout', target: u.id, province: from, anchor: u.slots[0]?.anchor ?? null, magnitude: battalionsOf(u), side: u.side }, battle);
   sendTo(u, to);
   state.eventLog.push({ tick: state.tick, key: 'event.unitRouted', params: { unit: u.id, province: from } });
 }
@@ -286,6 +272,8 @@ function forcedRetreat(state: GameState, u: Unit, from: string, b: Balance): voi
   }
   u.equipmentFill -= divRound(u.equipmentFill * b.combat.plannedRetreatEquipmentLossPct, 100);
   u.morale = clamp(u.morale + b.combat.moraleRetreat, 0, ONE);
+  const battle = state.battles[from];
+  emit(state, { battle: battle ? from : null, type: 'retreat', target: u.id, province: from, anchor: u.slots[0]?.anchor ?? null, magnitude: battalionsOf(u), side: u.side }, battle);
   sendTo(u, to);
 }
 
@@ -308,12 +296,16 @@ export function captureProvince(state: GameState, provinceId: string, by: Side, 
       u.move.target = u.province;
     }
   }
+  const battle = state.battles[provinceId];
+  if (routed && attackers.length)
+    emit(state, { battle: battle ? provinceId : null, type: 'breakthrough', source: attackers[0]!.id, province: provinceId, magnitude: attackers.length, side: by }, battle);
   for (const u of attackers) {
     if (!state.units[u.id]) continue;
     u.morale = clamp(u.morale + b.combat.moraleVictory, 0, ONE);
     sendTo(u, provinceId);
     if (routed && UNIT_TYPE_STATS[u.type].heavy) u.exploitUntil = state.tick + b.combat.exploitHours;
   }
+  if (battle) endBattle(state, battle, 'taken');
   delete state.battles[provinceId];
   state.eventLog.push({ tick: state.tick, key: 'event.provinceTaken', params: { province: provinceId, side: by } });
 }
@@ -363,31 +355,78 @@ export interface Fought {
 export function stepCombat(state: GameState, b: Balance = BALANCE): Fought {
   const fought: Fought = { fought: new Set(), engaged: new Set() };
   const attacks = gatherAttacks(state);
-  for (const l of attacks.values()) for (const u of l) fought.engaged.add(u.id);
   // Battles nobody attacks any more are over.
-  for (const pid of Object.keys(state.battles).sort()) if (!attacks.has(pid)) delete state.battles[pid];
-  for (const pid of [...attacks.keys()].sort()) {
+  for (const pid of Object.keys(state.battles).sort())
+    if (!attacks.has(pid)) {
+      endBattle(state, state.battles[pid]!, 'abandoned');
+      delete state.battles[pid];
+    }
+  const pids = [...attacks.keys()].sort();
+  for (const pid of pids) {
     const attackers = attacks.get(pid)!;
     const side = attackers[0]!.side;
-    const p = state.provinces[pid]!;
     let battle = state.battles[pid];
-    if (!battle || battle.attacker !== side) {
-      battle = newBattle(state, pid, side);
-      state.battles[pid] = battle;
+    if (battle && (battle.attacker !== side || battle.outcome)) {
+      endBattle(state, battle, 'abandoned');
+      battle = undefined;
+    }
+    if (!battle) {
+      state.battles[pid] = newBattle(state, pid, side, attackers[0]!.attack!.type);
       state.eventLog.push({ tick: state.tick, key: 'event.battleStarted', params: { province: pid, side } });
     }
-    resolveBattle(state, battle, p, attackers.filter((u) => u.side === side), fought, b);
+  }
+  // Step 3 needs to know every battle first: artillery outside supports the nearest one.
+  const support = assignSupport(state, pids, b);
+  for (const pid of pids) {
+    const battle = state.battles[pid];
+    if (!battle) continue;
+    const attackers = attacks.get(pid)!.filter((u) => state.units[u.id] && u.side === battle.attacker && u.attack?.target === pid && !u.move);
+    if (!attackers.length) continue;
+    resolveBattle(state, battle, state.provinces[pid]!, attackers, fought, support.get(pid), b);
   }
   return fought;
 }
 
-function resolveBattle(state: GameState, battle: Battle, p: Province, attackers: Unit[], fought: Fought, b: Balance): void {
+/** Where a formation's k-th battalion stands, for an event. */
+function spot(u: Unit, k: number): { province: string; anchor: string | null } {
+  if (u.slots.length && u.slotsProvince === u.province) return { province: u.province, anchor: u.slots[k % u.slots.length]!.anchor };
+  return { province: u.province, anchor: null };
+}
+
+/** Weighted average organisation of the formations in the width. */
+function avgOrg(parts: Participant[]): number {
+  let w = 0;
+  let s = 0;
+  for (const p of parts) {
+    w += p.weight;
+    s += p.weight * p.u.org;
+  }
+  return w ? divRound(s, w) : 0;
+}
+
+/** Vehicles an equipment loss stands for, rounded by a hash of the event counter (graphics only). */
+function vehiclesLost(state: GameState, u: Unit, equipmentH: number, b: Balance): number {
+  const perBn = b.events.vehiclesPerBattalion[u.type] ?? 0;
+  const x1000 = Math.floor((equipmentH * perBn * battalionsOf(u)) / 10);
+  const whole = Math.floor(x1000 / 1000);
+  return whole + (pick(state, 1000, 17) < x1000 - whole * 1000 ? 1 : 0);
+}
+
+/**
+ * One tick of one battle, in the nine steps of docs/kamp.md section 5:
+ *   1 who fights, 2 fire from each battalion, 3 support from outside, 4 spread the hits,
+ *   5 defence takes some away, 6 hits become losses, 7 control, 8 morale, 9 combat events
+ *   (written as they happen). The phase decides which steps count.
+ */
+function resolveBattle(state: GameState, battle: Battle, p: Province, attackers: Unit[], fought: Fought, support: Record<Side, Unit[]> | undefined, b: Balance): void {
   const c = b.combat;
+  const bb = b.battle;
   const pid = p.id;
   const defenders = unitIds(state)
     .map((id) => state.units[id]!)
     .filter((u) => u.side === p.owner && u.province === pid);
-  for (const u of defenders) fought.engaged.add(u.id);
+
+  // 1. Who fights: the front width, highest organisation first. The rest wait in reserve.
   const nbOf = (u: Unit) => state.provinces[u.province]!.neighbors.find((n) => n.id === pid)!;
   const overRiver = (u: Unit) => !!nbOf(u).river;
   const directions = new Set(attackers.map((u) => u.province));
@@ -402,17 +441,49 @@ function resolveBattle(state: GameState, battle: Battle, p: Province, attackers:
   battle.defenders.sort();
   battle.widthAttacker = att.reduce((s, x) => s + x.weight, 0) / ONE;
   battle.widthDefender = def.reduce((s, x) => s + x.weight, 0) / ONE;
+  const inWidth = new Set([...att, ...def].map((x) => x.u.id));
+  battle.reserves = {
+    attacker: attackers.filter((u) => !inWidth.has(u.id)).map((u) => u.id),
+    defender: defenders.filter((u) => !inWidth.has(u.id)).map((u) => u.id),
+  };
+
+  // The phase: buildup, preparation and approach take their hours; a fleeing or absent enemy
+  // means straight to the assault.
+  const orgA = avgOrg(att);
+  const orgD = avgOrg(def);
+  const skip = !def.length || orgD < bb.skipBelowDefenderOrg || att.every((x) => state.tick < x.u.exploitUntil);
+  advancePhase(state, battle, skip, b);
+  const phase = battle.phase;
+  // The layers laid out when the battle began stay layers: preparatory fire wears the trenches
+  // down (less defence), but does not erase a line. New digging can add one.
+  battle.lines = Math.max(battle.lines, provinceLines(p));
+  if (phase !== 'buildup') {
+    for (const u of attackers) fought.engaged.add(u.id);
+    for (const u of defenders) fought.engaged.add(u.id);
+  }
 
   const urban = p.terrain === 'urban';
   const f = p.fortifications;
   const weather = weatherAt(state, pid);
   const bad = isBadWeather(weather);
   const night = isNight(state, b);
+
+  // The defender may spot the buildup: +10 % defence for the battle.
+  if (phase === 'buildup' && !battle.detected && def.length) {
+    let chance = bb.detectPerHourPct[p.owner] * 100;
+    if (night) chance = divRound(chance, 2);
+    if (bad) chance = divRound(chance, 2);
+    if (nextInt(state.rng, ONE) < chance) {
+      battle.detected = true;
+      emit(state, { battle: pid, type: 'buildup_detected', province: pid, magnitude: 1, side: p.owner }, battle);
+      state.eventLog.push({ tick: state.tick, key: 'event.buildupDetected', params: { province: pid, side: p.owner } });
+    }
+  }
+
+  // 2. Fire from each battalion: attack and defence with the shared modifiers.
   const dugIn = f.trenches > 0 || defenders.some((u) => u.dug);
   const types = new Set(att.map((x) => x.u.type));
   const has = (t: UnitTypeId[]) => t.some((x) => types.has(x));
-
-  // Shared modifiers (basis points, added to 1.0).
   const mods: ModifierView[] = [];
   const typeTrench = typeAverage(att, (t) => c.attackTypes[t].trenchFactor);
   const typeMines = typeAverage(att, (t) => c.attackTypes[t].mineVulnerability);
@@ -429,7 +500,9 @@ function resolveBattle(state: GameState, battle: Battle, p: Province, attackers:
   const droneA = mulFx(c.droneBonusPct[battle.attacker] * 100, droneFactor);
   const droneD = mulFx(c.droneBonusPct[p.owner] * 100, droneFactor);
   const trenchBonus = mulFx(divRound(f.trenches * c.trenchDefensePerLevel, FORT_LEVEL), typeTrench);
-  const defMult = mulFx(c.terrainDefense[p.terrain], ONE + trenchBonus);
+  const terrainDef = wornTerrainDefense(p.terrain, p.wear, b);
+  const detected = battle.detected ? bb.detectedDefense : 0;
+  const defMult = mulFx(terrainDef, ONE + trenchBonus + detected);
   const sharedAtt = minesMod + obstaclesMod + combined + noArt + noInf + nightMod + droneA;
   if (minesMod) mods.push({ key: 'mod.mines', side: 'attacker', value: minesMod });
   if (obstaclesMod) mods.push({ key: 'mod.obstacles', side: 'attacker', value: obstaclesMod });
@@ -439,85 +512,240 @@ function resolveBattle(state: GameState, battle: Battle, p: Province, attackers:
   if (nightMod) mods.push({ key: 'mod.night', side: 'attacker', value: nightMod });
   if (droneA) mods.push({ key: 'mod.drones', side: 'attacker', value: droneA });
   if (att.some((x) => x.river)) mods.push({ key: 'mod.river', side: 'attacker', value: c.riverAttack });
-  if (c.terrainDefense[p.terrain] !== ONE) mods.push({ key: `mod.terrain.${p.terrain}`, side: 'defender', value: c.terrainDefense[p.terrain] - ONE });
+  if (terrainDef !== ONE) mods.push({ key: `mod.terrain.${p.terrain}`, side: 'defender', value: terrainDef - ONE });
   if (trenchBonus) mods.push({ key: 'mod.trenches', side: 'defender', value: trenchBonus });
+  if (detected) mods.push({ key: 'mod.detected', side: 'defender', value: detected });
   if (droneD) mods.push({ key: 'mod.drones', side: 'defender', value: droneD });
 
   const hD = avgHardness(def);
   const hA = avgHardness(att);
   const common = (u: Unit) => mulFx(mulFx(experienceFactor(u.experience), fatigueFactor(u.fatigue)), moraleFactor(u.morale));
 
-  // Attack and defence values (×100) for each participant.
   let sumAtt = 0;
   let sumAttRatio = 0;
-  const attackOf = new Map<string, number>();
+  let artAtt = 0;
   for (const x of att) {
     const own = (x.river ? c.riverAttack : 0) + (state.tick < x.u.exploitUntil ? c.exploitAttack : 0);
     const mult = Math.max(1000, ONE + sharedAtt + own);
     const a = mulFx(mulFx(mulFx(baseAttack(x.u, hD), x.share), common(x.u)), mult);
-    attackOf.set(x.u.id, a);
     sumAtt += a;
     sumAttRatio += mulFx(a, orgFactor(x.u.org));
+    if (x.u.type === 'artillery') artAtt += a;
   }
   let sumDef = 0;
   let sumDefRatio = 0;
   let sumDefAttack = 0;
+  let artDef = 0;
+  let strongpoint = 0;
   for (const x of def) {
-    const d = mulFx(mulFx(baseDefense(x.u), x.share), defMult);
+    const sp = mulFx(bb.strongpointDefense, strongpointShareBp(x.u));
+    strongpoint += mulFx(sp, x.share);
+    const d = mulFx(mulFx(mulFx(baseDefense(x.u), x.share), defMult), ONE + sp);
     sumDef += d;
     sumDefRatio += mulFx(d, orgFactor(x.u.org));
-    sumDefAttack += mulFx(mulFx(mulFx(baseAttack(x.u, hA), x.share), common(x.u)), ONE + droneD);
+    const a = mulFx(mulFx(mulFx(baseAttack(x.u, hA), x.share), common(x.u)), ONE + droneD);
+    sumDefAttack += a;
+    if (x.u.type === 'artillery') artDef += a;
   }
+  if (strongpoint && def.length) mods.push({ key: 'mod.strongpoint', side: 'defender', value: divRound(strongpoint, def.length) });
   let sumAttDefense = 0;
   for (const x of att) sumAttDefense += mulFx(baseDefense(x.u), x.share);
 
-  // Hits on each side, spread over the participants by battalions in the width.
-  const spread = () => 100 - c.randomSpreadPct + nextInt(state.rng, 2 * c.randomSpreadPct + 1);
-  const trenchLoss = ONE - divRound(f.trenches * c.trenchLossReductionPerLevel, FORT_LEVEL);
-  const hitsOnDef = def.length ? expectedHitsX100(sumAtt, sumDef, b) : 0;
-  const hitsOnAtt = att.length ? expectedHitsX100(sumDefAttack, sumAttDefense, b) : 0;
-  const wDef = def.reduce((s, x) => s + x.weight, 0);
-  const wAtt = att.reduce((s, x) => s + x.weight, 0);
-  const typeAtt = (u: Unit) => c.attackTypes[u.attack?.type ?? 'mechanized'];
-
-  // Organisation is lost by every formation in the width (by its share of the width); men and
-  // equipment are lost in proportion to the battalions each formation has in the width.
-  for (const x of def) {
-    fought.fought.add(x.u.id);
-    const r = spread();
-    let hits = divRound(divRound(hitsOnDef * x.weight, wDef) * r, 100);
-    hits = mulFx(hits, trenchLoss);
-    let orgLoss = mulFx(divRound(divRound(mulFx(hitsOnDef, trenchLoss) * r, 100) * c.orgPerHit, 100), x.share);
-    if (urban) orgLoss = mulFx(orgLoss, c.urbanDefenderOrgDamage);
-    x.u.org = Math.max(0, x.u.org - orgLoss);
-    const men = randRound(state, menFull(x.u) * hits * c.strengthPerHit, 10_000_000);
-    const eq = randRound(state, hits * c.strengthPerHit, 1000);
-    takeLosses(state, x.u, men, eq, battle.lossesDefender, b);
-    battle.equipmentLostDefender += eq;
+  // 3. Support from outside: artillery with the Støtte mission within range. Drones fly their
+  //    sorties below; aircraft wait for the air war (phase 5).
+  battle.supportFire = [];
+  const supportValue = (u: Unit, h: number) => divRound(mulFx(baseAttack(u, h), common(u)) * b.support.supportFirePct, 100);
+  const firing = phase !== 'buildup';
+  for (const u of support?.[battle.attacker] ?? []) {
+    const v = supportValue(u, hD);
+    battle.supportFire.push({ side: battle.attacker, unit: u.id, kind: 'artillery', value: v });
+    if (!firing) continue;
+    sumAtt += v;
+    sumAttRatio += mulFx(v, orgFactor(u.org));
+    artAtt += v;
   }
-  for (const x of att) {
-    fought.fought.add(x.u.id);
-    const r = spread();
-    const hits = divRound(divRound(hitsOnAtt * x.weight, wAtt) * r, 100);
-    let orgLoss = mulFx(divRound(divRound(hitsOnAtt * r, 100) * c.orgPerHit, 100), x.share);
-    if (x.river) orgLoss += mulFx(c.riverCrossingOrgPerTick, x.share);
-    x.u.org = Math.max(0, x.u.org - orgLoss);
-    const t = typeAtt(x.u);
-    const men = randRound(state, mulFx(menFull(x.u) * hits * c.strengthPerHit, t.menLoss), 10_000_000);
-    const eq = randRound(state, mulFx(hits * c.strengthPerHit, t.equipmentLoss), 1000);
-    takeLosses(state, x.u, men, eq, battle.lossesAttacker, b);
-    battle.equipmentLostAttacker += eq;
+  for (const u of support?.[p.owner] ?? []) {
+    const v = supportValue(u, hA);
+    battle.supportFire.push({ side: p.owner, unit: u.id, kind: 'artillery', value: v });
+    if (!firing) continue;
+    sumDefAttack += v;
+    artDef += v;
   }
 
-  // Control.
+  // The strength ratio is shown in every phase (an estimate before the assault).
   const ratio = def.length ? (sumDefRatio > 0 ? divRound(sumAttRatio * ONE, sumDefRatio) : 100 * ONE) : 100 * ONE;
   battle.ratio = Math.min(ratio, 100 * ONE);
   battle.modifiers = mods;
-  const gain = def.length ? controlGain(ratio, urban, typeControl, b) : divRound(c.emptyControlPerTick, urban ? c.cityControlDivisor : 1);
-  battle.controlCarry += gain;
-  const add = Math.floor(battle.controlCarry / 100);
-  battle.controlCarry -= add * 100;
-  p.controlPct = Math.min(100, p.controlPct + add);
+  sampleHistory(battle, state.tick, battle.ratio, orgA, orgD);
+  if (phase === 'buildup') return;
+
+  // Artillery fires: from the artillery places, into the defenders' (or attackers') positions.
+  const shooters = (side: Side) => [
+    ...(side === battle.attacker ? att : def).filter((x) => x.u.type === 'artillery').map((x) => x.u),
+    ...(support?.[side] ?? []),
+  ];
+  let impacts = 0;
+  const fireArtillery = (side: Side, targets: Participant[]) => {
+    for (const u of shooters(side)) {
+      u.firedAt = state.tick;
+      const s = spot(u, 0);
+      const bn = battalionsOf(u);
+      emit(state, { battle: pid, type: 'arty_fire', source: u.id, province: s.province, anchor: s.anchor, magnitude: bn });
+      if (!targets.length) continue;
+      const n = Math.min(4, bn);
+      for (let k = 0; k < n; k++) {
+        const t = targets[pick(state, targets.length, k)]!.u;
+        const ts = spot(t, pick(state, 8, k + 3));
+        emit(state, { battle: pid, type: 'arty_impact', source: u.id, target: t.id, province: ts.province, anchor: ts.anchor, magnitude: 1 + pick(state, 3, k + 5) });
+        if (ts.province === pid) impacts += 1;
+      }
+    }
+  };
+  fireArtillery(battle.attacker, def);
+  if (phase !== 'preparation' || artDef > 0) fireArtillery(p.owner, att);
+
+  // 4–6. Hits are spread over the formations in the width by battalions; trenches take some
+  //      away; each hit costs organisation and strength (men and equipment).
+  const spread = () => 100 - c.randomSpreadPct + nextInt(state.rng, 2 * c.randomSpreadPct + 1);
+  const trenchLoss = ONE - divRound(f.trenches * c.trenchLossReductionPerLevel, FORT_LEVEL);
+  const wDef = def.reduce((s, x) => s + x.weight, 0);
+  const wAtt = att.reduce((s, x) => s + x.weight, 0);
+  const typeAtt = (u: Unit) => c.attackTypes[u.attack?.type ?? 'mechanized'];
+  const lossEvents = (u: Unit, men: number, eq: number, side: Side) => {
+    const s = spot(u, pick(state, 8, 21));
+    if (men > 0) emit(state, { battle: pid, type: 'infantry_losses', target: u.id, province: s.province, anchor: s.anchor, magnitude: men, side });
+    const v = Math.min(3, vehiclesLost(state, u, eq, b));
+    for (let k = 0; k < v; k++) {
+      const destroyed = pick(state, 100, k + 31) < b.events.destroyedPct;
+      emit(state, { battle: pid, type: destroyed ? 'vehicle_destroyed' : 'vehicle_damaged', target: u.id, province: s.province, anchor: s.anchor, magnitude: 1, equipment: u.type, side }, battle);
+    }
+  };
+
+  /** Hits on the defenders; lossPct scales men and equipment (100 in the assault). */
+  const hitDefenders = (hitsOnDef: number, lossPct: number) => {
+    if (!def.length || hitsOnDef <= 0) return;
+    for (const x of def) {
+      fought.fought.add(x.u.id);
+      const r = spread();
+      let hits = divRound(divRound(hitsOnDef * x.weight, wDef) * r, 100);
+      hits = mulFx(hits, trenchLoss);
+      let orgLoss = mulFx(divRound(divRound(mulFx(hitsOnDef, trenchLoss) * r, 100) * c.orgPerHit, 100), x.share);
+      if (urban) orgLoss = mulFx(orgLoss, c.urbanDefenderOrgDamage);
+      x.u.org = Math.max(0, x.u.org - orgLoss);
+      const men = lossPct === 100 ? randRound(state, menFull(x.u) * hits * c.strengthPerHit, 10_000_000) : randRound(state, menFull(x.u) * hits * c.strengthPerHit * lossPct, 1_000_000_000);
+      const eq = lossPct === 100 ? randRound(state, hits * c.strengthPerHit, 1000) : randRound(state, hits * c.strengthPerHit * lossPct, 100_000);
+      takeLosses(state, x.u, men, eq, battle.lossesDefender, b);
+      battle.equipmentLostDefender += eq;
+      lossEvents(x.u, men, eq, p.owner);
+    }
+  };
+  /** Hits on the attackers. `fight`: they are fighting (fatigue), not just being shelled. */
+  const hitAttackers = (hitsOnAtt: number, lossPct: number, fight: boolean) => {
+    if (!att.length) return;
+    for (const x of att) {
+      if (fight) fought.fought.add(x.u.id);
+      const r = spread();
+      const hits = divRound(divRound(hitsOnAtt * x.weight, wAtt) * r, 100);
+      let orgLoss = mulFx(divRound(divRound(hitsOnAtt * r, 100) * c.orgPerHit, 100), x.share);
+      if (x.river && fight) orgLoss += mulFx(c.riverCrossingOrgPerTick, x.share);
+      x.u.org = Math.max(0, x.u.org - orgLoss);
+      const t = typeAtt(x.u);
+      const men = lossPct === 100 ? randRound(state, mulFx(menFull(x.u) * hits * c.strengthPerHit, t.menLoss), 10_000_000) : randRound(state, mulFx(menFull(x.u) * hits * c.strengthPerHit, t.menLoss) * lossPct, 1_000_000_000);
+      const eq = lossPct === 100 ? randRound(state, mulFx(hits * c.strengthPerHit, t.equipmentLoss), 1000) : randRound(state, mulFx(hits * c.strengthPerHit, t.equipmentLoss) * lossPct, 100_000);
+      takeLosses(state, x.u, men, eq, battle.lossesAttacker, b);
+      battle.equipmentLostAttacker += eq;
+      lossEvents(x.u, men, eq, battle.attacker);
+    }
+  };
+
+  if (phase === 'preparation') {
+    // Forberedende ild: only artillery fires. The defenders lose organisation; trenches and
+    // minefields wear down. The defenders' own artillery answers.
+    const hitsOnDef = expectedHitsX100(artAtt, sumDef, b);
+    hitDefenders(hitsOnDef, bb.preparationLossPct);
+    const wearDown = divRound(hitsOnDef * bb.preparationTrenchPerHit, 100);
+    f.trenches = Math.max(0, f.trenches - wearDown);
+    f.mines = Math.max(0, f.mines - wearDown);
+    if (artDef > 0) hitAttackers(expectedHitsX100(artDef, sumAttDefense, b), bb.preparationLossPct, false);
+  } else if (phase === 'approach') {
+    // Framrykking: the attackers cross the drone zone and the minefields under the defenders'
+    // fire. Only their artillery can answer.
+    hitAttackers(expectedHitsX100(divRound(sumDefAttack * bb.approachFirePct, 100), sumAttDefense, b), 100, true);
+    const mineLevel = divRound(f.mines * bb.approachMineEquipmentPerLevel, FORT_LEVEL);
+    const mineOrg = divRound(f.mines * bb.approachMineOrgPerLevel, FORT_LEVEL);
+    if (mineLevel > 0 || mineOrg > 0)
+      for (const x of att) {
+        const vuln = typeAtt(x.u).mineVulnerability;
+        x.u.org = Math.max(0, x.u.org - mulFx(mulFx(mineOrg, vuln), x.share));
+        const eq = mulFx(mulFx(mineLevel, vuln), x.share);
+        if (eq <= 0) continue;
+        takeLosses(state, x.u, 0, eq, battle.lossesAttacker, b);
+        battle.equipmentLostAttacker += eq;
+        const s = spot(x.u, pick(state, 8, 41));
+        emit(state, { battle: pid, type: 'mine', target: x.u.id, province: s.province, anchor: s.anchor, magnitude: eq, equipment: x.u.type, side: battle.attacker });
+      }
+    if (battle.phaseStartTick === state.tick && battle.attackType !== 'infiltration') {
+      const s = spot(att[0]?.u ?? attackers[0]!, 0);
+      emit(state, { battle: pid, type: 'smoke', source: attackers[0]!.id, province: s.province, anchor: s.anchor, magnitude: 2 });
+      emit(state, { battle: pid, type: 'ew_on', province: pid, magnitude: b.support.drones.ewPct[p.owner], side: p.owner });
+    }
+    if (artAtt > 0) hitDefenders(expectedHitsX100(divRound(artAtt * bb.approachArtilleryPct, 100), sumDef, b), bb.preparationLossPct);
+  } else {
+    // Kamp om stillingene: the full exchange of fire.
+    const hitsOnDef = def.length ? expectedHitsX100(sumAtt, sumDef, b) : 0;
+    const hitsOnAtt = att.length ? expectedHitsX100(sumDefAttack, sumAttDefense, b) : 0;
+    hitDefenders(hitsOnDef, 100);
+    hitAttackers(hitsOnAtt, 100, true);
+    const n = Math.min(6, 1 + Math.floor(hitsOnDef / 1500));
+    for (let k = 0; k < n && att.length && def.length; k++) {
+      const from = att[pick(state, att.length, k)]!.u;
+      const to = def[pick(state, def.length, k + 50)]!.u;
+      const s = spot(to, pick(state, 8, k + 60));
+      emit(state, { battle: pid, type: 'direct_fire', source: from.id, target: to.id, province: s.province, anchor: s.anchor, magnitude: 1 });
+    }
+    const m = Math.min(6, 1 + Math.floor(hitsOnAtt / 1500));
+    for (let k = 0; k < m && att.length && def.length; k++) {
+      const from = def[pick(state, def.length, k + 70)]!.u;
+      const to = att[pick(state, att.length, k + 80)]!.u;
+      const s = spot(to, pick(state, 8, k + 90));
+      emit(state, { battle: pid, type: 'direct_fire', source: from.id, target: to.id, province: s.province, anchor: s.anchor, magnitude: 1 });
+    }
+    addWear(p, b.wear.perAssaultHour);
+  }
+  addWear(p, impacts * b.wear.perArtilleryImpact);
+
+  // Drone sorties of both sides (part of step 3, with their own losses).
+  const droneHit = (lossesOf: Casualties, side: 'attacker' | 'defender') => (u: Unit, men: number, eq: number) => {
+    takeLosses(state, u, men, eq, lossesOf, b);
+    if (side === 'attacker') battle.equipmentLostAttacker += eq;
+    else battle.equipmentLostDefender += eq;
+  };
+  const attTargets: DroneTarget[] = att.map((x) => ({ u: x.u, moving: phase === 'approach' || phase === 'assault' }));
+  const defTargets: DroneTarget[] = def.map((x) => ({ u: x.u, moving: false }));
+  flySorties(state, battle, battle.attacker, defTargets, phase, droneHit(battle.lossesDefender, 'defender'), b);
+  flySorties(state, battle, p.owner, attTargets, phase, droneHit(battle.lossesAttacker, 'attacker'), b);
+
+  // 7. Control, in the assault only. Twice as fast through a layer without a defence line.
+  if (phase === 'assault') {
+    const base = def.length ? controlGain(ratio, urban, typeControl, b) : divRound(c.emptyControlPerTick, urban ? c.cityControlDivisor : 1);
+    battle.controlCarry += base * layerControlFactor(p.controlPct, battle.lines);
+    const add = Math.floor(battle.controlCarry / 100);
+    battle.controlCarry -= add * 100;
+    p.controlPct = Math.min(100, p.controlPct + add);
+    for (let k = 0; k < Math.min(3, add); k++) {
+      const t = def.length ? def[pick(state, def.length, k + 100)]!.u : null;
+      const s = t ? spot(t, pick(state, 8, k + 110)) : { province: pid, anchor: null };
+      emit(state, { battle: pid, type: 'position_taken', source: att[0]?.u.id ?? null, target: t?.id ?? null, province: s.province, anchor: s.anchor, magnitude: p.controlPct });
+    }
+    // 8. Morale: a lost defence line costs the defenders morale.
+    const taken = linesTakenAt(p.controlPct);
+    for (let l = battle.linesTaken; l < Math.min(taken, 3); l++)
+      if (l < battle.lines) {
+        emit(state, { battle: pid, type: 'line_lost', province: pid, magnitude: l + 1, side: p.owner }, battle);
+        for (const u of defenders) u.morale = clamp(u.morale + bb.lineLostMorale, 0, ONE);
+      }
+    battle.linesTaken = taken;
+  }
 
   // Out of organisation: defenders flee, attackers give up.
   let routed = false;
@@ -527,14 +755,17 @@ function resolveBattle(state: GameState, battle: Battle, p: Province, attackers:
       routed = true;
     }
   for (const x of att)
-    if (x.u.org < c.attackerStopOrg) {
+    if (x.u.org < c.attackerStopOrg && x.u.attack) {
       x.u.attack = null;
       x.u.morale = clamp(x.u.morale + c.moraleAttackFailed, 0, ONE);
       state.eventLog.push({ tick: state.tick, key: 'event.attackFailed', params: { unit: x.u.id, province: pid } });
     }
   if (p.controlPct >= 100) {
     captureProvince(state, pid, battle.attacker, att.map((x) => x.u).filter((u) => u.attack), routed || !def.length, b);
+    return;
   }
+  // Nobody attacks any more: the attack is over (an approach that fails never reaches the assault).
+  if (attackers.every((u) => !u.attack)) endBattle(state, battle, phase === 'approach' || phase === 'preparation' ? 'approachFailed' : 'attackFailed');
 }
 
 /** Drone zone: vehicles moving within 15 km of the front lose 2 % of their equipment per day. */
@@ -581,8 +812,7 @@ export function stepConcentration(state: GameState, b: Balance = BALANCE): void 
       const area = Math.max(1, divRound(Math.floor(p.areaKm2), k.referenceAreaKm2));
       const limit = divRound(frontWidth(p, b) * k.limitPctOfWidth * area, 100);
       if (bn <= limit) continue;
-      let cover = k.concealment[p.terrain];
-      if (p.terrain === 'forest' && foliage) cover = k.foliageForest;
+      let cover = droneConcealment(p.terrain, p.wear, foliage, b);
       if (night) cover = mulFx(cover, k.night);
       if (isBadWeather(weatherAt(state, pid))) cover = mulFx(cover, k.badWeather);
       const excess = divRound((bn - limit) * ONE, bn);
