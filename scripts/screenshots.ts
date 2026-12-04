@@ -420,6 +420,12 @@ async function phase3b(page: Page, shot: Shot, errors: string[]) {
   await zoomTo(page, pick.target, 60);
   await page.waitForTimeout(800);
   await shot('fase3b-slitasje');
+  // The same ground after weeks of fighting (wear set by the debug hook): craters, worn fields, ruins.
+  await dbg({ kind: 'wear', province: pick.target, wear: 8500 });
+  await page.waitForTimeout(1200);
+  await zoomTo(page, pick.target, 30);
+  await page.waitForTimeout(800);
+  await shot('fase3b-slitasje-uker');
 
   // A column on the march into the drone zone: a brigade from the rear to the front.
   const rear = (await page.evaluate(`(() => {

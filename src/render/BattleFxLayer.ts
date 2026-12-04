@@ -142,8 +142,15 @@ export class BattleFxLayer {
       const spots: [number, number][] = a ? [...Object.values(a.front).flat(), ...a.rear] : [p.center];
       if (!spots.length) spots.push(p.center);
       // Worn ground: a brownish wash over the front places, stronger with wear (thinner forest).
-      if (w >= 20)
-        for (const sp of spots.slice(0, 12)) put(sp[0], sp[1], (2 + w / 25) * km, [C.worn[0], C.worn[1], C.worn[2], Math.min(0.45, w / 200)], SHAPE.disc);
+      // Spread evenly over all places (not just the first neighbour's), small and faint so
+      // overlapping washes do not pile up into a dark blot.
+      if (w >= 20) {
+        const step = Math.max(1, spots.length / 16);
+        for (let k = 0; k < spots.length && k / step < 16; k += step) {
+          const sp = spots[Math.floor(k)]!;
+          put(sp[0], sp[1], (1.2 + w / 60) * km, [C.worn[0], C.worn[1], C.worn[2], Math.min(0.22, w / 400)], SHAPE.disc);
+        }
+      }
       // Craters: more with wear.
       const craters = Math.min(40, Math.ceil(w / 3));
       for (let k = 0; k < craters; k++) {

@@ -168,7 +168,7 @@ body { background: var(--table); color: var(--ink); font: 15px/1.4 var(--font-bo
 /* Phase 3b: battle panel parts, stances, figures and edge markers. */
 .battle-status { margin: 4px 0 8px; font-size: 13px; }
 .battle-status .detected { color: var(--stamp-red); font-size: 12px; margin-top: 2px; }
-.battle-status .follow { float: right; background: var(--paper-light); border: 1px solid var(--cardboard); padding: 2px 8px; font: 12px var(--font-body); cursor: pointer; }
+.battle-status .follow { display: block; margin-top: 6px; background: var(--paper-light); border: 1px solid var(--cardboard); padding: 2px 8px; font: 12px var(--font-body); cursor: pointer; }
 .battle-status .follow.active { background: var(--brass); color: var(--paper-light); border-color: var(--brass); }
 .battle-timeline { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; list-style: none; margin: 0 0 10px; padding: 0; }
 .battle-timeline li { background: #00000010; border-top: 3px solid var(--cardboard); padding: 3px 4px; font-size: 11px; line-height: 1.2; min-height: 34px; }

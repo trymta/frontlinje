@@ -1,5 +1,88 @@
 # Status mellom øktene
 
+## Fase 3b: Slag og animasjon (desember 2026)
+
+**Modell og innsats:** Opus 5.5 på high i Claude Code på nett, én økt (med kontekstoppsummeringer
+underveis). Fase 4 var påbegynt og er lagt til side som en patch
+(`/mnt/project-files/frontlinje/wip/fase4-wip.patch`) til fase 3c og 3d er ferdige.
+
+### Gjort
+
+- **Ankerpunkter i map.json** (`scripts/build-map.ts`): frontplasser mot hver nabo (like mange som
+  frontbredden for terrenget), bakre plasser, artilleriplasser, tettsteder, veikryss med broer og
+  sterke punkter (skogkanter mot åpent land og høyder fra terrenget). Simuleringen holder dem i et
+  register utenfor GameState (`src/sim/anchors.ts`), så lagrede spill ikke blir større.
+- **Slaget i fem faser** (`src/sim/battle.ts`): oppmarsj, forberedende ild, framrykking, kamp om
+  stillingene og avgjørelse, med varighet fra `balance.json` etter angrepstype. Faser med 0 timer
+  hoppes over. Linjene følger skyttergravsnivået, kontrollen styrer `linesTaken`, og et lag uten
+  linje gir dobbel kontroll. En oppdaget oppmarsj gir forsvareren +10 %. Ferdige slag ligger i
+  `endedBattles` (de siste 12) med historikk og logg.
+- **Kampen i ni steg** (`src/sim/combat.ts`, `src/sim/support.ts`):
+  - Støtteild fra artilleri med oppdraget Støtte innen 30 km.
+  - Motbatteri mot artilleri som nettopp har skutt.
+  - Interdiksjon mot formasjoner som marsjerer.
+  - Dronetokter etter prioritet (kjøretøy i bevegelse, artilleri som har skutt, stående kjøretøy,
+    infanteri i det åpne, infanteri i stillinger), svekket av EK, natt, dårlig vær, skog med løv
+    og røyk.
+  - Minetap i framrykkingen, så et angrep kan stoppe der.
+- **Kamphendelser** (`src/sim/combatEvents.ts`): hver hendelse har id, minutt i timen, type,
+  kilde, mål og ankerpunkt. Arbeidstråden pakker dem i en `Int32Array` og sender dem etter hvert
+  tick. Grafikkvalg kommer fra en hash av id-en, aldri fra spillets frø.
+- **Bataljoner på ankerpunktene** (`src/sim/placement.ts`): oppstillingene angrep, forsvar i linje,
+  dybde, reserve, marsj og hvile. Spilleren kan dra en bataljon til et annet ankerpunkt i samme
+  provins, og en bataljon på et sterkt punkt gir +10 % forsvar. Holdning (Hold, Elastisk) og
+  artillerioppdrag velges i ordrepanelet.
+- **Avspilling** (`src/render/playback.ts`, `BattleFxLayer.ts`): hendelsene spres over neste tick.
+  Fart 1–2 viser alt, fart 3 slår sammen like hendelser, fart 4–5 viser puls og viktige ikoner. Høyst
+  400 effekter per tick, ingenting utenfor skjermen, og merker for slag utenfor skjermen.
+- **Figurene deler seg** (`src/render/FigureLayer.ts`): formasjon over 150 km, bataljoner under
+  150 km, kompanier under 50 km. Kolonner følger veien og sprer seg i dronesonen.
+- **Slitasje** (`src/sim/wear.ts`): stiger med kamp og nedslag. Over 20 gir skogbeltene halv bonus,
+  over 50 skjuler ikke skogen mot droner, og over 80 går alle 20 % saktere. På kartet blir det
+  kratre, slitt mark og ruiner.
+- **Kamppanelet** (`src/ui/BattlePanel.tsx`): tidslinje, kontroll, de tre linjene, graf over
+  styrkeforhold og organisasjon, støtte utenfra, hendelseslogg, reserver og knappen Følg slaget.
+- `SAVE_VERSION` 4 med migrering fra 3 (slag som pågår fortsetter i kampen om stillingene).
+  `balanceVersion` 4.
+
+### Port for fase 3b
+
+- Testene i seksjon 11 i docs/kamp.md: `tests/unit/battle.test.ts` (34). De dekker linjer og
+  kontroll, fasene i rekkefølge, angrep som stopper i framrykkingen, samme frø gir samme hendelser
+  (med og uten avspilling), pakking, avspilling mot en frosset state, ankerpunkter, plassering,
+  sterke punkter, støtteild, motbatteri, droner, slitasje og lagring.
+- Et forberedt gjennombrudd mot tre linjer går gjennom alle fasene på nær zoom: se skjermbildene
+  `fase3b-1` til `fase3b-6` i `/mnt/project-files/frontlinje/skjermbilder/`.
+- Portene fra fase 3 holder fortsatt: angrep på slette tas på ett døgn, byslag tar rundt 23 døgn,
+  og angrep over Dnipro mot nivå 3-graver feiler.
+- Ytelse: målt med `npm run perf` i skyen uten skjermkort (programvaretegning). Kartet med den større
+  map.json (6,6 MB) lastes på 0,8 s (krav 3 s). Med 10 slag nær Donetsk på 120 km zoom er det
+  156 figurer og høyst 162 effekter samtidig, og bildefrekvensen er 4 fps mot 3 fps uten slag, så
+  slagene koster lite. 60 fps med 300 figurer på en vanlig bærbar PC må måles på en maskin med
+  skjermkort. Det kan ikke sjekkes her.
+
+### Valg jeg tok som du bør se på
+
+- **En by teller som tre linjer** selv uten skyttergraver. Ellers gikk byslag dobbelt så fort.
+- **Linjene som fantes da slaget begynte, blir stående.** Forberedende ild sliter ned
+  skyttergravene, og det gir mindre forsvar, men en linje forsvinner ikke midt i slaget.
+- **De 7 døgnene med planlegging** før et forberedt gjennombrudd ligger foran oppmarsjen, som før.
+- **Droner er tokter per side** (tall i `balance.json`) til dronebataljoner finnes i fase 4.
+  Fly og glidebomber kommer med luftkrigen i fase 5.
+- **Sterke punkter brukes bare når spilleren drar en bataljon dit.** Den automatiske plasseringen
+  bruker front- og bakre plasser.
+- **Testkroken `?debug`** endrer staten utenfor ordrekøen (graver, eier, nye enheter, slitasje).
+  Den virker bare med `?debug` i adressen og brukes av skjermbildeskriptet.
+- **Høyder** tas fra terrengtypen, ikke fra en høydemodell. Den kommer med kartet i fase 3c.
+- Sakte film i Følg slaget er ikke laget.
+
+### Gjenstår
+
+- Punktene under Gjenstår i fase 3 står fortsatt.
+- Ekte figurer og effekter fra kapittel 27 (fase 3c og 3d). Nå er alt plassholdere.
+- Fiendens tap i panelet som et spenn med usikkerhet (seksjon 9). Nå vises egne tap nøyaktig.
+
+
 ## Fase 3: Kamp og frontlinjer (desember 2026)
 
 **Modell og innsats:** Opus 5.5 på high i Claude Code på nett, én økt (med en kontekstoppsummering

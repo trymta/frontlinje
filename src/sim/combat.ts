@@ -454,7 +454,9 @@ function resolveBattle(state: GameState, battle: Battle, p: Province, attackers:
   const skip = !def.length || orgD < bb.skipBelowDefenderOrg || att.every((x) => state.tick < x.u.exploitUntil);
   advancePhase(state, battle, skip, b);
   const phase = battle.phase;
-  battle.lines = provinceLines(p);
+  // The layers laid out when the battle began stay layers: preparatory fire wears the trenches
+  // down (less defence), but does not erase a line. New digging can add one.
+  battle.lines = Math.max(battle.lines, provinceLines(p));
   if (phase !== 'buildup') {
     for (const u of attackers) fought.engaged.add(u.id);
     for (const u of defenders) fought.engaged.add(u.id);

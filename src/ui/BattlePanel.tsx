@@ -184,7 +184,7 @@ export function BattlePanel({ t, lang, battle: b, provinceName, etaLabel, unitLa
       <ul className="battle-log">
         {b.log.length === 0 && <li className="muted">{t('battle.noLog')}</li>}
         {[...b.log]
-          .reverse()
+          .sort((x, y) => y.tick - x.tick || y.subTick - x.subTick)
           .slice(0, 14)
           .map((e, i) => (
             <li key={i}>

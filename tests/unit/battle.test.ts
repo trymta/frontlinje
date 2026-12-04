@@ -105,6 +105,17 @@ describe('defence lines and control', () => {
     const ended = x.s.endedBattles.find((b) => b.province === x.target)!;
     expect(ended.log.filter((e) => e.type === 'line_lost').length).toBeGreaterThanOrEqual(2);
   });
+
+  it('a line stays a line when the trenches are worn down during the battle', () => {
+    const x = setup(3, 'prepared', 50_000, 20_000);
+    let t = 0;
+    while (!x.s.battles[x.target] && t++ < 20 * 24) step(x.s);
+    expect(x.s.battles[x.target]!.lines).toBe(3);
+    // Preparatory fire has worn the trenches below level 5.
+    x.s.provinces[x.target]!.fortifications.trenches = 40_000;
+    for (let h = 0; h < 6; h++) step(x.s);
+    expect(x.s.battles[x.target]!.lines).toBe(3);
+  });
 });
 
 describe('battle phases', () => {
