@@ -1,0 +1,32 @@
+{
+  "_comment": "Photo textures for the ground and buildings on levels 4 and 5 (docs/kamp.md, section 17; chapter 72 in docs/spilldesign2.md). npm run assets:import packs the terrain layers into one texture array per map (albedo, normal, roughness) in this order. tint multiplies the photo colour (a wheat field from a grass scan), metres is how many metres one repeat of the texture covers, roughness overrides the roughness map where set. ground maps each ground class (src/render/close/terrain.ts) to a layer per season.",
+  "layers": [
+    { "id": "ploughed", "source": "polyhaven/aerial_mud_1", "metres": 10, "tint": "#ffffff" },
+    { "id": "wheat", "source": "polyhaven/grass_ground", "metres": 5, "tint": "#ffe0a0" },
+    { "id": "green", "source": "polyhaven/rocky_terrain_02", "metres": 5, "tint": "#e8f0d0" },
+    { "id": "rowcrop", "source": "polyhaven/brown_mud_leaves_01", "metres": 5, "tint": "#ffffff" },
+    { "id": "meadow", "source": "polyhaven/forrest_ground_01", "metres": 5, "tint": "#e8e8d8" },
+    { "id": "forest", "source": "polyhaven/forest_leaves_04", "metres": 4, "tint": "#c8c0a8" },
+    { "id": "yard", "source": "polyhaven/forest_ground_04", "metres": 4, "tint": "#ffffff" },
+    { "id": "asphalt", "source": "polyhaven/worn_asphalt", "metres": 5, "tint": "#ffffff" },
+    { "id": "track", "source": "polyhaven/gravel_road", "metres": 4, "tint": "#ffffff" },
+    { "id": "water", "source": "polyhaven/asphalt_pit_lane", "metres": 8, "tint": "#6a8a98", "roughness": 0.08 },
+    { "id": "military", "source": "polyhaven/rocks_ground_02", "metres": 5, "tint": "#ffffff" },
+    { "id": "snow", "source": "polyhaven/snow_field_aerial", "metres": 10, "tint": "#ffffff" },
+    { "id": "burned", "source": "polyhaven/burned_ground_01", "metres": 4, "tint": "#ffffff" },
+    { "id": "mud", "source": "polyhaven/aerial_mud_1", "metres": 8, "tint": "#8a7a68" }
+  ],
+  "ground": {
+    "summer": ["ploughed", "wheat", "green", "rowcrop", "meadow", "forest", "yard", "asphalt", "track", "water", "military"],
+    "autumn": ["ploughed", "rowcrop", "meadow", "rowcrop", "meadow", "forest", "yard", "asphalt", "track", "water", "military"],
+    "winter": ["snow", "snow", "snow", "snow", "snow", "forest", "snow", "asphalt", "snow", "water", "snow"],
+    "mud": ["mud", "mud", "green", "mud", "meadow", "forest", "mud", "asphalt", "mud", "water", "mud"]
+  },
+  "buildings": {
+    "wall": "polyhaven/white_stucco_02",
+    "wallDamaged": "polyhaven/damaged_plaster",
+    "brick": "polyhaven/red_brick",
+    "roof": "polyhaven/asphalt_02"
+  },
+  "size": { "albedo": 1024, "normal": 512, "roughness": 512 }
+}

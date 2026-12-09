@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import type { Command, Side, Speed } from '../sim/types';
 import type { ClockSnapshot } from '../worker/protocol';
 import { formatGameDate, type Lang } from './i18n';
@@ -16,9 +16,11 @@ interface Props {
   setPlayerSide: (s: Side) => void;
   colorBlind: boolean;
   setColorBlind: (on: boolean) => void;
+  /** More settings next to the colour-blind box (the view settings for levels 4 and 5). */
+  extra?: ReactNode;
 }
 
-export function TopBar({ t, lang, setLang, clock, sendOrder, scenarioId, scenarioIds, setScenarioId, playerSide, setPlayerSide, colorBlind, setColorBlind }: Props) {
+export function TopBar({ t, lang, setLang, clock, sendOrder, scenarioId, scenarioIds, setScenarioId, playerSide, setPlayerSide, colorBlind, setColorBlind, extra }: Props) {
   const speed = clock?.speed ?? 1;
   const paused = clock?.paused ?? true;
   const setSpeed = (s: number) => sendOrder({ type: 'setSpeed', speed: Math.min(5, Math.max(1, s)) as Speed });
@@ -82,6 +84,7 @@ export function TopBar({ t, lang, setLang, clock, sendOrder, scenarioId, scenari
         <input type="checkbox" checked={colorBlind} onChange={(e) => setColorBlind(e.target.checked)} />
         <span>{t('menu.colorBlind')}</span>
       </label>
+      {extra}
       <label className="field lang">
         <span>{t('menu.language')}</span>
         <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}>

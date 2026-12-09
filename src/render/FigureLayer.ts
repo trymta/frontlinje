@@ -261,6 +261,12 @@ export class FigureLayer {
   }
 
   /** Rebuild the instances. Cheap enough to run every frame while the split animation runs. */
+  /** Hidden on levels 4 and 5, where the close view draws every soldier and vehicle. */
+  setHidden(hidden: boolean): void {
+    this.mesh.visible = !hidden;
+    this.anchorMesh.visible = !hidden;
+  }
+
   update(now: number, view: readonly [number, number, number, number]): void {
     const animating = now - this.splitStart < SPLIT_MS;
     if (!this.dirty && !animating) return;
