@@ -18,6 +18,17 @@ const attackType = z.object({ control: fx, equipmentLoss: fx, menLoss: fx, mineV
 export const balanceSchema = z.object({
   balanceVersion: z.number().int().min(1),
   comment: z.string().optional(),
+  /** Battle meter on the map (docs/kamp.md, section 14). Read by the renderer only. */
+  battleMeter: z.object({
+    comment: z.string().optional(),
+    weights: z.object({ strength: z.number(), control: z.number(), org: z.number() }),
+    strengthLog2Divisor: z.number().positive(),
+    controlScale: z.number().positive(),
+    trendHours: nonneg,
+    trendDeadband: z.number().min(0),
+    greenAbove: pct,
+    redBelow: pct,
+  }),
   movement: z.object({
     /** Why the main road factors differ from the design document (CHANGELOG-balance.md). */
     roadReason: z.string().optional(),

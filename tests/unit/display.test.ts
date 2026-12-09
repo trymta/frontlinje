@@ -1,7 +1,7 @@
 // Battle meter (docs/kamp.md, section 14) and the five zoom levels: graphics only, but the
 // formula and the transitions have fixed numbers in the design.
 import { describe, expect, it } from 'vitest';
-import { balance, battleMeter, meterBand, meterColor, meterFormula, meterLabel, meterRingDash, meterTurned, sampleAt, sectorMeter, type MeterBattle } from '../../src/render/battleMeter';
+import { balance, battleMeter, strengthTerm, meterBand, meterColor, meterFormula, meterLabel, meterRingDash, meterTurned, sampleAt, sectorMeter, type MeterBattle } from '../../src/render/battleMeter';
 import { figureDetail, kmForLevel, meterMode, paperAmount, plateOpacity, tiltDeg, wholeLevel, zoomLevel } from '../../src/render/zoom';
 import type { BattleSample } from '../../src/sim/types';
 
@@ -31,6 +31,18 @@ describe('battle meter formula', () => {
     expect(meterFormula(-3, 0, 0)).toBe(25);
   });
 
+  it('puts strength on a log scale: 2:1 gives +12.5, 3:1 about +20, 4:1 +25', () => {
+    expect(meterFormula(strengthTerm(2, 1), 0, 0)).toBe(Math.round(62.5));
+    expect(25 * strengthTerm(2, 1)).toBeCloseTo(12.5, 6);
+    expect(25 * strengthTerm(3, 1)).toBeCloseTo(19.81, 2);
+    expect(25 * strengthTerm(4, 1)).toBeCloseTo(25, 6);
+    expect(strengthTerm(8, 1)).toBe(1);
+    expect(strengthTerm(1, 4)).toBe(-1);
+    expect(strengthTerm(1, 1)).toBe(0);
+    expect(strengthTerm(0, 1)).toBe(-1);
+    expect(strengthTerm(0, 0)).toBe(0);
+  });
+
   it('maps own against enemy to -1..+1', () => {
     expect(balance(1, 1)).toBe(0);
     expect(balance(3, 1)).toBe(0.5);
@@ -52,8 +64,8 @@ describe('battle meter from a battle', () => {
     const b = battle([sample(0, 20_000, 0, 6000, 4000), sample(6, 20_000, 12, 6000, 4000)]);
     const ua = battleMeter(b, 'UA', all);
     const ru = battleMeter(b, 'RU', all);
-    // Ratio 2 → strength 1/3, control +12 over 6 h → 0.6, org 60 vs 40 → 0.2.
-    expect(ua.value).toBe(Math.round(50 + 25 / 3 + 15 * 0.6 + 10 * 0.2));
+    // Ratio 2 → strength log2(2) / 2 = 0.5, control +12 over 6 h → 0.6, org 60 vs 40 → 0.2.
+    expect(ua.value).toBe(Math.round(50 + 12.5 + 15 * 0.6 + 10 * 0.2));
     expect(ru.value).toBe(100 - ua.value);
     expect(ua.band).toBe('win');
     expect(ru.band).toBe('lose');
@@ -67,7 +79,7 @@ describe('battle meter from a battle', () => {
   it('works with thinned samples and with no samples', () => {
     expect(sampleAt([sample(0, 1, 0), sample(4, 1, 0), sample(8, 1, 0)], 6)!.tick).toBe(4);
     expect(sampleAt([sample(5, 1, 0)], 0)!.tick).toBe(5);
-    expect(battleMeter(battle([], { ratio: 30_000 }), 'UA', all).value).toBe(Math.round(50 + 12.5));
+    expect(battleMeter(battle([], { ratio: 30_000 }), 'UA', all).value).toBe(Math.round(50 + 25 * (Math.log2(3) / 2)));
   });
 
   it('shows a trend arrow when the battle went better or worse over six hours', () => {

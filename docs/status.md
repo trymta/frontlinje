@@ -21,8 +21,8 @@ kampmåleren, brikkene og kartanimasjonene med pri A i 25.14. Nivå 4 og 5 komme
   Fronten er en tykk fettstiftstrek på papiret og blir tynnere på terrenget. Alt er prosedyrisk
   plassholder til terrengflisene kommer.
 - **Kampmåleren** (`src/render/battleMeter.ts`): formelen fra seksjon 14 sett fra spillerens side.
-  Styrke og organisasjon går fra −1 til +1 som (egen − fiende) / (egen + fiende), og kontroll er
-  endringen siste seks timer delt på 20 prosentpoeng. Grønn over 55, gul 45–55, rød under 45, ring
+  Styrken er clamp(log2(egen/fiende) / 2, −1, 1), organisasjonen (egen − fiende) / (egen + fiende),
+  og kontroll er endringen siste seks timer delt på 20 prosentpoeng. Grønn over 55, gul 45–55, rød under 45, ring
   som fylles, trendpil, puls og kort animasjon når fargen skifter, tilde og uskarp ring når en
   fiendtlig formasjon i slaget ikke er identifisert, og fargeblindmodus (blå og oransje, stiplet ring
   når det går dårlig) med en avkrysning øverst. På nivå 1 er det én samlet måler per frontseksjon
@@ -43,19 +43,20 @@ kampmåleren, brikkene og kartanimasjonene med pri A i 25.14. Nivå 4 og 5 komme
 
 ### Port for økten
 
-- Nye tester: `tests/unit/display.test.ts` (20: formelen, fargene, sett fra begge sider, trend,
+- Nye tester: `tests/unit/display.test.ts` (21: formelen, logaritmisk styrke, fargene, sett fra begge sider, trend,
   snuoperasjon, tilde, fargeblind, frontseksjon, zoomnivåene og overgangene) og tre i
   `tests/unit/battle.test.ts` (kontroll i prøvene, lagring fra versjon 4, og at måleren er grønn for
-  den som vinner et simulert slag og ikke endrer staten). 225 tester grønne, og `npm run check` er grønn.
+  den som vinner et simulert slag og ikke endrer staten). 226 tester grønne, og `npm run check` er grønn.
 - Skjermbilder `fase3c-*` i `/mnt/project-files/frontlinje/skjermbilder/`: nivå 1 med og uten
   frontseksjon, nivå 2, overgangen, nivå 3 med hover, mot nivå 4, et slag som snur fra grønn til gul,
   og fargeblindmodus.
 
 ### Valg jeg tok som du bør se på
 
-- **Hvordan styrke og kontroll gjøres om til −1..+1** står ikke i designet. Jeg valgte
-  (egen − fiende) / (egen + fiende) for styrke og organisasjon (forhold 2 gir +0,33, forhold 3 gir
-  +0,5), og at 20 prosentpoeng kontroll på seks timer er +1. Tallene ligger i `display.json`.
+- **Styrke på logaritmisk skala** (trym, 9. desember 2026): styrke = clamp(log2(egen/fiende) / 2, −1, 1),
+  så 2:1 gir +12,5, 3:1 rundt +20 og 4:1 +25. Organisasjon er (egen − fiende) / (egen + fiende), og
+  20 prosentpoeng kontroll på seks timer er +1 (anslag). Tallene ligger under `battleMeter` i
+  `balance.json` (`balanceVersion` 5), og måleren rundes bort fra 50 så sidene alltid er speilet.
 - **Når slaget snur** betyr at fargen skifter (grønn, gul eller rød).
 - **Frontseksjon** på nivå 1 er sektoren til spillerens formasjoner i slaget. **Operativ gruppe** er
   alle formasjoner i samme sektor til kommandostrukturen kommer i fase 6.

@@ -3,15 +3,16 @@
 //
 //   kampmåler = 50 + 25 × styrke + 15 × kontroll + 10 × organisasjon, rounded, 0–100
 //
-// styrke and organisasjon go from −1 to +1 as (own − enemy) / (own + enemy). kontroll is the
-// change in control over the last six hours, from the player's side, divided by controlScale
-// percentage points and clamped to −1..+1. The meter uses the same numbers as the battle panel;
+// styrke = clamp(log2(own / enemy) / 2, −1, 1): 2:1 gives +12.5, 3:1 about +20 and 4:1 +25.
+// organisasjon goes from −1 to +1 as (own − enemy) / (own + enemy). kontroll is the change in
+// control over the last six hours, from the player's side, divided by controlScale percentage
+// points and clamped to −1..+1. The numbers are in balance.json (battleMeter). The meter uses the same numbers as the battle panel;
 // when an enemy formation in the battle is not identified, the value is marked as uncertain.
 
-import display from '../data/display.json';
+import { BALANCE } from '../sim/balance';
 import type { BattleSample, Side } from '../sim/types';
 
-const M = display.battleMeter;
+const M = BALANCE.battleMeter;
 
 export type MeterBand = 'win' | 'even' | 'lose';
 export type MeterTrend = 'up' | 'down' | 'flat';
@@ -47,11 +48,20 @@ export function balance(own: number, enemy: number): number {
   return sum > 0 ? clamp((own - enemy) / sum, -1, 1) : 0;
 }
 
+/** Strength from the player's side on a log scale: clamp(log2(own / enemy) / 2, −1, 1). */
+export function strengthTerm(own: number, enemy: number): number {
+  if (own <= 0 && enemy <= 0) return 0;
+  if (own <= 0) return -1;
+  if (enemy <= 0) return 1;
+  return clamp(Math.log2(own / enemy) / M.strengthLog2Divisor, -1, 1);
+}
+
 /** The formula itself, with every input already from −1 to +1. */
 export function meterFormula(strength: number, control: number, org: number): number {
   const w = M.weights;
-  const v = 50 + w.strength * clamp(strength, -1, 1) + w.control * clamp(control, -1, 1) + w.org * clamp(org, -1, 1);
-  return clamp(Math.round(v), 0, 100);
+  const d = w.strength * clamp(strength, -1, 1) + w.control * clamp(control, -1, 1) + w.org * clamp(org, -1, 1);
+  // Rounded away from 50, so the two sides always read 100 minus each other.
+  return clamp(50 + Math.sign(d) * Math.round(Math.abs(d) + 1e-9), 0, 100);
 }
 
 /** Colour band: green over 55, yellow from 45 to 55, red under 45. */
@@ -70,7 +80,7 @@ function valueAt(b: MeterBattle, player: Side, sample: BattleSample | undefined,
   const sign = b.attacker === player ? 1 : -1;
   const r = Math.max(0, (sample?.ratio ?? ratio) / 10_000);
   // Strength from the player's side: the attacker's ratio, or its inverse for the defender.
-  const strength = sign * balance(r, 1);
+  const strength = sign * strengthTerm(r, 1);
   let control = 0;
   let org = 0;
   if (sample) {
