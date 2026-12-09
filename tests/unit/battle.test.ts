@@ -8,7 +8,8 @@ import { layerControlFactor, linesFromTrenches, linesTakenAt, provinceLines } fr
 import { packEvents, unpackEvents } from '../../src/sim/combatEvents';
 import { enqueueOrder } from '../../src/sim/orders';
 import { moveBattalion } from '../../src/sim/placement';
-import { deserializeState, serializeState, stateChecksum } from '../../src/sim/save';
+import { battleMeter } from '../../src/render/battleMeter';
+import { deserializeState, serializeState, stateChecksum, SAVE_VERSION } from '../../src/sim/save';
 import { createGameState } from '../../src/sim/state';
 import { droneHitPct, inArtilleryRange } from '../../src/sim/support';
 import { runTicks, step } from '../../src/sim/tick';
@@ -526,9 +527,46 @@ describe('saves', () => {
     for (const u of Object.values(raw['units'] as Record<string, Record<string, unknown>>)) for (const k of ['mission', 'firedAt', 'stance', 'posture', 'slots', 'slotsProvince']) delete u[k];
     for (const b of Object.values(raw['battles'] as Record<string, Record<string, unknown>>)) for (const k of ['id', 'phase', 'phaseStartTick', 'timeline', 'lines', 'linesTaken', 'detected', 'outcome', 'history', 'log', 'supportFire', 'sorties', 'droneHits', 'reserves', 'attackType']) delete b[k];
     const s = deserializeState(JSON.stringify(raw));
-    expect(s.saveVersion).toBe(4);
+    expect(s.saveVersion).toBe(SAVE_VERSION);
     expect(s.battles[x.target]!.phase).toBe('assault');
     runTicks(s, 10);
     expect(Object.values(s.units).every((u) => Array.isArray(u.slots))).toBe(true);
+  });
+
+  it('loads a version 4 save: battle samples get the control percentage', () => {
+    const x = setup(19, 'mechanized');
+    runTicks(x.s, 20);
+    const raw = JSON.parse(serializeState(x.s)) as Record<string, unknown>;
+    raw['saveVersion'] = 4;
+    for (const b of Object.values(raw['battles'] as Record<string, { history: Record<string, unknown>[] }>)) for (const h of b.history) delete h['control'];
+    const s = deserializeState(JSON.stringify(raw));
+    expect(s.saveVersion).toBe(SAVE_VERSION);
+    const b = s.battles[x.target]!;
+    expect(b.history.length).toBeGreaterThan(0);
+    expect(b.history.every((h) => h.control === s.provinces[x.target]!.controlPct)).toBe(true);
+    runTicks(s, 5);
+    expect(s.battles[x.target]?.history.at(-1)?.control ?? s.provinces[x.target]!.controlPct).toBeGreaterThanOrEqual(0);
+  });
+
+  it('records the control percentage in every battle sample', () => {
+    const x = setup(20, 'mechanized', 50_000, 0);
+    runTicks(x.s, 30);
+    const b = x.s.battles[x.target] ?? x.s.endedBattles.at(-1)!;
+    expect(b.history.length).toBeGreaterThan(0);
+    for (let i = 1; i < b.history.length; i++) expect(b.history[i]!.control).toBeGreaterThanOrEqual(b.history[i - 1]!.control);
+  });
+});
+
+describe('battle meter on a simulated battle (docs/kamp.md, section 14)', () => {
+  it('is green for the side that wins and red for the side that loses, and reads only', () => {
+    const x = setup(21, 'mechanized');
+    runTicks(x.s, 18);
+    const b = x.s.battles[x.target] ?? x.s.endedBattles.at(-1)!;
+    const before = stateChecksum(x.s);
+    const ua = battleMeter(b, 'UA', () => true);
+    const ru = battleMeter(b, 'RU', () => true);
+    expect(stateChecksum(x.s)).toBe(before);
+    expect(ua.value).toBeGreaterThan(55);
+    expect(ru.value).toBeLessThan(45);
   });
 });

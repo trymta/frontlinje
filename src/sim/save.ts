@@ -4,7 +4,7 @@
 import type { GameState } from './types';
 
 /** Bump when the GameState format changes, and add a migration (chapter 67.9). */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export function serializeState(state: GameState): string {
   return JSON.stringify(state);
@@ -13,6 +13,7 @@ export function serializeState(state: GameState): string {
 export function deserializeState(json: string): GameState {
   const state = JSON.parse(json) as GameState;
   if (state.saveVersion === 3) migrate3to4(state as unknown as Record<string, unknown>);
+  if (state.saveVersion === 4) migrate4to5(state);
   if (state.saveVersion !== SAVE_VERSION) {
     throw new Error(`save version ${state.saveVersion} is not supported (expected ${SAVE_VERSION})`);
   }
@@ -70,4 +71,16 @@ function migrate3to4(raw: Record<string, unknown>): void {
     });
   }
   s.saveVersion = 4;
+}
+
+/**
+ * Version 4 → 5 (phase 3c): battle samples carry the control percentage for the battle meter.
+ * Old samples get the province's current control, so the trend starts flat.
+ */
+function migrate4to5(s: GameState): void {
+  for (const b of [...Object.values(s.battles), ...s.endedBattles]) {
+    const control = s.provinces[b.province]?.controlPct ?? 0;
+    for (const h of b.history) (h as { control?: number }).control ??= control;
+  }
+  s.saveVersion = 5;
 }

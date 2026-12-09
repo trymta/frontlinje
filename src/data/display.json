@@ -1,0 +1,27 @@
+{
+  "_comment": "Numbers for the map display (docs/kamp.md, section 14). Graphics only: nothing here changes the simulation.",
+  "zoom": {
+    "_comment": "View width in km at the middle of each zoom level 1-5. Between two levels the level is interpolated on a log scale.",
+    "levelKm": [1600, 300, 55, 10, 1.5],
+    "minKm": 5,
+    "maxKm": 3500,
+    "tiltDeg": { "flatUntilLevel": 2, "fullAtLevel": 3, "max": 35 },
+    "paper": { "fullUntilLevel": 1, "goneAtLevel": 3 },
+    "opGroupsBelowLevel": 1.5,
+    "battalionsFromLevel": 2.4,
+    "companiesFromLevel": 3.4,
+    "platesFadeFromLevel": 3.4,
+    "platesFadeToLevel": 4,
+    "meterFromLevel": 1.5,
+    "meterToLevel": 3.8
+  },
+  "battleMeter": {
+    "_comment": "kampmåler = 50 + 25 x styrke + 15 x kontroll + 10 x organisasjon (section 14). Strength and organisation are mapped to -1..+1 as (own - enemy) / (own + enemy); control change is divided by controlScale percentage points.",
+    "weights": { "strength": 25, "control": 15, "org": 10 },
+    "controlScale": 20,
+    "trendHours": 6,
+    "trendDeadband": 3,
+    "greenAbove": 55,
+    "redBelow": 45
+  }
+}

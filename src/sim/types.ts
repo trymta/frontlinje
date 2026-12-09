@@ -274,6 +274,8 @@ export interface BattleSample {
   /** Average organisation of the formations in the width, hundredths. */
   orgAttacker: number;
   orgDefender: number;
+  /** The province's control percentage (0–100) at the sample, for the battle meter's trend. */
+  control: number;
 }
 
 /** One line of the battle's event log: a combat event worth showing in the panel. */
