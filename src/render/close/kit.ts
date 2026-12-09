@@ -21,12 +21,12 @@ export function kitOf(u: Pick<UnitView, 'type' | 'symbol'>): Kit {
 }
 
 /**
- * Vehicles of one battalion by class: the kit times the equipment fill (basis points), rounded.
+ * Vehicles of one battalion by class: the kit times the equipment fill (percent, as in UnitView), rounded.
  * The order is fixed so the same vehicle keeps its place.
  */
 export function battalionVehicles(u: Pick<UnitView, 'type' | 'symbol' | 'equipmentFill'>): { cls: VehicleClass; n: number }[] {
   const kit = kitOf(u);
-  const fill = Math.max(0, Math.min(10_000, u.equipmentFill)) / 10_000;
+  const fill = Math.max(0, Math.min(100, u.equipmentFill)) / 100;
   const out: { cls: VehicleClass; n: number }[] = [];
   for (const cls of VEHICLE_CLASSES) {
     const full = kit[cls] ?? 0;

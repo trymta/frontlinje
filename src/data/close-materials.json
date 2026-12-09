@@ -12,14 +12,14 @@
     { "id": "track", "source": "polyhaven/gravel_road", "metres": 4, "tint": "#ffffff" },
     { "id": "water", "source": "polyhaven/asphalt_pit_lane", "metres": 8, "tint": "#6a8a98", "roughness": 0.08 },
     { "id": "military", "source": "polyhaven/rocks_ground_02", "metres": 5, "tint": "#ffffff" },
-    { "id": "snow", "source": "polyhaven/snow_field_aerial", "metres": 10, "tint": "#ffffff" },
+    { "id": "snow", "source": "polyhaven/snow_field_aerial", "metres": 24, "tint": "#f4f2ee", "gain": 1.55, "roughness": 0.85 },
     { "id": "burned", "source": "polyhaven/burned_ground_01", "metres": 4, "tint": "#ffffff" },
     { "id": "mud", "source": "polyhaven/aerial_mud_1", "metres": 8, "tint": "#8a7a68" }
   ],
   "ground": {
     "summer": ["ploughed", "wheat", "green", "rowcrop", "meadow", "forest", "yard", "asphalt", "track", "water", "military"],
     "autumn": ["ploughed", "rowcrop", "meadow", "rowcrop", "meadow", "forest", "yard", "asphalt", "track", "water", "military"],
-    "winter": ["snow", "snow", "snow", "snow", "snow", "forest", "snow", "asphalt", "snow", "water", "snow"],
+    "winter": ["snow", "snow", "snow", "snow", "snow", "snow", "snow", "asphalt", "snow", "water", "snow"],
     "mud": ["mud", "mud", "green", "mud", "meadow", "forest", "mud", "asphalt", "mud", "water", "mud"]
   },
   "buildings": {

@@ -29,8 +29,8 @@ function unit(over: Partial<UnitView> = {}): UnitView {
     echelon: 'brigade',
     men: 500,
     menFull: 500,
-    manning: 10_000,
-    equipmentFill: 10_000,
+    manning: 100,
+    equipmentFill: 100,
     org: 100,
     sector: 's',
     commander: null,
@@ -88,7 +88,7 @@ describe('figures on level 5', () => {
 
   it('shows only vehicles the battalion has, times its equipment fill', () => {
     const c = new Choreography(env);
-    const u = unit({ type: 'infantry', symbol: 'motorized', equipmentFill: 5_000 });
+    const u = unit({ type: 'infantry', symbol: 'motorized', equipmentFill: 50 });
     c.sync([u], [], VIEW, 0, CAPS);
     expect(c.vehicles.some((v) => v.cls === 'mbt')).toBe(false);
     const want = battalionVehicles(u).reduce((n, x) => n + x.n, 0);
@@ -144,7 +144,7 @@ describe('figures on level 5', () => {
     const c = new Choreography(env);
     c.sync([unit({ type: 'tank', symbol: 'tank' })], [], VIEW, 0, CAPS);
     const before = c.vehicles.length;
-    const u = unit({ type: 'tank', symbol: 'tank', equipmentFill: 9_000 });
+    const u = unit({ type: 'tank', symbol: 'tank', equipmentFill: 90 });
     c.sync([u], [], VIEW, 1000, CAPS, 1000);
     c.play([{ id: 2, tick: 1, subTick: 0, battle: 'B', type: 'vehicle_destroyed', source: null, target: 'u1', province: 'A', anchor: 'f:B:0', magnitude: 1, equipment: 'tank' }], 1000, 1000);
     run(c, 1000, 3000);

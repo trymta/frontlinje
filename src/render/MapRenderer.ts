@@ -177,8 +177,9 @@ export class MapRenderer {
     const rivers = this.buildRivers();
     const coast = this.buildCoast();
     this.scene.add(roads, rivers, coast);
-    // Drawn for real by the close view on levels 4 and 5.
-    this.groundObjects = [borders.hromada, borders.raion, roads, rivers, coast];
+    // Drawn for real by the close view on levels 4 and 5 (borders and the front line would float
+    // flat over the relief there; the trenches mark the front instead).
+    this.groundObjects = [borders.hromada, borders.raion, borders.oblast, borders.country, roads, rivers, coast];
     this.frontOld = this.addLines([], COLORS.grease, 3.0, 9, 0);
     this.frontOld.material.transparent = true;
     this.scene.add(this.frontOld);
@@ -1015,6 +1016,8 @@ export class MapRenderer {
         m.needsUpdate = true;
       }
       for (const o of this.groundObjects) o.visible = a < 0.6;
+      this.frontLines.visible = a < 0.6;
+      if (a >= 0.6) this.frontOld.visible = false;
       this.renderer.setClearColor(COLORS.waterPaper, closeActive(this.level) ? ground : 1);
     }
     // The figures and effects of the map give way to the close view's soldiers and vehicles.
@@ -1185,7 +1188,7 @@ export class MapRenderer {
     this.fillMaterial.uniforms['uTime']!.value = this.seconds();
     const ft = Math.min(1, (now - this.frontFadeStart) / 1000);
     this.frontOld.material.opacity = 1 - ft;
-    this.frontOld.visible = ft < 1;
+    this.frontOld.visible = ft < 1 && closeAmount(this.level) < 0.6;
     this.frontLines.material.opacity = this.controlSeen ? 0.25 + 0.75 * ft : 1;
     if (this.followUnitId) {
       const c = this.close?.unitCentre(this.followUnitId) ?? this.figures.positionOf(this.followUnitId, 0) ?? null;

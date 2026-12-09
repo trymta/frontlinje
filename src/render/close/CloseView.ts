@@ -421,7 +421,7 @@ export class CloseView {
     if (moved) this.syncChoreo();
     const gameMin = this.gameTick * 60;
     this.choreo.update(now, gameMin, this.inView, this.caps());
-    const scale = Math.pow(Math.min(2.5, Math.max(1, this.viewM / 500)), 0.6);
+    const scale = Math.pow(Math.min(3, Math.max(1, this.viewM / 250)), 0.7);
     this.figures.setShadows(shadows);
     this.figures.draw(this.choreo, { origin: [ox, oy], height: (x, y) => this.terrain.height(x, y), camera: c, now, scale, rings: this.settings.rings, blood: this.settings.blood, night: this.night });
     this.audio.update(now, this.choreo.effects, this.where, this.viewM);

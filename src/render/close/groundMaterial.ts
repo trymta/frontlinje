@@ -57,7 +57,8 @@ export async function loadGroundTextures(base: string): Promise<GroundTextures> 
   const [albedo, normal, roughness] = await Promise.all([loadStrip(`${base}assets/terrain/albedo.jpg`, n, true), loadStrip(`${base}assets/terrain/normal.jpg`, n, false), loadStrip(`${base}assets/terrain/roughness.jpg`, n, false)]);
   const lutData = new Float32Array(16 * 2 * 4);
   LAYERS.forEach((l, i) => {
-    const c = new THREE.Color(l.tint);
+    // gain: brightens a texture whose photo is darker than the ground should look (snow).
+    const c = new THREE.Color(l.tint).multiplyScalar((l as { gain?: number }).gain ?? 1);
     // Row 0: metres, r, g, b (tint in linear colour). Row 1: roughness override.
     lutData.set([l.metres, c.r, c.g, c.b], i * 4);
     lutData.set([(l as { roughness?: number }).roughness ?? -1, 0, 0, 0], (16 + i) * 4);
