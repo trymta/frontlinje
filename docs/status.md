@@ -1,5 +1,76 @@
 # Status mellom øktene
 
+## Fase 3c, økt 1: zoomnivå 1 til 3, brikker og kampmåler (desember 2026)
+
+**Modell og innsats:** Opus 5.5 i Claude Code på nett, én økt (med en pause og kontekstoppsummering
+underveis). Kapittel 71 anbefaler opus på high for 3c.
+
+Fase 3c er delt i flere økter, slik seksjon 15 i docs/kamp.md åpner for. Denne økten tok nivå 1 til 3,
+kampmåleren, brikkene og kartanimasjonene med pri A i 25.14. Nivå 4 og 5 kommer i neste økt.
+
+### Gjort
+
+- **Fem zoomnivåer som ett tall** (`src/render/zoom.ts`): nivået regnes fra synlig bredde med
+  logaritmisk interpolasjon mellom 1 600, 300, 55, 10 og 1,5 km (tallene i `src/data/display.json`).
+  Alle overganger er funksjoner av nivået, så zoomen hopper aldri. Zoomen går nå fra 3 500 til 5 km.
+- **Kamera med vipp** (kapittel 27): perspektivkamera som ser rett ned på nivå 1 og 2 og vipper til
+  35 grader ved nivå 3. Plukking, boksvalg, panorering og zoom mot musepekeren treffer bakken med en
+  stråle, så de virker med vipp.
+- **Papiret tones ut mellom nivå 1 og 3**: gulnet papir med korn og fibre på nivå 1, og fra nivå 2
+  til 3 kommer åkre med skogbelter (rutenett vridd per provins), skog, myr og kvartaler i byene.
+  Fronten er en tykk fettstiftstrek på papiret og blir tynnere på terrenget. Alt er prosedyrisk
+  plassholder til terrengflisene kommer.
+- **Kampmåleren** (`src/render/battleMeter.ts`): formelen fra seksjon 14 sett fra spillerens side.
+  Styrke og organisasjon går fra −1 til +1 som (egen − fiende) / (egen + fiende), og kontroll er
+  endringen siste seks timer delt på 20 prosentpoeng. Grønn over 55, gul 45–55, rød under 45, ring
+  som fylles, trendpil, puls og kort animasjon når fargen skifter, tilde og uskarp ring når en
+  fiendtlig formasjon i slaget ikke er identifisert, og fargeblindmodus (blå og oransje, stiplet ring
+  når det går dårlig) med en avkrysning øverst. På nivå 1 er det én samlet måler per frontseksjon
+  (vektet etter bataljoner i frontbredden), og på nivå 4 krymper den til et lite merke.
+- **Brikkene**: på nivå 1 ett merke per operativ gruppe (alle formasjoner i en sektor, med navn), og
+  fiendens oppdagede enheter samlet per område. På nivå 2 og 3 metallplater med preget symbol,
+  statusikoner (reserve, utmattet, og plass til lite forsyning og omringet) og en hover-ramme med
+  navn, kommandør, styrke, utstyr, organisasjon, moral og ordre.
+- **Kartanimasjoner med pri A**: platene glir til ny plass (MAP-01), offensivpiler vokser fram
+  (MAP-02), måleren teller og fargen glir (MAP-03), fronten tones over på ett sekund (MAP-04),
+  provinsen skifter farge med en vask fra der angrepet kom (MAP-05), et stempel når en linje tas
+  (MAP-06, støttepunkter kommer i økt 4), langsom puls ved slag (MAP-10), ring ved valg (MAP-11),
+  ordre som blyantstrek (MAP-12), og platene tones ut mot nivå 4 mens kompaniene fylles inn (MAP-14).
+  En omstridt provins fylles nå med angriperens farge fra grensen den angripes fra, så langt som
+  kontrollen, i stedet for striper.
+- **Simuleringen:** hver prøve i slagets historikk har kontrollprosenten, så måleren kan regne
+  endringen siste seks timer. `SAVE_VERSION` 5 med migrering fra 4. UnitView har kommandøren.
+
+### Port for økten
+
+- Nye tester: `tests/unit/display.test.ts` (20: formelen, fargene, sett fra begge sider, trend,
+  snuoperasjon, tilde, fargeblind, frontseksjon, zoomnivåene og overgangene) og tre i
+  `tests/unit/battle.test.ts` (kontroll i prøvene, lagring fra versjon 4, og at måleren er grønn for
+  den som vinner et simulert slag og ikke endrer staten). 225 tester grønne, og `npm run check` er grønn.
+- Skjermbilder `fase3c-*` i `/mnt/project-files/frontlinje/skjermbilder/`: nivå 1 med og uten
+  frontseksjon, nivå 2, overgangen, nivå 3 med hover, mot nivå 4, et slag som snur fra grønn til gul,
+  og fargeblindmodus.
+
+### Valg jeg tok som du bør se på
+
+- **Hvordan styrke og kontroll gjøres om til −1..+1** står ikke i designet. Jeg valgte
+  (egen − fiende) / (egen + fiende) for styrke og organisasjon (forhold 2 gir +0,33, forhold 3 gir
+  +0,5), og at 20 prosentpoeng kontroll på seks timer er +1. Tallene ligger i `display.json`.
+- **Når slaget snur** betyr at fargen skifter (grønn, gul eller rød).
+- **Frontseksjon** på nivå 1 er sektoren til spillerens formasjoner i slaget. **Operativ gruppe** er
+  alle formasjoner i samme sektor til kommandostrukturen kommer i fase 6.
+- **Måleren bruker samme styrkeforhold som kamppanelet.** Villedning kommer senere.
+- Fiendens oppdagede enheter på nivå 1 samles i ruter på 250 km, fordi sektoren deres er ukjent.
+
+### Gjenstår (neste økter i 3c)
+
+- Nivå 4 og 5: terreng i fliser med høydedata, bygninger fra OpenStreetMap, instanserte trær,
+  soldater og kjøretøy fra bataljonenes utstyr, kampkoreografi, tap etter seksjon 28, kamera med
+  dreiing, kompass, lås og fotomodus, lyd etter zoom, WebGPU med WebGL 2 som reserve, tre
+  grafikknivåer, og testen av at simuleringen gir samme resultat med nivå 5 åpent og lukket.
+- Ikonene for lite forsyning og omringet vises når forsyningen kommer i fase 5.
+- 60 bilder i sekundet må måles på en maskin med skjermkort.
+
 ## Fase 3b: Slag og animasjon (desember 2026)
 
 **Modell og innsats:** Opus 5.5 på high i Claude Code på nett, én økt (med kontekstoppsummeringer
