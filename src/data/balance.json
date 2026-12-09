@@ -1,5 +1,5 @@
 {
-  "balanceVersion": 4,
+  "balanceVersion": 5,
   "comment": "Start values from Formler og startverdier in docs/design.md and chapter 4, 5 and 8 in docs/spilldesign.md. Factors are fixed point with 10000 = 1.0; percentages and levels in hundredths where noted. Values marked as estimates in the comments are not in the design documents. Tuned in phase 10.",
   "movement": {
     "terrain": {
@@ -342,5 +342,19 @@
     "badWeatherRangePct": 50,
     "satelliteRangeKm": 60,
     "satelliteMinBattalions": 6
+  },
+  "battleMeter": {
+    "comment": "Battle meter from 0 to 100 (docs/kamp.md, section 14). Graphics only: read by the map, never by the simulation. meter = 50 + 25 x strength + 15 x control + 10 x organisation. strength = clamp(log2(own / enemy) / strengthLog2Divisor, -1, 1), so 2:1 gives +12.5, 3:1 about +20 and 4:1 +25 (trym, 9 December 2026). Organisation is (own - enemy) / (own + enemy). Control is the change over trendHours divided by controlScale percentage points (estimate).",
+    "weights": {
+      "strength": 25,
+      "control": 15,
+      "org": 10
+    },
+    "strengthLog2Divisor": 2,
+    "controlScale": 20,
+    "trendHours": 6,
+    "trendDeadband": 3,
+    "greenAbove": 55,
+    "redBelow": 45
   }
 }

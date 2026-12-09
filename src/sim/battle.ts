@@ -129,8 +129,8 @@ export function advancePhase(state: GameState, battle: Battle, skipToAssault: bo
 }
 
 /** Record one hour for the graph. Older samples are thinned so a long battle keeps its whole shape. */
-export function sampleHistory(battle: Battle, tick: number, ratio: number, orgAttacker: number, orgDefender: number, max = 240): void {
-  battle.history.push({ tick, ratio, orgAttacker, orgDefender });
+export function sampleHistory(battle: Battle, tick: number, ratio: number, orgAttacker: number, orgDefender: number, control: number, max = 240): void {
+  battle.history.push({ tick, ratio, orgAttacker, orgDefender, control });
   if (battle.history.length > max) battle.history = battle.history.filter((_, i) => i % 2 === 0 || i === battle.history.length - 1);
 }
 

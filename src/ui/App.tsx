@@ -13,6 +13,8 @@ import { BattlePanel } from './BattlePanel';
 import { unpackEvents } from '../sim/combatEvents';
 import { PlanPanel } from './PlanPanel';
 import { unitName } from './unitNames';
+import { UnitHoverCard } from './UnitHoverCard';
+import type { MeterReading } from '../render/battleMeter';
 
 declare global {
   interface Window {
@@ -69,6 +71,8 @@ export function App() {
   const [selectedUnits, setSelectedUnits] = useState<ReadonlySet<string>>(new Set());
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+  const [plateHover, setPlateHover] = useState<{ units: UnitView[]; box: DOMRect; container: DOMRect } | null>(null);
+  const [colorBlind, setColorBlind] = useState<boolean>(() => localStorage.getItem('frontlinje.colorBlind') === '1');
   const [moveMode, setMoveMode] = useState(false);
   const [attackMode, setAttackMode] = useState<AttackType | null>(null);
   const [planDraft, setPlanDraft] = useState<PlanDraft | null>(null);
@@ -282,8 +286,21 @@ export function App() {
         },
         tooltip,
         etaLabel,
+        onPlateHover: (list, box) => setPlateHover(list && box && mapEl.current ? { units: list, box, container: mapEl.current.getBoundingClientRect() } : null),
+        groupLabel: (_side, sector) => {
+          const key = `sector.${sector}`;
+          const label = translate(langRef.current, key);
+          return label === key ? '' : label;
+        },
       },
       overlay: {
+        meterTitle: (b, reading: MeterReading) => {
+          const l = langRef.current;
+          const parts = [translate(l, `meter.${reading.band}`)];
+          if (reading.trend !== 'flat') parts.push(translate(l, `meter.${reading.trend}`));
+          if (reading.uncertain) parts.push(translate(l, 'meter.uncertain'));
+          return `${map.provinces[provinceIdx.current.get(b.province) ?? -1]?.name ?? b.province}\n${translate(l, 'meter.title', { value: reading.uncertain ? `~${reading.value}` : reading.value, state: parts.join(', ') })}`;
+        },
         onBattleClick: (id) => {
           setSelected(id);
           r.select(id);
@@ -327,6 +344,11 @@ export function App() {
       rendererRef.current = null;
     };
   }, [map, orderMoveTo, orderAttackAt, togglePlanProvince, queryRoute, selectUnits, sendOrder, etaLabel, ownerOf]);
+
+  useEffect(() => {
+    localStorage.setItem('frontlinje.colorBlind', colorBlind ? '1' : '0');
+    rendererRef.current?.setColorBlind(colorBlind);
+  }, [colorBlind, map]);
 
   useEffect(() => {
     langRef.current = lang;
@@ -587,10 +609,15 @@ export function App() {
         }}
         playerSide={playerSide}
         setPlayerSide={setPlayerSide}
+        colorBlind={colorBlind}
+        setColorBlind={setColorBlind}
       />
       <div className={moveMode || activeAttack || activeDraft ? `map picking${activeAttack ? ' attacking' : ''}` : 'map'} ref={mapEl}>
         {!map && !error && <div className="loading">{t('app.loading')}</div>}
         {error && <div className="loading error">{error}</div>}
+        {plateHover && (
+          <UnitHoverCard t={t} lang={lang} units={plateHover.units} box={plateHover.box} container={plateHover.container} provinceName={provinceName} etaLabel={etaLabel} />
+        )}
         {hoveredProvince && (
           <div className="hover-name">
             {hoveredProvince.name} · {t(`oblast.${hoveredProvince.oblast}`)}

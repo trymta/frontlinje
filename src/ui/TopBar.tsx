@@ -14,9 +14,11 @@ interface Props {
   setScenarioId: (id: string) => void;
   playerSide: Side;
   setPlayerSide: (s: Side) => void;
+  colorBlind: boolean;
+  setColorBlind: (on: boolean) => void;
 }
 
-export function TopBar({ t, lang, setLang, clock, sendOrder, scenarioId, scenarioIds, setScenarioId, playerSide, setPlayerSide }: Props) {
+export function TopBar({ t, lang, setLang, clock, sendOrder, scenarioId, scenarioIds, setScenarioId, playerSide, setPlayerSide, colorBlind, setColorBlind }: Props) {
   const speed = clock?.speed ?? 1;
   const paused = clock?.paused ?? true;
   const setSpeed = (s: number) => sendOrder({ type: 'setSpeed', speed: Math.min(5, Math.max(1, s)) as Speed });
@@ -76,6 +78,10 @@ export function TopBar({ t, lang, setLang, clock, sendOrder, scenarioId, scenari
           {paused ? t('clock.resume') : t('clock.pause')}
         </button>
       </div>
+      <label className="field colorblind" title={t('menu.colorBlind')}>
+        <input type="checkbox" checked={colorBlind} onChange={(e) => setColorBlind(e.target.checked)} />
+        <span>{t('menu.colorBlind')}</span>
+      </label>
       <label className="field lang">
         <span>{t('menu.language')}</span>
         <select value={lang} onChange={(e) => setLang(e.target.value as Lang)}>

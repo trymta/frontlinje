@@ -19,6 +19,45 @@ export interface PlateSpec {
   moving: boolean;
   /** Every formation in the stack is dug in: a trench line under the plate. */
   dug?: boolean;
+  /** Small status icons (section 14): in reserve, exhausted, low supply, encircled. */
+  status?: PlateStatus;
+}
+
+export interface PlateStatus {
+  reserve?: boolean;
+  exhausted?: boolean;
+  /** Needs the supply system (phase 5); shown when the worker sends it. */
+  lowSupply?: boolean;
+  encircled?: boolean;
+}
+
+/** Status icons in a column left of the plate, 7 px each. */
+function statusIcons(st: PlateStatus | undefined, x: number, y: number): string {
+  if (!st) return '';
+  const out: string[] = [];
+  let cy = y;
+  const next = () => {
+    const v = cy;
+    cy += 8;
+    return v;
+  };
+  if (st.encircled) {
+    const yy = next();
+    out.push(`<circle cx="${x}" cy="${yy}" r="3.2" fill="none" stroke="#B23A2E" stroke-width="1.6"/>`);
+  }
+  if (st.lowSupply) {
+    const yy = next();
+    out.push(`<path d="M${x} ${yy - 3.5}L${x + 3.5} ${yy + 3}H${x - 3.5}Z" fill="#C9A227" stroke="${COLORS.ink}" stroke-width="0.7"/>`);
+  }
+  if (st.exhausted) {
+    const yy = next();
+    out.push(`<text x="${x}" y="${yy + 3}" font-size="7.5" font-weight="700" text-anchor="middle" fill="${COLORS.ink}">z</text>`);
+  }
+  if (st.reserve) {
+    const yy = next();
+    out.push(`<text x="${x}" y="${yy + 3}" font-size="7" font-weight="700" text-anchor="middle" fill="${COLORS.ink}">R</text>`);
+  }
+  return out.join('');
 }
 
 const ECHELON_MARK: Record<string, string> = {
@@ -68,24 +107,37 @@ function symbolPath(symbol: string, x: number, y: number): string {
 const sideColor = (side: 'UA' | 'RU') => (side === 'UA' ? COLORS.ukraine : COLORS.russia);
 const sideFill = (side: 'UA' | 'RU') => (side === 'UA' ? '#C9D3E0' : '#E2CCC6');
 
-/** SVG markup for a plate. 38 × 40 px including the echelon mark, count badge and bars. */
+/** Left edge of the 30 px plate inside the SVG: the margin holds the status icons. */
+export const PLATE_LEFT = 12;
+/** Width of the plate SVG. */
+export const PLATE_SVG_W = 46;
+
+/** SVG markup for a plate. 46 × 40 px including the echelon mark, count badge and bars. */
 export function plateSvg(p: PlateSpec): string {
-  const W = 38;
+  const W = 46;
   const H = 40;
-  const ox = 4; // plate left
+  const ox = PLATE_LEFT; // plate left (status icons go in the margin)
   const oy = 9; // plate top
   const stroke = sideColor(p.side);
   const fill = sideFill(p.side);
   const ring = p.selected ? COLORS.brass : 'none';
+  // A small metal plate with an embossed symbol (section 14, staff room style in chapter 36).
+  const gid = `m${p.side}`;
+  const defs =
+    `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0.35" y2="1">` +
+    `<stop offset="0" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="0.45" stop-color="${fill}" stop-opacity="0"/>` +
+    `<stop offset="1" stop-color="#000000" stop-opacity="0.18"/></linearGradient></defs>`;
   let frame: string;
   if (p.own) {
-    frame = `<rect x="${ox}" y="${oy}" width="30" height="22" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+    frame =
+      `<rect x="${ox}" y="${oy}" width="30" height="22" rx="1.5" fill="${fill}" stroke="${stroke}" stroke-width="2"/>` +
+      `<rect x="${ox + 1}" y="${oy + 1}" width="28" height="20" rx="1" fill="url(#${gid})"/>`;
     if (p.selected) frame = `<rect x="${ox - 3}" y="${oy - 3}" width="36" height="28" rx="3" fill="none" stroke="${ring}" stroke-width="2.5"/>` + frame;
   } else {
     const cx = ox + 15;
     const cy = oy + 11;
     const pts = `${cx},${cy - 13} ${cx + 15},${cy} ${cx},${cy + 13} ${cx - 15},${cy}`;
-    frame = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+    frame = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="2"/><polygon points="${pts}" fill="url(#${gid})"/>`;
     if (p.selected)
       frame = `<polygon points="${cx},${cy - 17} ${cx + 19},${cy} ${cx},${cy + 17} ${cx - 19},${cy}" fill="none" stroke="${ring}" stroke-width="2.5"/>` + frame;
   }
@@ -106,8 +158,12 @@ export function plateSvg(p: PlateSpec): string {
   const dug = p.dug ? `<path d="M${ox} ${oy + 35}H${ox + 30}M${ox + 4} ${oy + 35}v-2M${ox + 11} ${oy + 35}v-2M${ox + 18} ${oy + 35}v-2M${ox + 25} ${oy + 35}v-2" stroke="${COLORS.road}" stroke-width="1.6" fill="none"/>` : '';
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
+    defs +
     frame +
+    // Embossed: a light copy of the symbol half a pixel down and right.
+    `<g transform="translate(0.6 0.6)" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="1.3" fill="none" color="#FFFFFF" stroke-linecap="round">${symbol}</g>` +
     `<g stroke="${COLORS.ink}" stroke-width="1.3" fill="none" color="${COLORS.ink}" stroke-linecap="round">${symbol}</g>` +
+    statusIcons(p.status, 5, oy + 3) +
     `<text x="${ox + 15}" y="${oy - 2}" font-size="7.5" font-weight="700" text-anchor="middle" fill="${COLORS.ink}" letter-spacing="0.5">${mark}</text>` +
     bars +
     badge +

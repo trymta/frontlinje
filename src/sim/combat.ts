@@ -576,7 +576,7 @@ function resolveBattle(state: GameState, battle: Battle, p: Province, attackers:
   const ratio = def.length ? (sumDefRatio > 0 ? divRound(sumAttRatio * ONE, sumDefRatio) : 100 * ONE) : 100 * ONE;
   battle.ratio = Math.min(ratio, 100 * ONE);
   battle.modifiers = mods;
-  sampleHistory(battle, state.tick, battle.ratio, orgA, orgD);
+  sampleHistory(battle, state.tick, battle.ratio, orgA, orgD, state.provinces[battle.province]!.controlPct);
   if (phase === 'buildup') return;
 
   // Artillery fires: from the artillery places, into the defenders' (or attackers') positions.

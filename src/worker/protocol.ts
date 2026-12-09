@@ -62,6 +62,8 @@ export interface UnitView {
   equipmentFill: number;
   org: number;
   sector: string;
+  /** Person id (generals.json) of the formation's commander, or of its sector's commander. */
+  commander: string | null;
   province: string;
   /** Province the unit is moving into, or null. */
   legTo: string | null;

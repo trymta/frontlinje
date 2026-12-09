@@ -1,7 +1,7 @@
 // Figures below the formation plates (docs/kamp.md, sections 2 and 3), placeholder graphics.
 //
-// - Tactical zoom (view under 150 km): one figure per battalion on its anchor point.
-// - Close zoom (under 50 km): two to four company figures per battalion; tank battalions as
+// - Tactical zoom (from level 2.4, about 150 km): one figure per battalion on its anchor point.
+// - Close zoom (from level 3.4, about 30 km): two to four company figures per battalion; tank battalions as
 //   single vehicles.
 // When the player zooms in, the formation splits: the figures glide out from the formation to
 // their places; zooming out they glide back. On the march the battalions follow the leg as a
@@ -16,10 +16,9 @@ import type { UnitView } from '../worker/protocol';
 import { anchorPosition, listAnchors } from './anchorPos';
 import { makeShapeMesh, rgba, SHAPE, type RGBA } from './BattleFxLayer';
 import { COLORS } from './palette';
+import { figureDetail } from './zoom';
 
 const MAX = 6000;
-export const TACTICAL_KM = 150;
-export const CLOSE_KM = 50;
 const SPLIT_MS = 450;
 
 const SIDE: Record<'UA' | 'RU', RGBA> = { UA: rgba(COLORS.ukraine), RU: rgba(COLORS.russia) };
@@ -92,9 +91,9 @@ export class FigureLayer {
     this.dirty = true;
   }
 
-  /** Zoom level from the view width: 0 formations only, 1 battalions, 2 companies. */
-  setView(km: number, unitsPerPx: number, now: number): void {
-    const level = km < CLOSE_KM ? 2 : km < TACTICAL_KM ? 1 : 0;
+  /** Figure detail from the zoom level: 0 formations only, 1 battalions, 2 companies. */
+  setView(km: number, unitsPerPx: number, now: number, zoom: number): void {
+    const level = figureDetail(zoom);
     if (level !== this.level) {
       // Glide out (or back) from where the figures were.
       this.splitFrom = this.level;
@@ -106,7 +105,7 @@ export class FigureLayer {
     this.dirty = true;
   }
 
-  get zoomLevel(): number {
+  get detail(): number {
     return this.level;
   }
 
