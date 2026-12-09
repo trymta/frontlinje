@@ -17,6 +17,7 @@ import { OverlayLayer, type OverlayOptions } from './OverlayLayer';
 import { BattleFxLayer, type FxOptions } from './BattleFxLayer';
 import { FigureLayer } from './FigureLayer';
 import type { CombatEvent } from '../sim/types';
+import { frontWidthPx, MAX_VIEW_KM, MIN_VIEW_KM, paperAmount, terrainDetail, tiltDeg, zoomLevel } from './zoom';
 
 /** Real milliseconds one tick takes at speeds 0–5 (the worker's ticks per second). */
 const TICK_MS = [1000, 1000, 500, 250, 125, 1000 / 24];
@@ -40,6 +41,9 @@ export interface MapRendererOptions {
   onMoveBattalion?: (unitId: string, battalion: number, anchor: string) => void;
 }
 
+/** Field colours on level 3: wheat, green crop, ploughed earth, sunflower stubble. */
+const FIELD_COLORS = ['#CDBF8E', '#A9AC6E', '#9C8462', '#C2B276'];
+
 const TERRAIN_INDEX: Record<Terrain, number> = { plains: 0, forest: 1, marsh: 2, urban: 3, mountain: 4 };
 const DATA_TEX_WIDTH = 256;
 
@@ -50,11 +54,27 @@ export class MapRenderer {
   readonly renderer: THREE.WebGLRenderer;
   private readonly labelRenderer: CSS2DRenderer;
   private readonly scene = new THREE.Scene();
-  private readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -100, 100);
+  /** Perspective camera over the ground plane z = 0, tilted on levels 2–3 (chapter 27). */
+  private readonly camera = new THREE.PerspectiveCamera(30, 1, 1, 1000);
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly ground = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+  /** The visible ground area in map units, updated with the camera. */
+  private view: [number, number, number, number] = [0, 0, 1, 1];
+  /** Continuous zoom level 1–5 (docs/kamp.md, section 14). */
+  private level = 1;
   private readonly map: MapData;
   private readonly provinceIndex = new Map<string, number>();
   private readonly dataTex: THREE.DataTexture;
   private readonly dataBytes: Uint8Array;
+  /** Per province, two texels: (origin x, origin y, direction x, direction y), (wash start s, radius, 0, 0). */
+  private readonly animTex: THREE.DataTexture;
+  private readonly animData: Float32Array;
+  private readonly t0 = performance.now();
+  private controlSeen = false;
+  /** The previous front line, faded out while the new one fades in (MAP-04). */
+  private frontOld!: LineSegments2;
+  private frontFadeStart = -1e9;
+  private frontSegs: number[] = [];
   private readonly fillMaterial: THREE.ShaderMaterial;
   private readonly lineMaterials: { mat: LineMaterial; px: number }[] = [];
   private readonly hromadaMaterial: LineMaterial;
@@ -116,6 +136,9 @@ export class MapRenderer {
     });
     this.dataTex = new THREE.DataTexture(this.dataBytes, DATA_TEX_WIDTH, rows, THREE.RGBAFormat, THREE.UnsignedByteType);
     this.dataTex.needsUpdate = true;
+    this.animData = new Float32Array(DATA_TEX_WIDTH * 2 * rows * 4);
+    this.animTex = new THREE.DataTexture(this.animData, DATA_TEX_WIDTH * 2, rows, THREE.RGBAFormat, THREE.FloatType);
+    this.animTex.needsUpdate = true;
 
     this.scene.add(this.buildLand());
     const fill = this.buildProvinceFill();
@@ -130,7 +153,11 @@ export class MapRenderer {
     this.scene.add(this.buildRoads());
     this.scene.add(this.buildRivers());
     this.scene.add(this.buildCoast());
+    this.frontOld = this.addLines([], COLORS.grease, 3.0, 9, 0);
+    this.frontOld.material.transparent = true;
+    this.scene.add(this.frontOld);
     this.frontLines = this.addLines([], COLORS.grease, 3.0, 9, 1);
+    this.frontLines.material.transparent = true;
     this.scene.add(this.frontLines);
     this.buildCities();
     this.updateFront();
@@ -166,16 +193,32 @@ export class MapRenderer {
 
   setControl(c: ControlSnapshot): void {
     const n = this.map.provinces.length;
+    const now = this.seconds();
     for (let i = 0; i < n; i++) {
       const country = this.map.provinces[i]!.country;
       // Belarus keeps its own colour until it becomes an active actor.
       const side = country === 'BY' && c.owner[i] === 1 ? 2 : c.owner[i]!;
+      const before = this.ownerSide[i]!;
+      let flags = (this.dataBytes[i * 4 + 2]! & ~1) | (c.greyZone[i] ? 1 : 0);
+      if (this.controlSeen && side !== before && side < 2 && before < 2) {
+        // Owner change: wash in from the new owner's neighbours (MAP-05).
+        if (this.setOrigin(i, c.owner, side)) {
+          this.animData[(i * 2 + 1) * 4] = now;
+          flags = (flags & ~(32 | 24)) | 32 | (before << 3);
+        }
+      } else if (c.controlPct[i]! > 0 && side < 2) {
+        // Contested: the attacker's colour comes from its neighbours (chapter 27).
+        if (this.setOrigin(i, c.owner, 1 - side)) flags |= 32;
+        else flags &= ~32;
+      } else if (now - this.animData[(i * 2 + 1) * 4]! > 1) flags &= ~32;
       this.ownerSide[i] = side;
       this.dataBytes[i * 4] = side;
       this.dataBytes[i * 4 + 1] = c.controlPct[i]!;
-      this.dataBytes[i * 4 + 2] = (this.dataBytes[i * 4 + 2]! & ~1) | (c.greyZone[i] ? 1 : 0);
+      this.dataBytes[i * 4 + 2] = flags;
     }
+    this.controlSeen = true;
     this.dataTex.needsUpdate = true;
+    this.animTex.needsUpdate = true;
     this.updateFront();
     this.figures.setOwners(c.owner);
     this.fx.setWear(c.wear);
@@ -184,6 +227,7 @@ export class MapRenderer {
 
   setUnits(units: UnitView[], playerSide: 'UA' | 'RU'): void {
     this.units.setUnits(units, playerSide);
+    this.overlay.setUnits(units);
     this.figures.setUnits(units, playerSide);
     this.dirty = true;
   }
@@ -236,6 +280,12 @@ export class MapRenderer {
     return this.follow;
   }
 
+  /** Colour-blind mode for the battle meters (blue and orange, dashed ring for losing). */
+  setColorBlind(on: boolean): void {
+    this.overlay.setColorBlind(on);
+    this.dirty = true;
+  }
+
   setUnitSelection(ids: ReadonlySet<string>): void {
     this.units.setSelection(ids);
     this.dirty = true;
@@ -276,7 +326,19 @@ export class MapRenderer {
 
   /** The visible map area in map units: [x0, y0, x1, y1]. */
   visibleRect(): [number, number, number, number] {
-    return [this.camera.left, this.camera.bottom, this.camera.right, this.camera.top];
+    return this.view;
+  }
+
+  /** Screen position (client pixels) of a ground point in map units. */
+  worldToScreen(x: number, y: number): { x: number; y: number } {
+    const v = new THREE.Vector3(x, y, 0).project(this.camera);
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height };
+  }
+
+  /** Continuous zoom level 1–5. */
+  zoomLevel(): number {
+    return this.level;
   }
 
   select(provinceId: string | null): void {
@@ -300,8 +362,8 @@ export class MapRenderer {
   /** Zoom by a factor around a screen point (used by the wheel and by tests). */
   zoomAt(factor: number, clientX: number, clientY: number): void {
     const before = this.screenToWorld(clientX, clientY);
-    const minW = 15 * this.map.coordUnitsPerKm;
-    const maxW = 3500 * this.map.coordUnitsPerKm;
+    const minW = MIN_VIEW_KM * this.map.coordUnitsPerKm;
+    const maxW = MAX_VIEW_KM * this.map.coordUnitsPerKm;
     this.viewWidth = Math.min(maxW, Math.max(minW, this.viewWidth * factor));
     this.updateCamera();
     const after = this.screenToWorld(clientX, clientY);
@@ -321,6 +383,47 @@ export class MapRenderer {
     this.fx.dispose();
     this.figures.dispose();
     this.boxEl.remove();
+  }
+
+  /** Seconds since the renderer started (the shader clock). */
+  private seconds(): number {
+    return (performance.now() - this.t0) / 1000;
+  }
+
+  /**
+   * Where a colour comes into province i from: the middle between its centre and the mean
+   * centre of its neighbours held by `side`, pointing inwards. False if it has none.
+   */
+  private setOrigin(i: number, owner: Uint8Array, side: number): boolean {
+    const p = this.map.provinces[i]!;
+    let sx = 0;
+    let sy = 0;
+    let k = 0;
+    for (const nb of p.neighbors) {
+      const j = this.provinceIndex.get(nb.id);
+      if (j === undefined || owner[j] !== side) continue;
+      const q = this.map.provinces[j]!;
+      sx += q.center[0];
+      sy += q.center[1];
+      k++;
+    }
+    if (!k) return false;
+    const nx = sx / k;
+    const ny = sy / k;
+    let dx = p.center[0] - nx;
+    let dy = p.center[1] - ny;
+    const len = Math.hypot(dx, dy) || 1;
+    dx /= len;
+    dy /= len;
+    const radius = Math.sqrt(Math.max(1, p.areaKm2) / Math.PI) * this.map.coordUnitsPerKm;
+    const o = i * 2 * 4;
+    // The near border is about one radius back from the centre along the direction.
+    this.animData[o] = p.center[0] - dx * radius;
+    this.animData[o + 1] = p.center[1] - dy * radius;
+    this.animData[o + 2] = dx;
+    this.animData[o + 3] = dy;
+    this.animData[o + 5] = radius;
+    return true;
   }
 
   // -------------------------------------------------------------------------
@@ -359,13 +462,21 @@ export class MapRenderer {
       glslVersion: THREE.GLSL3,
       uniforms: {
         uData: { value: this.dataTex },
+        uAnim: { value: this.animTex },
         uTexWidth: { value: DATA_TEX_WIDTH },
         uUnitsPerPx: { value: 1 },
+        uKm: { value: this.map.coordUnitsPerKm },
+        uTime: { value: 0 },
+        uPaper: { value: 1 },
+        uDetail: { value: 0 },
         // Colours are blended in sRGB like a printed map, so they are passed and written as sRGB.
         uTerrain: { value: TERRAIN_COLORS.map(srgb) },
         uSides: { value: [srgb(COLORS.ukraine), srgb(COLORS.russia), srgb(COLORS.neighbour)] },
         uGrease: { value: srgb(COLORS.grease) },
         uBrass: { value: srgb(COLORS.brass) },
+        uPaperTint: { value: srgb(COLORS.paper) },
+        uFields: { value: FIELD_COLORS.map(srgb) },
+        uForest: { value: srgb('#56653F') },
       },
       vertexShader: /* glsl */ `
         in float aProv;
@@ -379,33 +490,116 @@ export class MapRenderer {
       fragmentShader: /* glsl */ `
         precision highp float;
         uniform sampler2D uData;
+        uniform sampler2D uAnim;
         uniform int uTexWidth;
         uniform float uUnitsPerPx;
+        uniform float uKm;
+        uniform float uTime;
+        uniform float uPaper;
+        uniform float uDetail;
         uniform vec3 uTerrain[5];
         uniform vec3 uSides[3];
         uniform vec3 uGrease;
         uniform vec3 uBrass;
+        uniform vec3 uPaperTint;
+        uniform vec3 uFields[4];
+        uniform vec3 uForest;
         flat in int vProv;
         in vec2 vWorld;
         out vec4 fragColor;
+
+        float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          vec2 u = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+        }
+        float fbm(vec2 p) { return 0.5 * noise(p) + 0.3 * noise(p * 2.1 + 7.0) + 0.2 * noise(p * 4.3 + 3.0); }
+
+        // Level 3 terrain (section 14): fields with forest belts on the plains, woods in the
+        // forest, blocks in towns. Procedural placeholders until the terrain tiles come.
+        vec3 terrainDetail(int terrain, vec3 base) {
+          vec2 km = vWorld / uKm;
+          if (terrain == 0 || terrain == 4) {
+            // Fields of 1–2 km in a grid turned per province, with tree belts on some edges.
+            float region = hash(vec2(float(vProv), 17.0));
+            float a = region * 3.1;
+            mat2 r = mat2(cos(a), -sin(a), sin(a), cos(a));
+            vec2 q = r * km / vec2(1.4, 0.9);
+            vec2 cell = floor(q);
+            vec2 f = fract(q);
+            float h = hash(cell + region * 31.0);
+            vec3 field = mix(base, uFields[int(h * 3.99)], 0.55);
+            field *= 0.96 + 0.08 * noise(km * 3.0);
+            float edge = min(min(f.x, 1.0 - f.x) * 1.4, min(f.y, 1.0 - f.y) * 0.9);
+            float belt = step(0.6, hash(cell * 1.7 + 3.1));
+            field = mix(field, uForest, 0.8 * belt * (1.0 - smoothstep(0.015, 0.04, edge)));
+            if (terrain == 4) field = mix(field, base, 0.5);
+            return field;
+          }
+          if (terrain == 1) {
+            float n = fbm(km * 1.4);
+            return mix(uForest * 0.85, uForest * 1.15, n) * (0.9 + 0.2 * step(0.7, noise(km * 6.0)));
+          }
+          if (terrain == 2) {
+            float n = fbm(km * 2.0);
+            return mix(base, vec3(0.42, 0.5, 0.48), smoothstep(0.55, 0.7, n));
+          }
+          // Urban: blocks of about 300 m with streets.
+          vec2 b = fract(km / 0.32);
+          float street = step(0.88, max(b.x, b.y));
+          return mix(base * (0.93 + 0.12 * hash(floor(km / 0.32))), base * 0.82, street);
+        }
+
         void main() {
           vec4 d = texelFetch(uData, ivec2(vProv % uTexWidth, vProv / uTexWidth), 0) * 255.0;
+          int ai = vProv * 2;
+          vec4 a0 = texelFetch(uAnim, ivec2(ai % (uTexWidth * 2), ai / (uTexWidth * 2)), 0);
+          vec4 a1 = texelFetch(uAnim, ivec2((ai + 1) % (uTexWidth * 2), (ai + 1) / (uTexWidth * 2)), 0);
           int side = int(d.r + 0.5);
           float controlPct = d.g;
           int flags = int(d.b + 0.5);
           int terrain = int(d.a + 0.5);
           vec3 base = uTerrain[terrain];
-          float sideAlpha = side == 2 ? 0.6 : 0.45;
-          vec3 col = mix(base, uSides[side], sideAlpha);
-          // Contested: the attacker's colour in stripes, as wide as the control percentage.
-          if (controlPct > 0.5 && side < 2) {
-            float stripe = fract((vWorld.x + vWorld.y) / (14.0 * uUnitsPerPx));
-            if (stripe < controlPct / 100.0) col = mix(base, uSides[1 - side], 0.45);
+          // Paper (level 1) gives way to the terrain (level 3).
+          if (uDetail > 0.001) base = mix(base, terrainDetail(terrain, base), uDetail);
+          float sideAlpha = (side == 2 ? 0.6 : 0.45) - 0.1 * uDetail;
+          int shown = side;
+          // Owner change (MAP-05): the new colour washes in from where the attack came.
+          float since = uTime - a1.x;
+          float wet = 0.0;
+          if (a1.x > 0.0 && since < 0.8 && (flags & 32) != 0) {
+            float prog = since / 0.8;
+            float dist = length(vWorld - a0.xy) / (2.2 * a1.y) + 0.06 * (noise(vWorld / (0.35 * a1.y)) - 0.5);
+            if (dist > prog) shown = (flags >> 3) & 3;
+            else wet = 1.0 - smoothstep(0.0, 0.08, prog - dist);
           }
+          vec3 col = mix(base, uSides[shown], sideAlpha);
+          if (controlPct > 0.5 && side < 2) {
+            if ((flags & 32) != 0) {
+              // Contested (chapter 27): the attacker's colour glides in from the border it attacks
+              // from, as far as the control percentage, with a ragged grease-pencil edge.
+              float s = dot(vWorld - a0.xy, a0.zw) / (2.0 * a1.y);
+              s += 0.06 * (noise(vWorld / (0.35 * a1.y)) - 0.5);
+              if (s < controlPct / 100.0) col = mix(base, uSides[1 - side], 0.45);
+              if (abs(s - controlPct / 100.0) < 1.2 * uUnitsPerPx / a1.y) col = mix(col, uGrease, 0.6);
+            } else {
+              float stripe = fract((vWorld.x + vWorld.y) / (14.0 * uUnitsPerPx));
+              if (stripe < controlPct / 100.0) col = mix(base, uSides[1 - side], 0.45);
+            }
+          }
+          col = mix(col, uGrease, 0.35 * wet);
           // Grey zone: fine hatching in grease pencil at 20 %.
           if ((flags & 1) != 0) {
             float h = fract((vWorld.x - vWorld.y) / (6.0 * uUnitsPerPx));
             if (h < 0.35) col = mix(col, uGrease, 0.2);
+          }
+          // Printed paper: a yellowed tint and grain at screen scale, fading out towards level 3.
+          if (uPaper > 0.001) {
+            float grain = hash(floor(vWorld / (1.5 * uUnitsPerPx))) - 0.5;
+            float fibre = noise(vWorld / (40.0 * uUnitsPerPx)) - 0.5;
+            vec3 paper = col * mix(vec3(1.0), uPaperTint * 1.06, 0.5) + 0.045 * grain + 0.05 * fibre;
+            col = mix(col, paper, uPaper);
           }
           if ((flags & 2) != 0) col = mix(col, vec3(1.0), 0.22);
           if ((flags & 4) != 0) col = mix(col, uBrass, 0.35);
@@ -522,6 +716,13 @@ export class MapRenderer {
       const sb = this.ownerSide[b]!;
       if (sa !== sb && sa < 2 && sb < 2) segs.push(...s);
     }
+    if (segs.length === this.frontSegs.length && segs.every((v, k) => v === this.frontSegs[k])) return;
+    // The old line fades out while the new fades in over a second (MAP-04).
+    if (this.controlSeen && this.frontSegs.length) {
+      (this.frontOld.geometry as LineSegmentsGeometry).setPositions(this.frontSegs);
+      this.frontFadeStart = performance.now();
+    }
+    this.frontSegs = segs;
     const g = this.frontLines.geometry as LineSegmentsGeometry;
     g.setPositions(segs.length ? segs : [0, 0, 0, 0, 0, 0]);
     this.dirty = true;
@@ -567,16 +768,31 @@ export class MapRenderer {
   private updateCamera(): void {
     const w = this.container.clientWidth || 1;
     const h = this.container.clientHeight || 1;
-    const halfW = this.viewWidth / 2;
-    const halfH = (halfW * h) / w;
-    this.camera.left = this.center.x - halfW;
-    this.camera.right = this.center.x + halfW;
-    this.camera.top = this.center.y + halfH;
-    this.camera.bottom = this.center.y - halfH;
-    this.camera.updateProjectionMatrix();
-    const unitsPerPx = this.viewWidth / w;
-    this.fillMaterial.uniforms['uUnitsPerPx']!.value = unitsPerPx;
     const km = this.viewWidthKm();
+    this.level = zoomLevel(km);
+    // The camera looks at the ground point in the middle of the screen from the distance where
+    // the ground there is viewWidth wide, tilted towards the north as the player zooms in.
+    const cam = this.camera;
+    cam.aspect = w / h;
+    const halfH = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+    const dist = this.viewWidth / (2 * halfH * cam.aspect);
+    const tilt = THREE.MathUtils.degToRad(tiltDeg(this.level));
+    cam.near = dist * 0.05;
+    cam.far = dist * 6;
+    cam.position.set(this.center.x, this.center.y - dist * Math.sin(tilt), dist * Math.cos(tilt));
+    cam.up.set(0, 1, 0);
+    cam.lookAt(this.center.x, this.center.y, 0);
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    this.view = this.groundRect();
+    const unitsPerPx = this.viewWidth / w;
+    const u = this.fillMaterial.uniforms;
+    u['uUnitsPerPx']!.value = unitsPerPx;
+    u['uPaper']!.value = paperAmount(this.level);
+    u['uDetail']!.value = terrainDetail(this.level);
+    u['uKm']!.value = this.map.coordUnitsPerKm;
+    const frontPx = frontWidthPx(this.level);
+    for (const lm of this.lineMaterials) if (lm.mat === this.frontLines.material) lm.mat.linewidth = frontPx;
     const [far, near] = HROMADA_FADE_KM;
     const t = Math.min(1, Math.max(0, (far - km) / (far - near)));
     this.hromadaMaterial.opacity = 0.55 * t;
@@ -585,22 +801,50 @@ export class MapRenderer {
     const minPop = km > 1300 ? 500_000 : km > 700 ? 250_000 : 0;
     for (const { obj, population } of this.cityObjects) obj.visible = population >= minPop;
     this.units?.setResolution(w, h, unitsPerPx);
+    this.units?.setLevel(this.level);
     this.overlay?.setResolution(w, h, unitsPerPx, km);
-    this.figures?.setView(km, unitsPerPx, performance.now());
-    // Close zoom: the plates shrink so the figures underneath can be seen.
-    this.container.classList.toggle('zoom-tactical', km < 150);
-    this.container.classList.toggle('zoom-close', km < 50);
+    this.overlay?.setLevel(this.level);
+    this.figures?.setView(km, unitsPerPx, performance.now(), this.level);
+    // CSS hooks for the plates: level classes and the continuous level as a variable.
+    this.container.style.setProperty('--zoom-level', this.level.toFixed(3));
+    for (let l = 1; l <= 5; l++) this.container.classList.toggle(`zoom-l${l}`, Math.round(this.level) === l);
+    this.container.classList.toggle('zoom-tactical', this.level >= 2.4);
+    this.container.classList.toggle('zoom-close', this.level >= 3.4);
     this.dirty = true;
+  }
+
+  /** Bounding box of the ground seen through the four screen corners. */
+  private groundRect(): [number, number, number, number] {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const [nx, ny] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+      const p = this.groundAtNdc(nx, ny);
+      x0 = Math.min(x0, p.x);
+      y0 = Math.min(y0, p.y);
+      x1 = Math.max(x1, p.x);
+      y1 = Math.max(y1, p.y);
+    }
+    return [x0, y0, x1, y1];
+  }
+
+  /** Where a ray through normalised device coordinates meets the ground. */
+  private groundAtNdc(nx: number, ny: number): THREE.Vector2 {
+    this.raycaster.setFromCamera(new THREE.Vector2(nx, ny), this.camera);
+    const hit = new THREE.Vector3();
+    if (!this.raycaster.ray.intersectPlane(this.ground, hit)) {
+      // Above the horizon (never at 35°): fall back to the far plane straight ahead.
+      this.raycaster.ray.at(this.camera.far, hit);
+    }
+    return new THREE.Vector2(hit.x, hit.y);
   }
 
   private screenToWorld(clientX: number, clientY: number): THREE.Vector2 {
     const rect = this.renderer.domElement.getBoundingClientRect();
-    const nx = (clientX - rect.left) / rect.width;
-    const ny = (clientY - rect.top) / rect.height;
-    return new THREE.Vector2(
-      this.camera.left + nx * (this.camera.right - this.camera.left),
-      this.camera.top - ny * (this.camera.top - this.camera.bottom),
-    );
+    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = -(((clientY - rect.top) / rect.height) * 2 - 1);
+    return this.groundAtNdc(nx, ny);
   }
 
   private provinceAt(clientX: number, clientY: number): number {
@@ -647,7 +891,7 @@ export class MapRenderer {
         return;
       }
       if (e.button !== 0 && e.button !== 1) return;
-      if (e.button === 0 && !e.altKey && !e.shiftKey && this.figures.zoomLevel > 0) {
+      if (e.button === 0 && !e.altKey && !e.shiftKey && this.figures.detail > 0) {
         // Grab one of the player's battalions (tactical zoom) to put it on another anchor.
         const w = this.screenToWorld(e.clientX, e.clientY);
         const f = this.figures.pick(w.x, w.y, 9 * (this.viewWidth / el.clientWidth));
@@ -675,9 +919,11 @@ export class MapRenderer {
         if (drag.moved && drag.mode === 'click') drag.mode = 'box';
         if (drag.mode === 'pan' && drag.moved) {
           this.follow = null;
-          const unitsPerPx = this.viewWidth / el.clientWidth;
-          this.center.x -= dx * unitsPerPx;
-          this.center.y += dy * unitsPerPx;
+          // Keep the ground point under the pointer (the view may be tilted).
+          const a = this.screenToWorld(drag.x, drag.y);
+          const b = this.screenToWorld(drag.x + dx, drag.y + dy);
+          this.center.x -= b.x - a.x;
+          this.center.y -= b.y - a.y;
           this.updateCamera();
         }
         if (drag.mode === 'box') showBox(drag.x0, drag.y0, e.clientX, e.clientY);
@@ -754,6 +1000,13 @@ export class MapRenderer {
     this.frameTimes.push(now);
     while (this.frameTimes.length && now - this.frameTimes[0]! > 1000) this.frameTimes.shift();
     const view = this.visibleRect();
+    this.fillMaterial.uniforms['uTime']!.value = this.seconds();
+    const ft = Math.min(1, (now - this.frontFadeStart) / 1000);
+    this.frontOld.material.opacity = 1 - ft;
+    this.frontOld.visible = ft < 1;
+    this.frontLines.material.opacity = this.controlSeen ? 0.25 + 0.75 * ft : 1;
+    if (this.units.animate(now)) this.dirty = true;
+    if (this.overlay.animate(now)) this.dirty = true;
     this.figures.update(now, view);
     this.fx.update(now, this.gameTick, view);
     // The map is redrawn every frame so the battle effects and the figures move smoothly.

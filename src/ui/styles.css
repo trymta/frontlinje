@@ -27,7 +27,8 @@ body { background: var(--table); color: var(--ink); font: 15px/1.4 var(--font-bo
 .brand { font: 700 18px var(--font-head); letter-spacing: 0.12em; text-transform: uppercase; }
 .field { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--paper-dark); }
 .field select { background: var(--table-light); color: var(--paper-light); border: 1px solid #555a52; padding: 3px 6px; font: 14px var(--font-body); }
-.field.lang { margin-left: auto; }
+.field.colorblind { margin-left: auto; cursor: pointer; }
+.field.colorblind input { accent-color: var(--brass); }
 .clock { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .clock .date { font: 16px var(--font-mono); min-width: 150px; text-align: right; }
 .clock button { background: var(--table-light); color: var(--paper-light); border: 1px solid #555a52; min-width: 28px; height: 26px; cursor: pointer; font: 14px var(--font-body); }
@@ -64,7 +65,7 @@ body { background: var(--table); color: var(--ink); font: 15px/1.4 var(--font-bo
 .footer .attribution { margin-left: auto; }
 
 /* Units (chapter 49.6): plates, stacks, routes */
-.unit-plate { pointer-events: auto; cursor: pointer; width: 38px; height: 40px; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45)); transition: transform 0.08s; }
+.unit-plate { pointer-events: auto; cursor: pointer; width: 46px; height: 40px; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45)); transition: transform 0.08s; }
 .unit-plate:hover { transform: translateY(-2px); }
 .unit-plate svg { display: block; font-family: var(--font-narrow); }
 .route-end { position: relative; width: 16px; height: 16px; pointer-events: none; }
@@ -151,10 +152,6 @@ body { background: var(--table); color: var(--ink); font: 15px/1.4 var(--font-bo
 .event-feed li { background: rgba(244, 239, 227, 0.92); border: 1px solid var(--cardboard); padding: 1px 10px; font-size: 13px; }
 .event-feed li:not(:first-child) { opacity: 0.7; font-size: 12px; }
 
-.battle-marker { pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 2px; padding: 1px 5px 1px 3px; background: var(--paper-light); border: 1.5px solid currentColor; border-radius: 10px; font: 700 11px var(--font-mono); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); }
-.battle-marker.side-UA { color: var(--ukraine); }
-.battle-marker.side-RU { color: var(--russia); }
-.battle-marker svg { display: block; }
 .bridge-marker { pointer-events: auto; width: 14px; height: 10px; line-height: 0; filter: drop-shadow(0 0 1.5px var(--paper-light)); }
 .bridge-marker svg { display: block; }
 .bridge-marker.ok { color: var(--ink); }
@@ -207,5 +204,58 @@ body { background: var(--table); color: var(--ink); font: 15px/1.4 var(--font-bo
 .battle-edge.side-UA { border-left-color: var(--ukraine); }
 .battle-edge.side-RU { border-left-color: var(--russia); }
 @keyframes edge-pulse { 50% { opacity: 0.55; } }
-.zoom-tactical .unit-plate { transform: scale(0.8); opacity: 0.92; }
-.zoom-close .unit-plate { transform: scale(0.62) translateY(-18px); opacity: 0.85; }
+.zoom-tactical .unit-plate { transform: scale(0.8); }
+.zoom-close .unit-plate { transform: scale(0.62) translateY(-18px); }
+
+/* Phase 3c: battle meter (docs/kamp.md, section 14, and MAP-03, MAP-06, MAP-10 in 25.14). */
+.battle-meter { position: relative; width: 34px; height: 34px; pointer-events: auto; cursor: pointer; --meter: #C9A227; }
+.battle-meter svg { display: block; overflow: visible; }
+.battle-meter .plate { fill: var(--paper-light); stroke: var(--ink); stroke-width: 1; }
+.battle-meter .track { fill: none; stroke: rgba(31, 36, 33, 0.18); stroke-width: 3.5; }
+.battle-meter .ring { fill: none; stroke: var(--meter); stroke-width: 3.5; transition: stroke 0.3s; }
+.battle-meter .halo { fill: none; stroke: var(--meter); stroke-width: 2; opacity: 0; transform-origin: center; animation: meter-pulse 2.6s ease-out infinite; }
+.battle-meter .num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 700 11px var(--font-mono); color: var(--ink); letter-spacing: -0.03em; }
+.battle-meter .trend { position: absolute; right: -9px; top: 9px; font-size: 8px; color: var(--ink); }
+.battle-meter .swords { position: absolute; left: -9px; top: -6px; width: 14px; height: 14px; color: var(--ink); opacity: 0.75; }
+.battle-meter .swords svg { width: 14px; height: 14px; }
+.battle-meter[data-attacker='UA'] .swords { color: var(--ukraine); }
+.battle-meter[data-attacker='RU'] .swords { color: var(--russia); }
+.battle-meter { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45)); }
+.battle-meter.uncertain .ring { filter: blur(1.1px); }
+.battle-meter.uncertain .num { font-style: italic; }
+/* The battle turned: a strong pulse and a short shake of the plate. */
+.battle-meter.turned svg { animation: meter-turn 0.7s ease-out 2; }
+.battle-meter.turned .halo { animation: meter-turn-halo 0.7s ease-out 2; }
+/* A line taken: a stamp lands on the meter (MAP-06). */
+.battle-meter .stamp { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 2px solid var(--stamp-red); border-radius: 3px; opacity: 0; transform: rotate(-12deg) scale(2); pointer-events: none; }
+.battle-meter.stamped .stamp { animation: meter-stamp 0.6s ease-out; }
+.battle-meter.sector { transform: scale(0.85); }
+.battle-meter.sector .halo { animation-duration: 3.5s; }
+/* Levels 4 and 5: only a small marker to open the battle panel. */
+.battle-meter.compact { width: 18px; height: 18px; }
+.battle-meter.compact > svg, .battle-meter.compact .num, .battle-meter.compact .trend { display: none; }
+.battle-meter.compact .swords { left: 2px; top: 2px; opacity: 1; }
+@keyframes meter-pulse { 0% { opacity: 0.55; transform: scale(0.85); } 70%, 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes meter-turn { 0% { transform: scale(1); } 30% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes meter-turn-halo { 0% { opacity: 0.9; transform: scale(0.9); stroke-width: 3; } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes meter-stamp { 0% { opacity: 0; transform: rotate(-12deg) scale(2); } 40% { opacity: 0.9; transform: rotate(-12deg) scale(1); } 100% { opacity: 0; transform: rotate(-12deg) scale(1); } }
+
+/* Operational groups on level 1. */
+.op-group { pointer-events: auto; cursor: pointer; display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.45)); transition: opacity 0.2s; }
+.op-group svg { display: block; font-family: var(--font-narrow); }
+.op-group .op-label { margin-top: -6px; font: 600 11px var(--font-narrow); color: var(--ink); background: rgba(244, 239, 227, 0.85); padding: 0 4px; white-space: nowrap; }
+.op-group.selected svg { outline: 2px solid var(--brass); outline-offset: -4px; }
+
+/* Selected unit gets a ring that snaps in (MAP-11). */
+.unit-plate { position: relative; }
+.unit-plate.selected::after { content: ''; position: absolute; left: 9px; top: 6px; width: 36px; height: 28px; border: 2px solid var(--brass); border-radius: 4px; pointer-events: none; animation: select-ring 0.2s ease-out forwards; }
+@keyframes select-ring { 0% { opacity: 0.9; transform: scale(1.7); } 100% { opacity: 0; transform: scale(1); } }
+
+/* Hover frame for plates (section 14). */
+.unit-hover { position: absolute; z-index: 6; width: 280px; padding: 8px 10px; background: var(--paper-light); border: 1px solid var(--cardboard); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); font-size: 13px; pointer-events: none; }
+.unit-hover .uh-name { font: 700 14px var(--font-head); }
+.unit-hover .uh-sub { color: var(--ink-muted); }
+.unit-hover dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; margin: 6px 0 0; }
+.unit-hover dt { color: var(--ink-muted); }
+.unit-hover dd { margin: 0; font-family: var(--font-mono); font-size: 12px; }
+.unit-hover ul { margin: 6px 0 0; padding-left: 16px; color: var(--ink-muted); }

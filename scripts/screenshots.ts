@@ -6,7 +6,9 @@
 // plan, fortifications and the fog of war on the Donbas line in 2022. Phase 3b (fase3b-*): a
 // prepared breakthrough against three defence lines at close zoom through all five phases,
 // battalions and companies on their anchors, a battalion dragged to a strongpoint, a column on
-// the march, wear and wrecks after the battle.
+// the march, wear and wrecks after the battle. Phase 3c (fase3c-*): the five zoom levels from
+// the paper staff map to close zoom, battle meters per battle and per front section, a battle
+// that turns, colour-blind mode and the hover frame on a plate.
 //
 //   npm run screenshots -- --no-build   (reuse dist/)
 //   npm run screenshots -- --only=fase3 (one set)
@@ -38,9 +40,7 @@ async function screenOf(page: Page, provinceId: string): Promise<{ x: number; y:
   return page.evaluate(`(() => {
     const r = window.__frontlinje.renderer;
     const c = r.units.centerOf(${JSON.stringify(provinceId)});
-    const [x0, y0, x1, y1] = r.visibleRect();
-    const rect = r.renderer.domElement.getBoundingClientRect();
-    return { x: rect.left + (c[0] - x0) / (x1 - x0) * rect.width, y: rect.top + (y1 - c[1]) / (y1 - y0) * rect.height };
+    return r.worldToScreen(c[0], c[1]);
   })()`);
 }
 
@@ -81,6 +81,7 @@ async function main() {
     if (!only) await phase2(page, shot);
     if (!only || only === 'fase3') await phase3(page, shot);
     if (!only || only === 'fase3b') await phase3b(page, shot, errors);
+    if (!only || only === 'fase3c') await phase3c(page, shot, errors);
 
     if (errors.length) console.log('Errors in the page:\n' + errors.join('\n'));
     console.log(`Screenshots in ${path.relative(ROOT, OUT)}`);
@@ -370,9 +371,7 @@ async function phase3b(page: Page, shot: Shot, errors: string[]) {
     const u = ${hooks}.units().find((x) => x.id === 'ua_dbg_s1');
     if (!u) return null;
     const p = f.battalionPositions(u)[0];
-    const [x0, y0, x1, y1] = r.visibleRect();
-    const rect = r.renderer.domElement.getBoundingClientRect();
-    return { x: rect.left + (p[0] - x0) / (x1 - x0) * rect.width, y: rect.top + (y1 - p[1]) / (y1 - y0) * rect.height };
+    return r.worldToScreen(p[0], p[1]);
   })()`)) as { x: number; y: number } | null;
   if (fig) {
     await page.mouse.move(fig.x, fig.y);
@@ -456,6 +455,121 @@ async function phase3b(page: Page, shot: Shot, errors: string[]) {
     }
   }
   console.log(`fase3b: ${pick.from} → ${pick.target}; page errors so far: ${errors.length}`);
+}
+
+async function zoomKm(page: Page, x: number, y: number, km: number) {
+  await page.evaluate(`(() => { const r = window.__frontlinje.renderer; r.centerOn(${x}, ${y}); r.zoomAt(${km} / r.viewWidthKm(), window.innerWidth / 2, window.innerHeight / 2); r.centerOn(${x}, ${y}); })()`);
+}
+
+async function phase3c(page: Page, shot: Shot, errors: string[]) {
+  const hooks = 'window.__frontlinje';
+  await page.goto(`http://localhost:${PORT}/?debug`);
+  await page.waitForFunction(`(window.__frontlinje?.units?.() ?? []).length > 0`, undefined, { timeout: 30_000 });
+  await page.waitForTimeout(1200);
+  // Level 1: the whole war on paper, one marker per operational group.
+  await shot('fase3c-1-oversikt');
+
+  // Two battles on the Donbas line: one the player wins, one that will turn.
+  const picks = (await page.evaluate(`(() => {
+    const h = ${hooks};
+    const map = h.map();
+    const byId = new Map(map.provinces.map((p) => [p.id, p]));
+    const ref = map.cities.find((c) => c.id === 'kramatorsk') ?? map.cities.find((c) => c.id === 'donetsk');
+    const cands = [];
+    for (const p of map.provinces) {
+      if (h.ownerOf(p.id) !== 'UA' || p.terrain === 'urban') continue;
+      for (const n of p.neighbors) {
+        const q = byId.get(n.id);
+        if (n.river || h.ownerOf(n.id) !== 'RU' || q.terrain === 'urban' || q.country !== 'UA') continue;
+        cands.push({ from: p.id, target: n.id, d: (p.center[0] - ref.x) ** 2 + (p.center[1] - ref.y) ** 2 });
+      }
+    }
+    cands.sort((a, b) => a.d - b.d);
+    const out = [cands[0]];
+    for (const c of cands) if (out.length < 2 && c.from !== out[0].from && c.target !== out[0].target && !byId.get(out[0].from).neighbors.some((n) => n.id === c.from)) out.push(c);
+    return out;
+  })()`)) as { from: string; target: string }[];
+  const dbg = (a: object) => page.evaluate(`${hooks}.debug(${JSON.stringify(a)})`);
+  const [win, turn] = picks as [{ from: string; target: string }, { from: string; target: string }];
+  await dbg({ kind: 'fortify', province: win.target, trenches: 30_000, mines: 0, obstacles: 0 });
+  await dbg({ kind: 'spawn', id: 'ru_c3_d1', side: 'RU', template: 'BTGM', province: win.target, dug: true });
+  for (let i = 1; i <= 4; i++) await dbg({ kind: 'spawn', id: `ua_c3_a${i}`, side: 'UA', template: 'MEK22', province: win.from });
+  await dbg({ kind: 'fortify', province: turn.target, trenches: 30_000, mines: 0, obstacles: 0 });
+  await dbg({ kind: 'spawn', id: 'ru_c3_t1', side: 'RU', template: 'BTGM', province: turn.target, dug: true });
+  for (let i = 1; i <= 3; i++) await dbg({ kind: 'spawn', id: `ua_c3_b${i}`, side: 'UA', template: 'MEK22', province: turn.from });
+  await page.waitForTimeout(600);
+  await page.evaluate(`${hooks}.order({ type: 'attack', unitIds: ['ua_c3_a1', 'ua_c3_a2', 'ua_c3_a3', 'ua_c3_a4'], target: ${JSON.stringify(win.target)}, attackType: 'mechanized' })`);
+  await page.evaluate(`${hooks}.order({ type: 'attack', unitIds: ['ua_c3_b1', 'ua_c3_b2', 'ua_c3_b3'], target: ${JSON.stringify(turn.target)}, attackType: 'mechanized' })`);
+  await page.evaluate(`${hooks}.order({ type: 'setSpeed', speed: 3 }); ${hooks}.order({ type: 'setPaused', paused: false })`);
+  const inAssault = (t: string, h: number) => `(${hooks}.world()?.battles ?? []).some((b) => b.province === ${JSON.stringify(t)} && b.phase === 'assault' && b.history.length >= ${h})`;
+  await until(page, inAssault(turn.target, 8), 120_000);
+  await page.evaluate(`${hooks}.order({ type: 'setPaused', paused: true })`);
+  await page.waitForTimeout(800);
+  const c = (await page.evaluate(`${hooks}.renderer.units.centerOf(${JSON.stringify(turn.target)})`)) as [number, number];
+
+  // Level 1 with fighting: one meter per front section.
+  await zoomKm(page, c[0], c[1], 1900);
+  await page.waitForTimeout(900);
+  await shot('fase3c-1b-oversikt-frontseksjon');
+  // Level 2: a front section on half-faded paper, formation plates and a meter per battle.
+  await zoomKm(page, c[0], c[1], 300);
+  await page.waitForTimeout(900);
+  await shot('fase3c-2-operativ');
+  // Between 2 and 3: the paper gives way to terrain and the camera starts to tilt.
+  await zoomKm(page, c[0], c[1], 120);
+  await page.waitForTimeout(900);
+  await shot('fase3c-2b-overgang');
+  // Level 3: tilted terrain with fields and forest belts, battalions on their anchors.
+  await zoomKm(page, c[0], c[1], 50);
+  await page.waitForTimeout(1200);
+  await shot('fase3c-3-taktisk');
+  // Hover frame on a plate.
+  const plate = (await page.evaluate(`(() => {
+    for (const el of document.querySelectorAll('.unit-plate:not(.enemy)')) {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.left > 20 && r.right < window.innerWidth - 320 && r.top > 80 && r.bottom < window.innerHeight - 80) return { x: r.left + r.width * 0.6, y: r.top + r.height / 2 };
+    }
+    return null;
+  })()`)) as { x: number; y: number } | null;
+  if (plate) {
+    await page.mouse.move(plate.x, plate.y);
+    await page.waitForTimeout(500);
+    await shot('fase3c-3b-hover');
+    await page.mouse.move(5, 300);
+  }
+  // Towards level 4: plates fade, companies fill in, the meter shrinks to a marker. Centred on
+  // the defenders' battalions at the front.
+  const bp = ((await page.evaluate(`(() => { const u = ${hooks}.units().find((x) => x.id === 'ru_c3_t1'); return u ? ${hooks}.renderer.figures.battalionPositions(u)[0] : null; })()`)) as [number, number] | null) ?? c;
+  await zoomKm(page, bp[0], bp[1], 12);
+  await page.waitForTimeout(1200);
+  await shot('fase3c-4-naert');
+
+  // The battle turns: Russian reinforcements arrive dug in, and the meter goes from green to red.
+  await zoomKm(page, c[0], c[1], 160);
+  await page.waitForTimeout(600);
+  await shot('fase3c-5-for-snuoperasjonen');
+  // Colour-blind mode: blue instead of green (and orange with a dashed ring when losing).
+  await page.check('.field.colorblind input');
+  await page.waitForTimeout(500);
+  await shot('fase3c-5b-fargeblind');
+  await page.uncheck('.field.colorblind input');
+  for (let i = 2; i <= 6; i++) await dbg({ kind: 'spawn', id: `ru_c3_t${i}`, side: 'RU', template: 'BTGM', province: turn.target, dug: true });
+  await page.evaluate(`${hooks}.order({ type: 'setSpeed', speed: 1 }); ${hooks}.order({ type: 'setPaused', paused: false })`);
+  await until(page, `!!document.querySelector('.battle-meter.turned')`, 60_000);
+  await page.evaluate(`${hooks}.order({ type: 'setPaused', paused: true })`);
+  await page.waitForTimeout(150);
+  await shot('fase3c-6-slaget-snur');
+  // Let it run until the meter is clearly red.
+  await page.evaluate(`${hooks}.order({ type: 'setPaused', paused: false })`);
+  await until(page, `[...document.querySelectorAll('.battle-meter.battle .num')].some((e) => parseInt(e.textContent.replace('~', '')) < 40)`, 30_000);
+  await page.evaluate(`${hooks}.order({ type: 'setPaused', paused: true })`);
+  await page.waitForTimeout(1600);
+  await shot('fase3c-7-etter-snuoperasjonen');
+  await page.check('.field.colorblind input');
+  await page.waitForTimeout(500);
+  await shot('fase3c-8-fargeblind-etter');
+  await page.uncheck('.field.colorblind input');
+  console.log(`fase3c: ${win.from} → ${win.target}, ${turn.from} → ${turn.target}; page errors so far: ${errors.length}`);
 }
 
 main().catch((e: unknown) => {
