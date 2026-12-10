@@ -371,5 +371,7 @@
   "photo.exit": "Avslutt (F eller Esc)",
   "compass.north": "Nord opp (N)",
   "close.locked": "Kameraet følger {unit} (L for å slippe)",
+  "menu.showSlice": "Vis Robotyne på nivå 5",
+  "menu.closeStatus": "Nærvisning: {status}",
   "menu.keysClose": "Q og E dreier, N setter nord opp, L låser på enheten, F er fotomodus, Alt viser sidene"
 }

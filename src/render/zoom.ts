@@ -54,6 +54,15 @@ export function tiltDeg(level: number): number {
 }
 
 /** The camera never goes lower than this over the ground (docs/kamp.md, section 17), in metres. */
+/**
+ * Vertical field of view: narrow over the map, wider on the close levels so the horizon and the
+ * sky come into the top of the picture at the full tilt.
+ */
+export function fovDeg(level: number): number {
+  const F = Z.fovDeg;
+  return F.map + (F.close - F.map) * ramp(level, Z.tiltDeg.closeFromLevel, Z.tiltDeg.closeFullAtLevel);
+}
+
 export const MIN_CAMERA_HEIGHT_M = Z.minCameraHeightM;
 
 /**

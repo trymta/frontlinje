@@ -17,7 +17,7 @@ import { OverlayLayer, type OverlayOptions } from './OverlayLayer';
 import { BattleFxLayer, type FxOptions } from './BattleFxLayer';
 import { FigureLayer } from './FigureLayer';
 import type { CombatEvent } from '../sim/types';
-import { closeActive, closeAmount, frontWidthPx, MAX_VIEW_KM, MIN_CAMERA_HEIGHT_M, MIN_VIEW_KM, paperAmount, terrainDetail, tiltDeg, zoomLevel } from './zoom';
+import { closeActive, closeAmount, fovDeg, frontWidthPx, MAX_VIEW_KM, MIN_CAMERA_HEIGHT_M, MIN_VIEW_KM, paperAmount, terrainDetail, tiltDeg, zoomLevel } from './zoom';
 import type { CloseView, CloseSettings } from './close/CloseView';
 import type { TierId } from './close/graphicsTier';
 
@@ -80,6 +80,8 @@ export class MapRenderer {
   /** Levels 4 and 5: created the first time the player zooms that far (loaded on demand). */
   private close: CloseView | null = null;
   private closeLoading = false;
+  /** How the close view runs: 'loading', 'webgpu', 'webgl2', or 'failed: …' (shown in the View menu). */
+  closeStatus = 'not started';
   private closeOptions: { tier: TierId | 'auto'; settings: Partial<CloseSettings>; forceWebGL: boolean } = { tier: 'auto', settings: {}, forceWebGL: false };
   private groundObjects: THREE.Object3D[] = [];
   private landMaterials: THREE.MeshBasicMaterial[] = [];
@@ -488,24 +490,40 @@ export class MapRenderer {
   private ensureClose(): void {
     if (this.close || this.closeLoading) return;
     this.closeLoading = true;
-    void import('./close/CloseView').then(async ({ CloseView }) => {
-      const cv = await CloseView.create(this.container, {
-        map: this.map,
-        base: import.meta.env.BASE_URL,
-        provinceAt: (x, y) => this.pick.find(x, y),
-        tier: this.closeOptions.tier,
-        forceWebGL: this.closeOptions.forceWebGL,
+    this.closeStatus = 'loading';
+    void import('./close/CloseView')
+      .then(async ({ CloseView }) => {
+        const make = (forceWebGL: boolean) =>
+          CloseView.create(this.container, {
+            map: this.map,
+            base: import.meta.env.BASE_URL,
+            provinceAt: (x, y) => this.pick.find(x, y),
+            tier: this.closeOptions.tier,
+            forceWebGL,
+          });
+        let cv;
+        try {
+          cv = await make(this.closeOptions.forceWebGL);
+        } catch (e) {
+          // WebGPU can be there but refuse an adapter (an embedded page, a blocked GPU): WebGL 2.
+          console.warn('close view: WebGPU failed, trying WebGL 2', e);
+          cv = await make(true);
+        }
+        cv.setSettings(this.closeOptions.settings);
+        if (this.lastControl) cv.setControl(this.lastControl);
+        cv.setBattles(this.lastBattles, this.lastNight);
+        cv.setClock(this.gameTick, this.clockIso, TICK_MS[this.speed] ?? 1000);
+        cv.setUnits(this.lastUnits);
+        if (this.soundWanted) cv.audio.start();
+        this.close = cv;
+        this.closeStatus = cv.stats().backend;
+        this.applyCloseFade();
+        this.dirty = true;
+      })
+      .catch((e: unknown) => {
+        this.closeStatus = `failed: ${e instanceof Error ? e.message : String(e)}`.slice(0, 200);
+        console.warn('close view not available', e);
       });
-      cv.setSettings(this.closeOptions.settings);
-      if (this.lastControl) cv.setControl(this.lastControl);
-      cv.setBattles(this.lastBattles, this.lastNight);
-      cv.setClock(this.gameTick, this.clockIso, TICK_MS[this.speed] ?? 1000);
-      cv.setUnits(this.lastUnits);
-      if (this.soundWanted) cv.audio.start();
-      this.close = cv;
-    }).catch((e) => {
-      console.warn('close view not available', e);
-    });
   }
 
   dispose(): void {
@@ -913,6 +931,7 @@ export class MapRenderer {
     // the ground there is viewWidth wide, tilted towards the north as the player zooms in.
     const cam = this.camera;
     cam.aspect = w / h;
+    cam.fov = fovDeg(this.level);
     const halfH = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     const dist = this.viewWidth / (2 * halfH * cam.aspect);
     const tilt = THREE.MathUtils.degToRad(tiltDeg(this.level));
@@ -1000,7 +1019,8 @@ export class MapRenderer {
 
   /** Fade the paper map's ground out over the close view (levels 4 and 5). */
   private applyCloseFade(): void {
-    const a = closeAmount(this.level);
+    // Without a close view (it failed or is still loading) the paper map stays.
+    const a = this.close ? closeAmount(this.level) : 0;
     const ground = 1 - a;
     const u = this.fillMaterial.uniforms['uGround']!;
     if (u.value !== ground) {

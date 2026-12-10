@@ -59,11 +59,11 @@ describe('sound follows the zoom', () => {
 });
 
 describe('camera on levels 4 and 5', () => {
-  it('tilts to at most 45 degrees at level 5 and keeps level 4 as before', () => {
+  it('tilts to at most 60 degrees at level 5 (trym, 10 December 2026) and keeps level 4 as before', () => {
     expect(tiltDeg(4)).toBe(35);
-    expect(tiltDeg(5)).toBe(45);
+    expect(tiltDeg(5)).toBe(60);
     expect(tiltDeg(4.5)).toBeGreaterThan(35);
-    expect(tiltDeg(4.5)).toBeLessThan(45);
+    expect(tiltDeg(4.5)).toBeLessThan(60);
     expect(MIN_CAMERA_HEIGHT_M).toBe(40);
   });
 

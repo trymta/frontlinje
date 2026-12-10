@@ -19,6 +19,7 @@ import { loadGroundTextures } from './groundMaterial';
 import { Props } from './Props';
 import { demFromRgba, heightAt, makeSlice, type Slice, type SliceData } from './terrain';
 import { TerrainTiles, type ProvinceInfo, type Season } from './TerrainTiles';
+import { SkyDome } from './SkyDome';
 import { ZoomAudio } from './ZoomAudio';
 
 export interface CloseViewOptions {
@@ -53,6 +54,8 @@ export class CloseView {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(30, 1, 1, 50_000);
   private readonly sun = new THREE.DirectionalLight(0xfff2dd, 2.6);
+  /** Physical sky with clouds; follows the camera. */
+  private readonly sky = new SkyDome();
   private readonly hemi = new THREE.HemisphereLight(0xc8d4e0, 0x5a4a38, 1.1);
   private readonly opts: CloseViewOptions;
   private readonly map: MapData;
@@ -131,6 +134,16 @@ export class CloseView {
     this.scene.add(this.sun, this.sun.target, this.hemi);
     this.scene.fog = new THREE.Fog(0xb9c2c6, 4000, 30_000);
     this.scene.background = new THREE.Color(0xb9c2c6);
+    this.sky.turbidity.value = 4;
+    this.sky.rayleigh.value = 1.4;
+    this.sky.mieCoefficient.value = 0.006;
+    this.sky.mieDirectionalG.value = 0.85;
+    this.sky.cloudCoverage.value = 0.35;
+    this.sky.cloudDensity.value = 0.5;
+    this.sky.cloudElevation.value = 0.6;
+    this.sky.frustumCulled = false;
+    this.sky.renderOrder = -1;
+    this.scene.add(this.sky);
     this.map.provinces.forEach((p, i) => this.provinceIndex.set(p.id, i));
   }
 
@@ -404,16 +417,21 @@ export class CloseView {
     c.quaternion.copy(cam.quaternion);
     const dist = Math.hypot(cam.position.x - cam.target.x, cam.position.y - cam.target.y, cam.position.z) * M;
     c.near = Math.max(0.5, dist * 0.02);
-    c.far = dist * 8 + 25_000;
+    // Far enough for the horizon at the full tilt; the sky box sits just inside it.
+    c.far = dist * 30 + 60_000;
+    this.sky.position.copy(c.position);
+    this.sky.scale.setScalar(c.far * 1.1);
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
     this.pv.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.pv);
     const t = this.currentTier;
     // Fog and haze: distance becomes visible (section 16), more at night and in bad weather.
+    // Haze takes over colour and contrast with distance: little near the view centre, the
+    // horizon fully in haze.
     const fog = this.scene.fog as THREE.Fog;
-    fog.near = dist * 1.2;
-    fog.far = dist * 7 + 6000;
+    fog.near = dist * 0.8;
+    fog.far = dist * 9 + 9000;
 
     this.terrain.update({ x: cam.position.x * M, y: cam.position.y * M, z: Math.max(1, c.position.z - hc) }, { x: tx, y: ty });
     this.props.density = t.treeDensity;
@@ -458,6 +476,10 @@ export class CloseView {
     this.sun.target.position.set(x - ox, y - oy, this.terrain.height(x, y));
     this.sun.target.updateMatrixWorld();
     const low = Math.min(1, Math.max(0, elevation / 25));
+    // The sky's sun from the real elevation (below the horizon at night).
+    const re = elevation * (Math.PI / 180);
+    this.sky.sunPosition.value.set(Math.sin(az) * Math.cos(re), Math.cos(az) * Math.cos(re), Math.sin(re));
+    this.sky.visible = !night;
     if (night) {
       this.sun.color.set(0x8fa4c8);
       this.sun.intensity = 0.25;
@@ -469,7 +491,8 @@ export class CloseView {
       this.sun.color.setRGB(1, 0.82 + 0.15 * low, 0.66 + 0.28 * low);
       this.sun.intensity = 1.2 + 1.8 * low;
       this.hemi.intensity = 0.7 + 0.5 * low;
-      const haze = this.terrain.season === 'winter' ? 0xc9cfd3 : 0xb9c2c6;
+      // Haze close to the sky's colour at the horizon, so the ground melts into it.
+      const haze = this.terrain.season === 'winter' ? 0xc4ccd4 : low < 0.5 ? 0xc9c4b8 : 0xb4c0cb;
       (this.scene.background as THREE.Color).set(haze);
       (this.scene.fog as THREE.Fog).color.set(haze);
     }

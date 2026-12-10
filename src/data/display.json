@@ -17,7 +17,11 @@
       "max": 35,
       "closeFromLevel": 4,
       "closeFullAtLevel": 5,
-      "closeMax": 45
+      "closeMax": 60
+    },
+    "fovDeg": {
+      "map": 30,
+      "close": 55
     },
     "paper": {
       "fullUntilLevel": 1,

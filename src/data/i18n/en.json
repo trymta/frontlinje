@@ -371,5 +371,7 @@
   "photo.exit": "Leave (F or Esc)",
   "compass.north": "North up (N)",
   "close.locked": "The camera follows {unit} (L to release)",
+  "menu.showSlice": "Show Robotyne at level 5",
+  "menu.closeStatus": "Close view: {status}",
   "menu.keysClose": "Q and E turn, N sets north up, L locks on the unit, F is photo mode, Alt shows the sides"
 }

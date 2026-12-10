@@ -82,11 +82,78 @@ export class TerrainTiles {
   clear(): void {
     for (const t of this.tiles.values()) this.dispose(t);
     this.tiles.clear();
+    this.dropBase();
   }
+
+  /**
+   * A coarse ground under the tiles, 120 km across, built at once: no holes to the sky while
+   * the tiles are still being built, and ground out to the horizon at the full tilt.
+   */
+  private baseMesh: THREE.Mesh | null = null;
+  private baseAt: [number, number] = [0, 0];
+
+  private dropBase(): void {
+    if (!this.baseMesh) return;
+    this.group.remove(this.baseMesh);
+    this.baseMesh.geometry.dispose();
+    this.baseMesh = null;
+  }
+
+  private buildBase(cx: number, cy: number): void {
+    this.dropBase();
+    const N = 96;
+    const SIZE = 120_000;
+    const step = SIZE / N;
+    const x0 = Math.round(cx / 4000) * 4000 - SIZE / 2;
+    const y0 = Math.round(cy / 4000) * 4000 - SIZE / 2;
+    this.baseAt = [x0 + SIZE / 2, y0 + SIZE / 2];
+    const pos = new Float32Array((N + 1) * (N + 1) * 3);
+    const col = new Float32Array((N + 1) * (N + 1) * 3);
+    const pal = COLORS[this.season];
+    const c = new THREE.Color();
+    for (let j = 0; j <= N; j++)
+      for (let i = 0; i <= N; i++) {
+        const x = x0 + i * step;
+        const y = y0 + j * step;
+        const k = (j * (N + 1) + i) * 3;
+        pos[k] = x - this.origin[0];
+        pos[k + 1] = y - this.origin[1];
+        // A little under the tiles, so they always win where they exist.
+        pos[k + 2] = this.height(x, y) - 4;
+        let g: Ground | undefined;
+        for (const sl of this.env.slices) g ??= sliceGroundAt(sl, x, y);
+        if (g === undefined) {
+          const prov = this.env.provinceAt(x, y);
+          g = prov ? proceduralGround(x, y, prov.terrain) : GROUND.water;
+        }
+        c.set(pal[g]);
+        col[k] = c.r;
+        col[k + 1] = c.g;
+        col[k + 2] = c.b;
+      }
+    const idx: number[] = [];
+    for (let j = 0; j < N; j++)
+      for (let i = 0; i < N; i++) {
+        const a = j * (N + 1) + i;
+        idx.push(a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    this.baseMesh = new THREE.Mesh(g, this.baseMaterial);
+    this.baseMesh.receiveShadow = false;
+    this.baseMesh.frustumCulled = false;
+    this.group.add(this.baseMesh);
+  }
+
+  private readonly baseMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
 
   /** Choose the tiles for a camera at (cx, cy, cz) looking at (tx, ty), metres. */
   update(cam: { x: number; y: number; z: number }, target: { x: number; y: number }): void {
     this.frame++;
+    if (!this.baseMesh || Math.hypot(target.x - this.baseAt[0], target.y - this.baseAt[1]) > 20_000) this.buildBase(target.x, target.y);
     const want: { x: number; y: number; size: number }[] = [];
     const rx = Math.floor(target.x / ROOT) * ROOT;
     const ry = Math.floor(target.y / ROOT) * ROOT;

@@ -715,7 +715,22 @@ export function App() {
         setPlayerSide={setPlayerSide}
         colorBlind={colorBlind}
         setColorBlind={setColorBlind}
-        extra={<ViewSettings t={t} prefs={viewPrefs} setPrefs={setViewPrefs} />}
+        extra={
+          <ViewSettings
+            t={t}
+            prefs={viewPrefs}
+            setPrefs={setViewPrefs}
+            closeStatus={() => rendererRef.current?.closeStatus ?? ''}
+            onShowSlice={() => {
+              const r = rendererRef.current;
+              if (!r) return;
+              // Robotyne (src/render/close/CloseView.ts, SLICES), 1.2 km wide: level 5.
+              r.centerOn(3261.8, -1080.9);
+              r.zoomAt(1.2 / r.viewWidthKm(), window.innerWidth / 2, window.innerHeight / 2);
+              r.centerOn(3261.8, -1080.9);
+            }}
+          />
+        }
       />
       <div className={moveMode || activeAttack || activeDraft ? `map picking${activeAttack ? ' attacking' : ''}` : 'map'} ref={mapEl}>
         {!map && !error && <div className="loading">{t('app.loading')}</div>}

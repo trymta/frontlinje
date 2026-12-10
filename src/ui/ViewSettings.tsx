@@ -23,16 +23,24 @@ export function loadViewPrefs(): ViewPrefs {
 }
 
 export function saveViewPrefs(p: ViewPrefs): void {
-  localStorage.setItem(KEY, JSON.stringify(p));
+  try {
+    localStorage.setItem(KEY, JSON.stringify(p));
+  } catch {
+    // No storage in an embedded page: the choice lasts until the page is closed.
+  }
 }
 
 interface Props {
   t: (key: string, params?: Record<string, string | number>) => string;
   prefs: ViewPrefs;
   setPrefs: (p: ViewPrefs) => void;
+  /** Jump to the place with real relief and buildings (the Robotyne slice) at level 5. */
+  onShowSlice?: () => void;
+  /** How the close view runs (WebGPU, WebGL 2, or why it failed), read when the menu opens. */
+  closeStatus?: () => string;
 }
 
-export function ViewSettings({ t, prefs, setPrefs }: Props) {
+export function ViewSettings({ t, prefs, setPrefs, onShowSlice, closeStatus }: Props) {
   const [open, setOpen] = useState(false);
   const set = (p: Partial<ViewPrefs>) => setPrefs({ ...prefs, ...p });
   return (
@@ -67,7 +75,20 @@ export function ViewSettings({ t, prefs, setPrefs }: Props) {
               <option value="simplified">{t('casualties.simplified')}</option>
             </select>
           </label>
+          {onShowSlice && (
+            <button
+              type="button"
+              className="view-slice"
+              onClick={() => {
+                setOpen(false);
+                onShowSlice();
+              }}
+            >
+              {t('menu.showSlice')}
+            </button>
+          )}
           <p className="view-keys">{t('menu.keysClose')}</p>
+          {closeStatus && <p className="view-keys">{t('menu.closeStatus', { status: closeStatus() })}</p>}
         </div>
       )}
     </div>
