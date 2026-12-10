@@ -18,7 +18,7 @@ import type { BattleView, ControlSnapshot, UnitView } from '../../worker/protoco
 import { Choreography, type Caps } from './choreography';
 import { FigureMeshes } from './FigureMeshes';
 import { autoTier, shadowsOn, tier, TierGovernor, type GpuInfo, type Tier, type TierId } from './graphicsTier';
-import { loadGroundTextures, waterSky } from './groundMaterial';
+import { cloudShadow, loadGroundTextures, waterSky } from './groundMaterial';
 import { Props } from './Props';
 import { demFromRgba, heightAt, makeSlice, type Slice, type SliceData } from './terrain';
 import { TerrainTiles, type ProvinceInfo, type Season } from './TerrainTiles';
@@ -458,6 +458,7 @@ export class CloseView {
 
     this.terrain.update({ x: cam.position.x * M, y: cam.position.y * M, z: Math.max(1, c.position.z - hc) }, { x: tx, y: ty });
     this.props.density = t.treeDensity;
+    this.props.grass.perChunk = t.grassPerChunk;
     const shadows = shadowsOn(t, level);
     if (shadows !== this.props.shadows) {
       this.props.shadows = shadows;
@@ -517,6 +518,7 @@ export class CloseView {
       (this.scene.background as THREE.Color).set(0x1c222b);
       (this.scene.fog as THREE.Fog).color.set(0x1c222b);
       waterSky.value.set(0x0c1016);
+      cloudShadow.value = 0;
     } else {
       // Warmer and weaker near the horizon (morning light).
       this.sun.color.setRGB(1, 0.82 + 0.15 * low, 0.66 + 0.28 * low);
@@ -528,6 +530,7 @@ export class CloseView {
       (this.scene.fog as THREE.Fog).color.set(haze);
       // What the water mirrors: the sky, bluer overhead than the haze at the horizon.
       waterSky.value.set(haze).lerp(new THREE.Color(0x7d9ab8), 0.35).multiplyScalar(0.55);
+      cloudShadow.value = 0.32 * Math.min(1, low * 3 + 0.4);
     }
     this.sun.castShadow = shadows;
     const s = this.sun.shadow.camera;

@@ -256,7 +256,7 @@ export class TerrainTiles {
    */
   private classMap(x0: number, y0: number, size: number): THREE.DataTexture {
     // Finer for the small tiles near the camera, so field and road edges stay sharp.
-    const n = size <= 1000 ? CLS * 2 : CLS;
+    const n = size <= 2000 ? CLS * 2 : CLS;
     const cell = size / n;
     const cls = new Uint8Array(n * n);
     const field = new Uint8Array(n * n * 2);
@@ -366,7 +366,7 @@ export class TerrainTiles {
       const mod = new THREE.CanvasTexture(this.paint(x0, y0, size, true));
       mod.wrapS = mod.wrapT = THREE.ClampToEdgeWrapping;
       const cm = this.classMap(x0, y0, size);
-      mat = groundMaterial(this.textures, cm, mod, cm.image.width);
+      mat = groundMaterial(this.textures, cm, mod, cm.image.width, size);
       (mat as unknown as { ownTextures: THREE.Texture[] }).ownTextures = [cm, mod];
     } else {
       const tex = new THREE.CanvasTexture(this.paint(x0, y0, size));
@@ -437,7 +437,9 @@ export class TerrainTiles {
         cls ??= prov ? proceduralGround(x, y, prov.terrain) : GROUND.water;
         const col = modulate ? ([128, 128, 128] as const) : pal[cls]!;
         // Large-scale variation so fields are not flat colour.
-        const v = (valueNoise(x, y, 180, 41) - 0.5) * 26 + (hash01(fieldAt(x, y).i, fieldAt(x, y).j, 42) - 0.5) * 18;
+        // (For the photo ground the shader makes the large-scale variation itself, smoothly; painted
+        // here in 10 m blocks it showed as squares.)
+        const v = modulate ? 0 : (valueNoise(x, y, 180, 41) - 0.5) * 26 + (hash01(fieldAt(x, y).i, fieldAt(x, y).j, 42) - 0.5) * 18;
         for (let j = py; j < Math.min(TEX, py + block); j++)
           for (let i = px; i < Math.min(TEX, px + block); i++) {
             const k = (j * TEX + i) * 4;

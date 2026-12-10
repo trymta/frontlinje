@@ -28,6 +28,17 @@ eller kampeffekter i denne runden.
    gårdsanlegg tegnet som én bygning i kildedataene og tas ikke med. Vann har små bølger og
    speiler himmelen i flat vinkel (Fresnel), med solrefleks fra lav ruhet.
 
+### Mer liv (etter trym sin andre gjennomgang)
+
+trym: «ser bedre ut, nå føler jeg bare det mangler sjel, gress og flere 3d-modeller», og bakken var
+for firkantet med brå, rette overganger. Gjort: gress og villblomster i biter på 64 m rundt det
+kameraet ser på (`grass.ts`, antall fra grassPerChunk), trær, busker og gress som svaier i vinden,
+skyskygger som driver over bakken, rundballer på kornåkrene, høystakker i hagene, strømstolper
+med ledninger langs de større veiene og uthus bak husene. Bakken har dobbel oppløsning på
+klassekartet opp til 2 km fliser, kanter som bøyes av glatt støy (ikke veiene), en fillete
+overgang i stedet for en rett, og store flekker av frodig og tørr mark. Fargevariasjonen som før
+ble malt i 10 m blokker (og viste som ruter), lages nå glatt i shaderen.
+
 ### Gjenstår
 
 - Steiner fra trym sin BoulderSet: lisensiert, legges inn med Git LFS når repoet er privat.

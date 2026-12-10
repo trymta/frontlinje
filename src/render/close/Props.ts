@@ -5,8 +5,9 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { Grass, windMaterial } from './grass';
 import { HOUSE_KIND, houseMaterial, ROOF_STYLE } from './houseMaterial';
-import { bushGeometry, treeGeometry } from './models';
+import { baleGeometry, bushGeometry, haystackGeometry, poleGeometry, treeGeometry } from './models';
 import { fieldAt, GROUND, hash01, proceduralGround, valueNoise, type Ground, type Slice } from './terrain';
 import type { ProvinceInfo } from './TerrainTiles';
 
@@ -39,14 +40,24 @@ export class Props {
   density = 1;
   shadows = false;
   private frame = 0;
-  private readonly treeGeo = [treeGeometry(0), treeGeometry(1), treeGeometry(2)];
-  private readonly bushGeo = bushGeometry();
-  private readonly treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  private readonly treeGeo = [withBend(treeGeometry(0), 3, 15), withBend(treeGeometry(1), 4, 10), withBend(treeGeometry(2), 2, 6)];
+  private readonly bushGeo = withBend(bushGeometry(), 0, 2);
+  // Crowns sway a little in the wind (section 16: the landscape is never still).
+  private readonly treeMat = windMaterial(0.35, 0.9);
+  private readonly propMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  private readonly wireMat = new THREE.LineBasicMaterial({ color: 0x2a2a28, transparent: true, opacity: 0.7 });
+  private readonly baleGeo = baleGeometry();
+  private readonly stackGeo = haystackGeometry();
+  private readonly poleGeo = poleGeometry();
+  /** Grass and flowers near the camera; tufts per chunk from the graphics level. */
+  readonly grass: Grass;
   private houseMat: THREE.Material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 });
   private readonly sliceBuildings: { x: number; y: number; ring: number[]; h?: number }[][] = [];
 
   constructor(env: PropsEnv) {
     this.env = env;
+    this.grass = new Grass({ height: env.height, ground: (x, y) => this.groundAt(x, y, this.env.provinceAt(x, y)) });
+    this.group.add(this.grass.group);
   }
 
   /** Use the textured house material (walls, windows, roof tiles), with files under `base`. */
@@ -80,6 +91,7 @@ export class Props {
   clear(): void {
     for (const c of this.cells.values()) this.disposeCell(c);
     this.cells.clear();
+    this.grass.clear();
   }
 
   get count(): number {
@@ -89,6 +101,9 @@ export class Props {
   /** Keep the cells within `radius` metres of the target built (two new cells per frame). */
   update(target: { x: number; y: number }, radius: number): void {
     this.frame++;
+    this.grass.origin = this.origin;
+    this.grass.season = this.season;
+    this.grass.update(target);
     const r = Math.ceil(radius / CELL);
     const ci = Math.floor(target.x / CELL);
     const cj = Math.floor(target.y / CELL);
@@ -226,6 +241,8 @@ export class Props {
       mesh.receiveShadow = true;
       group.add(mesh);
     }
+    this.farmProps(group, x0, y0, prov, wear);
+    this.powerLines(group, x0, y0);
     group.position.set(-this.origin[0], -this.origin[1], 0);
     this.group.add(group);
     return { key: `${i},${j}`, group, used: this.frame };
@@ -243,6 +260,19 @@ export class Props {
         fromSlice = true;
         const g = this.house(b.ring, b.h, wear, b.x, b.y, prov);
         if (g) parts.push(g);
+        // A shed or summer kitchen behind most village houses.
+        const area = ringArea(b.ring);
+        if (area < 250 && hash01(Math.floor(b.x), Math.floor(b.y), 97) < 0.6) {
+          const r = orientedRect(b.ring);
+          const side = hash01(Math.floor(b.x), Math.floor(b.y), 98) < 0.5 ? -1 : 1;
+          const off = r.w / 2 + 5 + 3 * hash01(Math.floor(b.x), 9, 99);
+          const sx = r.cx - r.uy * side * off + r.ux * (hash01(Math.floor(b.y), 9, 100) - 0.5) * r.l;
+          const sy = r.cy + r.ux * side * off + r.uy * (hash01(Math.floor(b.y), 9, 100) - 0.5) * r.l;
+          const sw = 3 + 2 * hash01(Math.floor(b.x), 10, 101);
+          const sd = 4 + 3 * hash01(Math.floor(b.x), 11, 102);
+          const shed = this.house(rect(sx, sy, sd, sw, Math.atan2(r.uy, r.ux)), 2.6, wear, sx, sy);
+          if (shed) parts.push(shed);
+        }
       }
     // Procedural villages at the towns outside the slices: houses along two streets.
     const inAnySlice = this.env.slices.some((s) => Math.abs(x0 + CELL / 2 - s.origin[0]) < s.sizeM / 2 && Math.abs(y0 + CELL / 2 - s.origin[1]) < s.sizeM / 2);
@@ -358,6 +388,129 @@ export class Props {
         }
     }
     return b.geometry();
+  }
+
+  /**
+   * Farm things on the land (section 16): round straw bales in groups on the stubble of the grain
+   * fields from July to the autumn, and haystacks in the gardens.
+   */
+  private farmProps(group: THREE.Group, x0: number, y0: number, prov: ProvinceInfo | undefined, wear: number): void {
+    if (this.season === 'winter' || this.season === 'mud') return;
+    const bales: THREE.Matrix4[] = [];
+    const stacks: THREE.Matrix4[] = [];
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const zAxis = new THREE.Vector3(0, 0, 1);
+    const step = 40;
+    for (let y = y0; y < y0 + CELL; y += step)
+      for (let x = x0; x < x0 + CELL; x += step) {
+        const h = hash01(Math.floor(x), Math.floor(y), 111);
+        const g = this.groundAt(x + step / 2, y + step / 2, prov);
+        if (g === GROUND.wheat && h < 0.035) {
+          // A row of bales left by the baler.
+          const ang = hash01(Math.floor(x), 1, 112) * Math.PI;
+          const n = 3 + Math.floor(6 * hash01(Math.floor(x), 2, 113));
+          for (let k = 0; k < n; k++) {
+            const bx = x + step / 2 + Math.cos(ang) * k * 9 + (hash01(k, Math.floor(x), 114) - 0.5) * 3;
+            const by = y + step / 2 + Math.sin(ang) * k * 9 + (hash01(k, Math.floor(y), 115) - 0.5) * 3;
+            if (this.groundAt(bx, by, prov) !== GROUND.wheat) continue;
+            q.setFromAxisAngle(zAxis, ang + (hash01(k, 3, 116) - 0.5) * 0.8);
+            m.compose(new THREE.Vector3(bx, by, this.env.height(bx, by) + 0.7), q, new THREE.Vector3(1, 1, 1));
+            bales.push(m.clone());
+          }
+        } else if (g === GROUND.yard && h < 0.05 && hash01(Math.floor(x), Math.floor(y), 117) * 100 > wear) {
+          const sx = x + step / 2;
+          const sy = y + step / 2;
+          const s = 0.8 + 0.5 * hash01(Math.floor(x), 4, 118);
+          m.compose(new THREE.Vector3(sx, sy, this.env.height(sx, sy) - 0.2), q.setFromAxisAngle(zAxis, h * 40), new THREE.Vector3(s, s, s));
+          stacks.push(m.clone());
+        }
+      }
+    const add = (geo: THREE.BufferGeometry, list: THREE.Matrix4[]) => {
+      if (!list.length) return;
+      const mesh = new THREE.InstancedMesh(geo, this.propMat, list.length);
+      list.forEach((mm, k) => mesh.setMatrixAt(k, mm));
+      mesh.castShadow = this.shadows;
+      mesh.receiveShadow = true;
+      mesh.computeBoundingSphere();
+      group.add(mesh);
+    };
+    add(this.baleGeo, bales);
+    add(this.stackGeo, stacks);
+  }
+
+  /**
+   * Wooden power and telephone poles along the bigger roads of a slice, about 50 m apart and
+   * 7 m to the side, with three sagging wires between them.
+   */
+  private powerLines(group: THREE.Group, x0: number, y0: number): void {
+    const poles: THREE.Matrix4[] = [];
+    const wires: number[] = [];
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const zAxis = new THREE.Vector3(0, 0, 1);
+    const inCell = (x: number, y: number) => x >= x0 && x < x0 + CELL && y >= y0 && y < y0 + CELL;
+    for (const s of this.env.slices)
+      for (const r of s.roads) {
+        if (!['primary', 'secondary', 'tertiary', 'residential'].includes(r.c)) continue;
+        const pts = r.l;
+        let carry = 0;
+        let prev: [number, number, number, number] | null = null;
+        for (let k = 0; k + 3 < pts.length; k += 2) {
+          const ax = s.origin[0] + pts[k]!;
+          const ay = s.origin[1] + pts[k + 1]!;
+          const bx = s.origin[0] + pts[k + 2]!;
+          const by = s.origin[1] + pts[k + 3]!;
+          const len = Math.hypot(bx - ax, by - ay);
+          if (len < 0.1) continue;
+          const ux = (bx - ax) / len;
+          const uy = (by - ay) / len;
+          for (let d = carry; d < len; d += 50) {
+            const px = ax + ux * d - uy * 7;
+            const py = ay + uy * d + ux * 7;
+            const pz = this.env.height(px, py);
+            const ang = Math.atan2(uy, ux);
+            if (inCell(px, py)) {
+              q.setFromAxisAngle(zAxis, ang);
+              m.compose(new THREE.Vector3(px, py, pz - 0.3), q, new THREE.Vector3(1, 1, 1));
+              poles.push(m.clone());
+            }
+            if (prev && (inCell(px, py) || inCell(prev[0], prev[1]))) {
+              for (const off of [-0.7, 0, 0.7]) {
+                const ox = -Math.sin(prev[3]) * off;
+                const oy = Math.cos(prev[3]) * off;
+                const ox2 = -Math.sin(ang) * off;
+                const oy2 = Math.cos(ang) * off;
+                const top0 = prev[2] + 8.1;
+                const top1 = pz + 8.1;
+                // Sag: a few straight pieces along a parabola, 0.8 m low in the middle.
+                const N = 4;
+                for (let t = 0; t < N; t++) {
+                  const f0 = t / N;
+                  const f1 = (t + 1) / N;
+                  const at = (f: number) => [prev![0] + ox + (px + ox2 - prev![0] - ox) * f, prev![1] + oy + (py + oy2 - prev![1] - oy) * f, top0 + (top1 - top0) * f - 3.2 * f * (1 - f)];
+                  wires.push(...at(f0), ...at(f1));
+                }
+              }
+            }
+            prev = [px, py, pz, ang];
+            carry = d + 50 - len;
+          }
+          if (carry < 0) carry = 0;
+        }
+      }
+    if (poles.length) {
+      const mesh = new THREE.InstancedMesh(this.poleGeo, this.propMat, poles.length);
+      poles.forEach((mm, k) => mesh.setMatrixAt(k, mm));
+      mesh.castShadow = this.shadows;
+      mesh.computeBoundingSphere();
+      group.add(mesh);
+    }
+    if (wires.length) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3));
+      group.add(new THREE.LineSegments(g, this.wireMat));
+    }
   }
 
   /**
@@ -516,4 +669,16 @@ class HouseBuilder {
     g.computeVertexNormals();
     return g;
   }
+}
+
+/** Adds the wind attribute `bend`: 0 below `from` metres, rising to 1 at `to` (trunks stay put). */
+function withBend(g: THREE.BufferGeometry, from: number, to: number): THREE.BufferGeometry {
+  const pos = g.getAttribute('position');
+  const bend = new Float32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) {
+    const t = Math.min(1, Math.max(0, (pos.getZ(i) - from) / (to - from)));
+    bend[i] = t * t;
+  }
+  g.setAttribute('bend', new THREE.BufferAttribute(bend, 1));
+  return g;
 }

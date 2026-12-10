@@ -275,6 +275,29 @@ function crown(lumps: Lump[], seed: number): THREE.BufferGeometry {
   return g;
 }
 
+/** A round straw bale lying on its side, 1.5 m across and 1.2 m wide, along x. */
+export function baleGeometry(): THREE.BufferGeometry {
+  const body = new THREE.CylinderGeometry(0.75, 0.75, 1.2, 12);
+  body.rotateZ(Math.PI / 2);
+  return merge([paint(body, 0xc8a860)]);
+}
+
+/** A haystack: a rounded heap of hay about 3 m high, darker at the foot. */
+export function haystackGeometry(): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1.8, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.62);
+  g.rotateX(Math.PI / 2);
+  g.scale(1, 1, 1.5);
+  const base = new THREE.CylinderGeometry(1.75, 1.85, 0.8, 10);
+  base.rotateX(Math.PI / 2);
+  base.translate(0, 0, 0.4);
+  return merge([paint(g, 0xa89058), paint(base, 0x8a7448)]);
+}
+
+/** A wooden power pole, 8.5 m, with a cross arm for three wires (arm along y). */
+export function poleGeometry(): THREE.BufferGeometry {
+  return merge([cyl(0.13, 8.6, 0, 0, 4.3, 0x5a4a3a, 'z', 6), box(0.12, 1.8, 0.12, 0, 0, 8.1, 0x4a3e32, 0)]);
+}
+
 /** One blade tuft for grass (a crossed pair of thin quads), 0.5 m high. */
 export function grassGeometry(): THREE.BufferGeometry {
   const a = new THREE.PlaneGeometry(0.5, 0.5);
