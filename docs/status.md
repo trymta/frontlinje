@@ -1,5 +1,40 @@
 # Status mellom øktene
 
+## Fase 3c, økt 2b: landskapet på nivå 4 og 5 i Regiments-stil (desember 2026)
+
+**Modell og innsats:** Opus 5.5 i Claude Code på nett. trym avviste utseendet i PR 8 («ser veldig lav
+kvalitet ut») og ga en prompt med fem steg mot to referansebilder. Ingen stridsvogner, soldater
+eller kampeffekter i denne runden.
+
+### Gjort, steg for steg
+
+1. **Kamera og himmel:** helning opp til 60 grader (trym, 10. desember 2026; kamp.md er oppdatert),
+   synsfelt som går fra 30 grader på kartet til 55 i nærvisningen, så horisonten kommer med. Himmel
+   (`SkyDome.js`, en kopi av three sin SkyMesh med z opp og eksponering) og dis som tar over farge
+   og kontrast med avstanden. En grov grunnflate på 120 km under flisene fyller ut til horisonten.
+2. **Lys:** én sol fra dato, klokke og sted, med kaskaderte skyggekart (`CSMShadowNode`, 3 kaskader),
+   himmellys, bloom og varm fargegradering i en `RenderPipeline`.
+3. **Vegetasjon:** trerekker og hekker langs veier, spor og åkerkanter (der en åker møter noe annet),
+   skogbelter og skog fra OSM, frukttrær i grupper i hagene. Trekronene er klumper med normaler fra
+   kronens midte, så lyset faller mykt, og mørkere farge nederst og inni.
+4. **Bakke:** hver åker har egen farge og striper langs radene (brede vekstbånd, kjørespor og fine
+   rader som tones ut med avstanden); radretningen er åkerens lengste kant. Kantene mellom klassene
+   blandes over fire klassepiksler med litt støy, så de er myke uten trappetrinn. Veiene har mørke
+   grøfter og lyse skuldre. Fototeksturene er høypassfiltrert i `assets-import.py`, så de ikke
+   viser rutemønster der de gjentar seg, og en dreid kopi blandes inn med en flekkete maske.
+5. **Hus og vann:** små hus får saltak med takskjegg på fotavtrykkets rektangel, med takstein,
+   bølgeskifer eller blikk tegnet i shaderen (`houseMaterial.ts`), pussvegger med vinduer og
+   sokkel, gjerder mot veien med port og kjøkkenhager bak husene. Fotavtrykk over 5000 m² er
+   gårdsanlegg tegnet som én bygning i kildedataene og tas ikke med. Vann har små bølger og
+   speiler himmelen i flat vinkel (Fresnel), med solrefleks fra lav ruhet.
+
+### Gjenstår
+
+- Steiner fra trym sin BoulderSet: lisensiert, legges inn med Git LFS når repoet er privat.
+- Gresstuster nær kameraet og detaljnivå for trær etter avstand er ikke laget ennå.
+- 60 fps på Høy må måles på trym sin maskin; skyskjermbildene her går i programvare.
+- Ingen merge før trym har sagt ok på skjermbildene (fase3c-land-*.png).
+
 ## Fase 3c, økt 2: zoomnivå 4 og 5 (desember 2026)
 
 **Modell og innsats:** Opus 5.5 i Claude Code på nett, én lang økt med to kontekstoppsummeringer.

@@ -45,9 +45,9 @@ function paint(g: THREE.BufferGeometry, color: number): THREE.BufferGeometry {
   return ng;
 }
 
-function merge(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+function merge(parts: THREE.BufferGeometry[], keepNormals = false): THREE.BufferGeometry {
   const g = mergeGeometries(parts, false)!;
-  g.computeVertexNormals();
+  if (!keepNormals) g.computeVertexNormals();
   g.computeBoundingSphere();
   return g;
 }
@@ -174,23 +174,105 @@ export function vehicleModel(cls: VehicleClass): VehicleModel {
 export function treeGeometry(kind: 0 | 1 | 2): THREE.BufferGeometry {
   const trunk = 0x5a4a38;
   if (kind === 0) {
-    const crown = new THREE.ConeGeometry(1.6, 11, 7);
-    crown.rotateX(Math.PI / 2);
-    crown.translate(0, 0, 9.5);
-    return merge([cyl(0.18, 4.5, 0, 0, 2.25, trunk, 'z', 5), paint(crown, 0xffffff)]);
+    // Poplar: a tall column of lumps, as along the roads of the south.
+    const lumps: Lump[] = [
+      [1.5, 0, 0, 5.2, 1.2],
+      [1.7, 0.2, -0.1, 7.6, 1.5],
+      [1.6, -0.15, 0.15, 10, 1.5],
+      [1.2, 0.1, 0, 12.3, 1.4],
+      [0.8, 0, 0.05, 14, 1.3],
+    ];
+    return merge([cyl(0.18, 4.5, 0, 0, 2.25, trunk, 'z', 5), crown(lumps, 1)], true);
   }
   if (kind === 1) {
-    const c1 = ball(3.2, 0, 0, 7.5, 0xffffff, 1);
-    const c2 = ball(2.4, 1.6, 0.8, 6.2, 0xf0f0f0, 0);
-    const c3 = ball(2.2, -1.4, -0.9, 6.6, 0xe8e8e8, 0);
-    return merge([cyl(0.25, 5.5, 0, 0, 2.75, trunk, 'z', 5), c1, c2, c3]);
+    // Broad tree (oak, walnut, acacia): a wide crown of overlapping lumps.
+    const lumps: Lump[] = [
+      [2.6, 0, 0, 7.6, 1],
+      [2.1, 1.9, 0.7, 6.6, 1],
+      [2.0, -1.7, -0.9, 6.9, 1],
+      [1.9, 0.5, -1.9, 6.4, 1],
+      [1.8, -0.7, 1.8, 7.0, 1],
+      [1.7, 0.3, 0.2, 9.3, 1],
+    ];
+    return merge([cyl(0.25, 5.5, 0, 0, 2.75, trunk, 'z', 5), crown(lumps, 2)], true);
   }
   return merge([cyl(0.22, 3.2, 0, 0, 1.6, 0x3c342a, 'z', 5), box(0.15, 2.4, 0.15, 0.4, 0.8, 2.6, 0x3c342a, 0.9)]);
 }
 
-/** A low shrub or bush for the edges of the belts. */
+/** A low shrub or bush for hedges and the edges of the belts. */
 export function bushGeometry(): THREE.BufferGeometry {
-  return merge([ball(1.1, 0, 0, 0.8, 0xffffff, 0), ball(0.8, 0.7, 0.3, 0.6, 0xeeeeee, 0)]);
+  return crown(
+    [
+      [1.0, 0, 0, 0.8, 1],
+      [0.8, 0.8, 0.3, 0.6, 1],
+      [0.75, -0.6, -0.4, 0.65, 1],
+    ],
+    3,
+  );
+}
+
+/** A crown lump: radius, x, y, z, vertical stretch. */
+type Lump = [number, number, number, number, number];
+
+/**
+ * A crown of foliage from lumps: each lump a low icosahedron with its corners pushed in and out a
+ * little, normals pointing away from the crown's centre so light falls on it softly like on a
+ * real crown instead of on facets, and darker colour low and inside (where leaves shade leaves).
+ */
+function crown(lumps: Lump[], seed: number): THREE.BufferGeometry {
+  const parts = lumps.map(([r, x, y, z, sz]) => {
+    const g = new THREE.IcosahedronGeometry(r, 0);
+    g.scale(1, 1, sz);
+    g.translate(x, y, z);
+    return g.toNonIndexed();
+  });
+  const g = mergeGeometries(parts, false)!;
+  g.deleteAttribute('uv');
+  const pos = g.getAttribute('position');
+  let zmin = Infinity;
+  let zmax = -Infinity;
+  let cx = 0;
+  let cy = 0;
+  let cz = 0;
+  for (let i = 0; i < pos.count; i++) {
+    zmin = Math.min(zmin, pos.getZ(i));
+    zmax = Math.max(zmax, pos.getZ(i));
+    cx += pos.getX(i);
+    cy += pos.getY(i);
+    cz += pos.getZ(i);
+  }
+  cx /= pos.count;
+  cy /= pos.count;
+  cz /= pos.count;
+  // Push each corner in or out (same corner position, same push, so the lump stays closed).
+  const jitter = (x: number, y: number, z: number) => {
+    let h = Math.imul(Math.round(x * 100), 73856093) ^ Math.imul(Math.round(y * 100), 19349663) ^ Math.imul(Math.round(z * 100), 83492791) ^ seed;
+    h = Math.imul(h ^ (h >>> 13), 0x5bd1e995);
+    return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+  };
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const k = 0.86 + 0.28 * jitter(x, y, z);
+    pos.setXYZ(i, cx + (x - cx) * k, cy + (y - cy) * k, cz + (z - cz) * k);
+  }
+  const nrm = new Float32Array(pos.count * 3);
+  const col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const dx = pos.getX(i) - cx;
+    const dy = pos.getY(i) - cy;
+    const dz = (pos.getZ(i) - cz) * 0.8 + 0.6;
+    const len = Math.hypot(dx, dy, dz) || 1;
+    nrm.set([dx / len, dy / len, dz / len], i * 3);
+    const t = (pos.getZ(i) - zmin) / Math.max(0.01, zmax - zmin);
+    const out = Math.min(1, Math.hypot(dx, dy) / 2.5);
+    const shade = 0.5 + 0.42 * t + 0.16 * out + 0.12 * (jitter(pos.getX(i), pos.getY(i), 1) - 0.5);
+    col.set([shade, shade * 1.02, shade * 0.95], i * 3);
+  }
+  g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
 }
 
 /** One blade tuft for grass (a crossed pair of thin quads), 0.5 m high. */

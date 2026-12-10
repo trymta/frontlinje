@@ -530,6 +530,49 @@ export class TerrainTiles {
         }
       }
     }
+    // 3c. Vegetable plots behind the village houses: dug soil in rows (section 16, gardens).
+    if (inSlice && mpp < 8 && modulate && this.season !== 'winter') {
+      for (const s of this.env.slices)
+        for (const b of s.buildings) {
+          const r = b.r[0]!;
+          const m = r.length / 2;
+          if (m < 3) continue;
+          let cx = 0;
+          let cy = 0;
+          for (let k = 0; k < m; k++) {
+            cx += r[2 * k]!;
+            cy += r[2 * k + 1]!;
+          }
+          cx = s.origin[0] + cx / m;
+          cy = s.origin[1] + cy / m;
+          if (cx < x0 - 60 || cx > x0 + size + 60 || cy < y0 - 60 || cy > y0 + size + 60) continue;
+          let best = -1;
+          let ang = 0;
+          for (let k = 0; k < m; k++) {
+            const dx = r[2 * ((k + 1) % m)]! - r[2 * k]!;
+            const dy = r[2 * ((k + 1) % m) + 1]! - r[2 * k + 1]!;
+            if (dx * dx + dy * dy > best) {
+              best = dx * dx + dy * dy;
+              ang = Math.atan2(dy, dx);
+            }
+          }
+          if (best > 900 || hash01(Math.floor(cx), Math.floor(cy), 91) < 0.25) continue;
+          const side = hash01(Math.floor(cx), Math.floor(cy), 92) < 0.5 ? -1 : 1;
+          const len = 14 + 16 * hash01(Math.floor(cx), Math.floor(cy), 93);
+          const wid = 12 + 10 * hash01(Math.floor(cx), Math.floor(cy), 94);
+          const [px, py] = toPx(cx - Math.sin(ang) * side * (wid / 2 + 9), cy + Math.cos(ang) * side * (wid / 2 + 9));
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(-ang);
+          ctx.fillStyle = hash01(Math.floor(cx), 5, 95) < 0.7 ? 'rgb(92,72,56)' : 'rgb(84,112,62)';
+          ctx.fillRect(-len / 2 / mpp, -wid / 2 / mpp, len / mpp, wid / mpp);
+          if (mpp < 1.2) {
+            ctx.fillStyle = 'rgba(50,40,30,0.4)';
+            for (let y = -wid / 2; y < wid / 2; y += 0.9) ctx.fillRect(-len / 2 / mpp, y / mpp, len / mpp, Math.max(0.5, 0.3 / mpp));
+          }
+          ctx.restore();
+        }
+    }
     // 4. Trenches from the fortifications, and craters from the wear.
     if (mpp < 30) this.paintWar(ctx, x0, y0, size, mpp, toPx);
     return c;

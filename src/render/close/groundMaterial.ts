@@ -8,7 +8,7 @@
 
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { clamp, cos, float, fract, floor, fwidth, mix, normalMap, positionWorld, sin, smoothstep, texture, uv, vec2, vec3 } from 'three/tsl';
+import { cameraPosition, clamp, cos, float, fract, floor, fwidth, mix, normalMap, positionWorld, pow, sin, smoothstep, texture, time, uniform, uv, vec2, vec3 } from 'three/tsl';
 import materials from '../../data/close-materials.json';
 
 export interface GroundTextures {
@@ -22,6 +22,8 @@ export interface GroundTextures {
 }
 
 export const LAYERS = materials.layers;
+/** The colour the water mirrors (sky by day, dark at night); CloseView sets it with the light. */
+export const waterSky = uniform(new THREE.Color(0x8a9aa8));
 export const LAYER_INDEX: Record<string, number> = Object.fromEntries(LAYERS.map((l, i) => [l.id, i]));
 
 /** Layer index per ground class for a season. */
@@ -147,12 +149,21 @@ export function groundMaterial(t: GroundTextures, classMap: THREE.Texture, modul
   const albedo = mixed.mul(fieldCol).mul(stripe);
 
   const mod = texture(modulation, uv()).rgb.mul(2);
-  m.colorNode = albedo.mul(mod);
   const wuv = world.div(row0.x);
+  // Water: small waves from two drifting noise layers, dark below and the sky mirrored at a
+  // grazing angle (Fresnel), and a sharp sun glint from the low roughness.
+  const isWater = layer.equal(float(LAYER_INDEX.water ?? 9));
+  const n1 = texture(t.noise, world.div(9).add(vec2(time.mul(0.011), time.mul(0.007)))).xy;
+  const n2 = texture(t.noise, world.div(3.7).sub(vec2(time.mul(0.009), time.mul(-0.013)))).xy;
+  const wave = n1.add(n2).sub(1).mul(0.3).add(0.5);
+  const view = cameraPosition.sub(positionWorld).normalize();
+  const fresnel = pow(float(1).sub(view.z.abs()), 4).mul(0.85).add(0.06);
+  m.colorNode = isWater.select(vec3(0.03, 0.055, 0.06), albedo.mul(mod));
+  m.emissiveNode = isWater.select(waterSky.mul(fresnel), vec3(0, 0, 0));
   // Gentle: a strong normal map under a low sun shows the repeat as a grid of bumps.
-  m.normalNode = normalMap(texture(t.normal, wuv).depth(layer).rgb, vec2(0.6, 0.6));
+  m.normalNode = normalMap(isWater.select(vec3(wave.x, wave.y, 1), texture(t.normal, wuv).depth(layer).rgb), vec2(0.6, 0.6));
   const rough = texture(t.roughness, wuv).depth(layer).r;
-  m.roughnessNode = row1.x.lessThan(0).select(rough.mul(0.35).add(0.62), row1.x);
+  m.roughnessNode = isWater.select(0.07, row1.x.lessThan(0).select(rough.mul(0.35).add(0.62), row1.x));
   m.metalnessNode = float(0);
   return m;
 }
