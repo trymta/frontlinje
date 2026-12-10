@@ -202,3 +202,14 @@ describe('figures on level 5', () => {
     expect(avgY).toBeGreaterThan(0);
   });
 });
+
+describe('slice heights', () => {
+  it('decodes the DEM image without loss, negative heights included', async () => {
+    const { demFromRgba } = await import('../../src/render/close/terrain');
+    const hs = [-32768, -1, 0, 1, 1234, 32767];
+    const rgba: number[] = [];
+    for (const h of hs) rgba.push((h + 32768) >> 8, (h + 32768) & 255, 0, 255);
+    // n = 1 per call: the decoder reads n × n pixels.
+    expect(hs.map((_, i) => demFromRgba(rgba.slice(i * 4, i * 4 + 4), 1)[0])).toEqual(hs);
+  });
+});

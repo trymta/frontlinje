@@ -116,7 +116,7 @@ def main():
         "| File | Licence | Source |",
         "| --- | --- | --- |",
         "| public/slices/robotyne.json | ODbL (OpenStreetMap contributors) | Buildings, land use, water and roads from OpenStreetMap via Overture Maps 2026-11-18.0, scripts/fetch-slice.py |",
-        "| public/slices/robotyne-dem.bin | Copernicus DEM licence (free use with attribution) | Copernicus DEM GLO-30, (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA, scripts/fetch-slice.py |",
+        "| public/slices/robotyne-dem.png | Copernicus DEM licence (free use with attribution) | Copernicus DEM GLO-30, (c) DLR e.V. 2010-2014 and (c) Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA, scripts/fetch-slice.py |",
         "",
     ]
     open(os.path.join(ROOT, "assets", "LICENSES.md"), "w", encoding="utf8").write("\n".join(lines))

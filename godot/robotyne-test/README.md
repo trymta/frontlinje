@@ -8,7 +8,7 @@ nettleseren, for å sammenligne bilde og bildefrekvens på samme maskin. Ikke en
 2. Åpne Godot, velg Import og pek på `godot/robotyne-test/project.godot`.
 3. Trykk F5.
 
-Prosjektet leser høydedata og teksturer rett fra repoet (`public/slices/robotyne-dem.bin` og
+Prosjektet leser høydedata og teksturer rett fra repoet (`public/slices/robotyne-dem.png` og
 `public/assets/terrain/`), så kjør `npm run assets:import` først hvis `public/assets` mangler.
 
 ## Hva scenen har

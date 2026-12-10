@@ -1,6 +1,6 @@
 # Robotyne test scene (docs/spilldesign2.md 72.7). Everything is built at runtime from the
 # repository's own files, so nothing needs importing:
-#   public/slices/robotyne-dem.bin   601 x 601 Int16 heights in decimetres, 20 m apart
+#   public/slices/robotyne-dem.png   601 x 601 heights in decimetres + 32768 (R high, G low byte), 20 m apart
 #   public/assets/terrain/*.jpg      the Poly Haven strips the Three.js view uses
 # Load: 1000 soldiers, 100 vehicles, grass, forest belts, smoke, sun with shadows.
 # Camera: 45 degrees, 40 m over the ground at the lowest. WASD pans, wheel zooms, Q/E rotate.
@@ -40,14 +40,15 @@ func _ready() -> void:
 	_build_ui()
 
 func _load_dem() -> void:
-	var f := FileAccess.open(root_dir.path_join("public/slices/robotyne-dem.bin"), FileAccess.READ)
+	var img := Image.load_from_file(root_dir.path_join("public/slices/robotyne-dem.png"))
 	dem.resize(DEM_N * DEM_N)
-	if f == null:
-		push_warning("robotyne-dem.bin not found, flat ground")
+	if img == null:
+		push_warning("robotyne-dem.png not found, flat ground")
 		return
+	img.convert(Image.FORMAT_RGB8)
+	var px := img.get_data()
 	for i in DEM_N * DEM_N:
-		var v := f.get_16()
-		dem[i] = v - 65536 if v > 32767 else v
+		dem[i] = ((px[i * 3] << 8) | px[i * 3 + 1]) - 32768
 
 func height(x: float, z: float) -> float:
 	# x east, z south, metres from the slice centre.

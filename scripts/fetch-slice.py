@@ -10,7 +10,7 @@ Sources (all open):
   - Buildings, land use, land, water and all roads: OpenStreetMap (ODbL) via Overture Maps
     GeoParquet on S3, read by row group like scripts/fetch-osm-roads.py.
 
-Writes public/slices/<name>.json and public/slices/<name>-dem.bin (Int16 LE, decimetres,
+Writes public/slices/<name>.json and public/slices/<name>-dem.png (heights in decimetres + 32768, R high and G low byte,
 row 0 at the south edge, x eastwards).
 
 Usage: pip install pyarrow fsspec aiohttp shapely tifffile imagecodecs
@@ -252,7 +252,7 @@ def main():
         "center": [a.lon, a.lat],
         "origin": [round(origin[0], 1), round(origin[1], 1)],
         "sizeM": size,
-        "dem": {"n": n, "step": a.step, "file": f"{a.name}-dem.bin"},
+        "dem": {"n": n, "step": a.step, "file": f"{a.name}-dem.png"},
         "buildings": buildings,
         "areas": areas,
         "water": water,
@@ -260,10 +260,15 @@ def main():
     }
     with open(os.path.join(outdir, f"{a.name}.json"), "w", encoding="utf8") as f:
         json.dump(meta, f, ensure_ascii=False, separators=(",", ":"))
-    with open(os.path.join(outdir, f"{a.name}-dem.bin"), "wb") as f:
-        import struct
+    # Heights as an opaque RGB PNG (R high byte, G low byte of height + 32768), so a static host
+    # serves it as an image and the browser decodes it without loss.
+    from PIL import Image
 
-        f.write(struct.pack(f"<{len(heights)}h", *heights))
+    rgb = bytearray()
+    for h in heights:
+        u = h + 32768
+        rgb += bytes((u >> 8, u & 255, 0))
+    Image.frombytes("RGB", (n, n), bytes(rgb)).save(os.path.join(outdir, f"{a.name}-dem.png"), optimize=True)
     print(f"{len(buildings)} buildings, {len(areas)} areas, {len(water)} water, {len(roads)} roads, dem {n}x{n}", file=sys.stderr)
 
 

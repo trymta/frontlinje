@@ -17,7 +17,7 @@ import { FigureMeshes } from './FigureMeshes';
 import { autoTier, shadowsOn, tier, TierGovernor, type GpuInfo, type Tier, type TierId } from './graphicsTier';
 import { loadGroundTextures } from './groundMaterial';
 import { Props } from './Props';
-import { heightAt, makeSlice, type Slice, type SliceData } from './terrain';
+import { demFromRgba, heightAt, makeSlice, type Slice, type SliceData } from './terrain';
 import { TerrainTiles, type ProvinceInfo, type Season } from './TerrainTiles';
 import { ZoomAudio } from './ZoomAudio';
 
@@ -150,8 +150,13 @@ export class CloseView {
       SLICES.map(async (name) => {
         try {
           const meta = (await (await fetch(`${opts.base}slices/${name}.json`)).json()) as SliceData;
-          const dem = await (await fetch(`${opts.base}slices/${meta.dem.file}`)).arrayBuffer();
-          v.slices.push(makeSlice(meta, dem));
+          const blob = await (await fetch(`${opts.base}slices/${meta.dem.file}`)).blob();
+          const bmp = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+          const cv = new OffscreenCanvas(bmp.width, bmp.height);
+          const ctx = cv.getContext('2d', { colorSpace: 'srgb' })!;
+          ctx.drawImage(bmp, 0, 0);
+          const px = ctx.getImageData(0, 0, bmp.width, bmp.height).data;
+          v.slices.push(makeSlice(meta, demFromRgba(px, meta.dem.n)));
         } catch (e) {
           console.warn(`slice ${name} not loaded`, e);
         }

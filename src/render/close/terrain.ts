@@ -77,8 +77,17 @@ export function proceduralHeight(x: number, y: number): number {
 }
 
 /** Load a slice built by scripts/fetch-slice.py. */
-export function makeSlice(data: SliceData, demBytes: ArrayBuffer): Slice {
-  const heights = new Int16Array(demBytes);
+/**
+ * Heights (decimetres) from the slice's DEM image: an opaque RGB PNG with height + 32768 split
+ * into R (high byte) and G (low byte), given here as RGBA pixels.
+ */
+export function demFromRgba(rgba: ArrayLike<number>, n: number): Int16Array {
+  const out = new Int16Array(n * n);
+  for (let i = 0; i < n * n; i++) out[i] = ((rgba[i * 4]! << 8) | rgba[i * 4 + 1]!) - 32768;
+  return out;
+}
+
+export function makeSlice(data: SliceData, heights: Int16Array): Slice {
   const groundN = Math.round(data.sizeM / GROUND_CELL_M);
   const ground = new Uint8Array(groundN * groundN);
   rasterizeSlice(data, ground, groundN, -data.sizeM / 2, -data.sizeM / 2, GROUND_CELL_M);
