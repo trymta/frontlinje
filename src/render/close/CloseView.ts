@@ -79,6 +79,8 @@ export class CloseView {
   private ready = false;
   private visible = false;
   private lastFrame = 0;
+  /** Smoothed frames per second, for the performance check (72.7). */
+  private fps = 0;
   private viewM = 1000;
   private level = 4;
   private readonly frustum = new THREE.Frustum();
@@ -94,7 +96,7 @@ export class CloseView {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.canvas = this.renderer.domElement;
     this.canvas.className = 'close-view';
     container.insertBefore(this.canvas, container.firstChild);
@@ -428,6 +430,7 @@ export class CloseView {
     this.renderer.render(this.scene, c);
     const dt = this.lastFrame ? (now - this.lastFrame) / 1000 : 0;
     this.lastFrame = now;
+    if (dt > 0 && dt < 1) this.fps += (1 / dt - this.fps) * 0.05;
     if (dt > 0 && dt < 1) {
       const lowered = this.governor.frame(dt);
       if (lowered) {
@@ -478,8 +481,8 @@ export class CloseView {
   }
 
   /** Numbers for the performance check and the screenshots. */
-  stats(): { soldiers: number; vehicles: number; effects: number; tiles: number; settled: boolean; backend: string; tier: TierId } {
-    return { ...this.figures.drawn, tiles: this.terrain.tileCount, settled: this.terrain.settled, backend: this.backend, tier: this.tierId };
+  stats(): { soldiers: number; vehicles: number; effects: number; tiles: number; settled: boolean; backend: string; tier: TierId; fps: number } {
+    return { ...this.figures.drawn, fps: Math.round(this.fps), tiles: this.terrain.tileCount, settled: this.terrain.settled, backend: this.backend, tier: this.tierId };
   }
 
   dispose(): void {

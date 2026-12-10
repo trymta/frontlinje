@@ -87,6 +87,10 @@ export class FigureMeshes {
     mesh.castShadow = shadow;
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    // The colour attribute exists from the start: the WebGPU renderer builds the material once,
+    // and one first drawn without it stays white when colours are set later.
+    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3).fill(1), 3);
+    mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     this.group.add(mesh);
     return mesh;
   }
