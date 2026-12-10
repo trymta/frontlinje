@@ -732,7 +732,7 @@ Claude Code skriver kode. Det kan ikke tegne for hånd, ta motion capture eller 
 
 En referansescene laget bare med kode viste at bakken, gresset, trærne og kjøretøyene ser døde ut uten ferdige ressurser. Med fotoskannede teksturer, ferdige modeller og gress tegnet av skjermkortet kan nivå 4 og 5 komme nær moderne taktiske strategispill sett ovenfra. Kameraet holdes likevel slik at det ser best mulig ut:
 
-- Kameraet går ikke nærmere enn rundt 40 meter over bakken, og vippes høyst 45 grader. Sett ovenfra er form, farge, lys og bevegelse viktigere enn detaljer.
+- Kameraet går ikke nærmere enn rundt 40 meter over bakken, og vippes høyst 60 grader (trym, 10. desember 2026: skrått mot horisonten som i referansebildene). Sett ovenfra er form, farge, lys og bevegelse viktigere enn detaljer.
 - En svak miniatyreffekt (tilt-shift), røyk og støv skjuler kanter på avstand.
 - Fotomodus får de samme grensene.
 
@@ -813,7 +813,7 @@ Alt lages i kode eller hentes ferdig med lisens som er godkjent i 72.2 i docs/sp
 9. Tidsriktig utseende etter tabellen i seksjon 16, valgt etter dato og teknologi i
    GameState.
 10. Dronevisning med varmekamera om natten, som bare viser det egne droner ser.
-11. Kameragrensene på nivå 5 fra seksjon 17 (minst 40 meter, høyst 45 grader).
+11. Kameragrensene på nivå 5 fra seksjon 17 (minst 40 meter, høyst 60 grader).
 12. Et skript som sjekker kravene til modellene i seksjon 17 og at hver fil i assets/
     har en linje i LICENSES.md. Bygget stopper ved feil.
 13. De fire referansescenene fra seksjon 16 som lagrede kamerautsnitt med fast frø,

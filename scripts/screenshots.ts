@@ -8,7 +8,9 @@
 // battalions and companies on their anchors, a battalion dragged to a strongpoint, a column on
 // the march, wear and wrecks after the battle. Phase 3c (fase3c-*): the five zoom levels from
 // the paper staff map to close zoom, battle meters per battle and per front section, a battle
-// that turns, colour-blind mode and the hover frame on a plate.
+// that turns, colour-blind mode and the hover frame on a plate. Phase 3c session 2 (fase3c-9 and
+// on): levels 4 and 5 at Robotyne with the real relief and buildings, a battle with soldiers and
+// vehicles, rotation, photo mode, simplified casualties, winter and the view menu.
 //
 //   npm run screenshots -- --no-build   (reuse dist/)
 //   npm run screenshots -- --only=fase3 (one set)
@@ -82,6 +84,8 @@ async function main() {
     if (!only || only === 'fase3') await phase3(page, shot);
     if (!only || only === 'fase3b') await phase3b(page, shot, errors);
     if (!only || only === 'fase3c') await phase3c(page, shot, errors);
+    if (!only || only === 'fase3c' || only === 'fase3c2') await phase3c2(page, shot, errors);
+    if (!only || only === 'fase3c' || only === 'fase3c2' || only === 'fase3c2b') await phase3c2b(page, shot);
 
     if (errors.length) console.log('Errors in the page:\n' + errors.join('\n'));
     console.log(`Screenshots in ${path.relative(ROOT, OUT)}`);
@@ -570,6 +574,113 @@ async function phase3c(page: Page, shot: Shot, errors: string[]) {
   await shot('fase3c-8-fargeblind-etter');
   await page.uncheck('.field.colorblind input');
   console.log(`fase3c: ${win.from} → ${win.target}, ${turn.from} → ${turn.target}; page errors so far: ${errors.length}`);
+}
+
+function closeHelpers(page: Page) {
+  const hooks = 'window.__frontlinje';
+  // The close view shows the game's date; the scenario starts at 04:00 in February. For the
+  // pictures it is held at a summer morning (the Robotyne battles were in June 2023), and at a
+  // winter day for the winter picture. Only the view's clock changes, not the game.
+  const holdDate = (iso: string) =>
+    page.evaluate(`(() => { const r = ${hooks}.renderer; const c = r.closeView; if (!c) return false; if (!c.__orig) { c.__orig = { clock: c.setClock.bind(c), battles: c.setBattles.bind(c) }; c.setClock = (t, _i, ms) => c.__orig.clock(t, c.__date, ms); c.setBattles = (b) => c.__orig.battles(b, false); } c.__date = ${JSON.stringify(iso)}; c.__orig.clock(r.gameTick, c.__date, 1000); c.setBattles(r.lastBattles ?? []); return true; })()`);
+  const settle = async (ms: number) => {
+    for (let i = 0; i < 40; i++) {
+      await page.waitForTimeout(500);
+      const st = (await page.evaluate(`${hooks}.renderer.closeView?.stats() ?? null`)) as { settled: boolean } | null;
+      if (st?.settled && i * 500 >= ms) break;
+    }
+    await page.waitForTimeout(1500);
+  };
+  return { holdDate, settle };
+}
+
+async function phase3c2b(page: Page, shot: Shot) {
+  const hooks = 'window.__frontlinje';
+  await page.goto(`http://localhost:${PORT}/?debug`);
+  await page.waitForFunction(`(${hooks}?.units?.() ?? []).length > 0`, undefined, { timeout: 30_000 });
+  await page.waitForTimeout(800);
+  const { holdDate, settle } = closeHelpers(page);
+  // Winter: Robotyne under snow.
+  await zoomKm(page, 3261.8, -1080.9, 1.2);
+  await page.waitForFunction(`!!${hooks}.renderer.closeView`, undefined, { timeout: 30_000 });
+  await holdDate('2023-01-20T10:30:00Z');
+  await settle(5000);
+  await shot('fase3c-16-vinter');
+  // The View menu: graphics level, sound, blood, casualties and the keys.
+  await page.click('.view-button');
+  await page.waitForTimeout(500);
+  await shot('fase3c-17-visningsmeny');
+}
+
+async function phase3c2(page: Page, shot: Shot, errors: string[]) {
+  const hooks = 'window.__frontlinje';
+  await page.goto(`http://localhost:${PORT}/?debug`);
+  await page.waitForFunction(`(${hooks}?.units?.() ?? []).length > 0`, undefined, { timeout: 30_000 });
+  await page.waitForTimeout(800);
+  const dbg = (a: object) => page.evaluate(`${hooks}.debug(${JSON.stringify(a)})`);
+  const { holdDate, settle } = closeHelpers(page);
+  const SUMMER = '2023-06-08T06:30:00Z';
+  const robotyne: [number, number] = [3261.8, -1080.9];
+
+  // Level 4 and 5 over Robotyne: relief from the Copernicus DEM, OSM buildings, roads and fields.
+  await zoomKm(page, robotyne[0], robotyne[1], 8);
+  await page.waitForFunction(`!!${hooks}.renderer.closeView`, undefined, { timeout: 30_000 });
+  await holdDate(SUMMER);
+  await settle(6000);
+  await shot('fase3c-9-niva4-robotyne');
+  await zoomKm(page, robotyne[0], robotyne[1], 1.2);
+  await settle(5000);
+  await shot('fase3c-10-niva5-robotyne');
+
+  // A Ukrainian mechanised attack from the north on Russian trenches south of the village.
+  const T = 'UA2310027';
+  const F = 'UA2310017';
+  await dbg({ kind: 'owner', province: T, side: 'RU' });
+  await dbg({ kind: 'fortify', province: T, trenches: 60_000, mines: 30_000, obstacles: 20_000 });
+  await dbg({ kind: 'wear', province: T, wear: 4000 });
+  for (let i = 1; i <= 4; i++) await dbg({ kind: 'spawn', id: `ru_r${i}`, side: 'RU', template: 'BTGM', province: T, dug: true });
+  for (let i = 1; i <= 4; i++) await dbg({ kind: 'spawn', id: `ua_r${i}`, side: 'UA', template: 'MEK22', province: F });
+  await page.waitForTimeout(600);
+  await page.evaluate(`${hooks}.order({ type: 'attack', unitIds: ['ua_r1', 'ua_r2', 'ua_r3', 'ua_r4'], target: '${T}', attackType: 'mechanized' })`);
+  await page.evaluate(`${hooks}.order({ type: 'setSpeed', speed: 3 }); ${hooks}.order({ type: 'setPaused', paused: false })`);
+  await until(page, `(${hooks}.world()?.battles ?? []).some((b) => b.province === '${T}' && b.phase === 'assault' && b.history.length >= 2)`, 150_000);
+  await page.evaluate(`${hooks}.order({ type: 'setSpeed', speed: 1 })`);
+  const bp = ((await page.evaluate(`(() => { const u = ${hooks}.units().find((x) => x.id === 'ru_r1'); return u ? ${hooks}.renderer.figures.battalionPositions(u)[0] : null; })()`)) as [number, number] | null) ?? robotyne;
+  const run = async (ms: number) => {
+    await page.evaluate(`${hooks}.order({ type: 'setPaused', paused: false })`);
+    await page.waitForTimeout(ms);
+    await page.evaluate(`${hooks}.order({ type: 'setPaused', paused: true })`);
+  };
+  await zoomKm(page, bp[0], bp[1], 0.8);
+  await holdDate(SUMMER);
+  await settle(3000);
+  await run(4000);
+  await shot('fase3c-11-slag-niva5');
+  await zoomKm(page, bp[0], bp[1], 0.35);
+  await settle(2000);
+  await run(5000);
+  await shot('fase3c-12-slag-naert');
+
+  // Rotated 45 degrees with Q: the compass shows where north is. N turns back.
+  for (let i = 0; i < 3; i++) await page.keyboard.press('q');
+  await page.waitForTimeout(1500);
+  await shot('fase3c-13-rotert-kompass');
+  await page.keyboard.press('n');
+
+  // Simplified casualties and no blood (the View menu): the fallen are not shown as figures.
+  await page.evaluate(`${hooks}.renderer.setCloseSettings({ blood: false, casualties: 'simplified' })`);
+  await run(3000);
+  await shot('fase3c-14-forenklet');
+  await page.evaluate(`${hooks}.renderer.setCloseSettings({ blood: true, casualties: 'full' })`);
+
+  // Photo mode: the game pauses and the interface goes away.
+  await page.keyboard.press('f');
+  await page.waitForTimeout(1200);
+  await shot('fase3c-15-fotomodus');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+
+  console.log(`fase3c2: battle at ${bp.join(', ')}; page errors so far: ${errors.length}`);
 }
 
 main().catch((e: unknown) => {

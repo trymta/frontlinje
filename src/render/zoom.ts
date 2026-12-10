@@ -44,9 +44,39 @@ export function ramp(level: number, from: number, to: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** Camera tilt in degrees: straight down on levels 1–2, rising to 35° at level 3 (chapter 27). */
+/**
+ * Camera tilt in degrees: straight down on levels 1–2, rising to 35° at level 3 (chapter 27), and
+ * from level 4 on up to 45° on level 5, the most the battlefield allows (docs/kamp.md, section 17).
+ */
 export function tiltDeg(level: number): number {
-  return Z.tiltDeg.max * ramp(level, Z.tiltDeg.flatUntilLevel, Z.tiltDeg.fullAtLevel);
+  const T = Z.tiltDeg;
+  return T.max * ramp(level, T.flatUntilLevel, T.fullAtLevel) + (T.closeMax - T.max) * ramp(level, T.closeFromLevel, T.closeFullAtLevel);
+}
+
+/** The camera never goes lower than this over the ground (docs/kamp.md, section 17), in metres. */
+/**
+ * Vertical field of view: narrow over the map, wider on the close levels so the horizon and the
+ * sky come into the top of the picture at the full tilt.
+ */
+export function fovDeg(level: number): number {
+  const F = Z.fovDeg;
+  return F.map + (F.close - F.map) * ramp(level, Z.tiltDeg.closeFromLevel, Z.tiltDeg.closeFullAtLevel);
+}
+
+export const MIN_CAMERA_HEIGHT_M = Z.minCameraHeightM;
+
+/**
+ * The close view (levels 4 and 5): 0 while it is not drawn, 1 from where the paper map's ground
+ * is gone. Between fadeFrom and fadeTo the map's ground fades so the close view shows through.
+ */
+export function closeAmount(level: number): number {
+  if (level < Z.close.fromLevel) return 0;
+  return ramp(level, Z.close.fadeFrom, Z.close.fadeTo);
+}
+
+/** Whether the close view is drawn at all (it loads a little before it shows). */
+export function closeActive(level: number): boolean {
+  return level >= Z.close.fromLevel;
 }
 
 /** How much of the printed paper look is left: 1 on level 1, fading out until level 3. */

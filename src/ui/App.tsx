@@ -14,6 +14,7 @@ import { unpackEvents } from '../sim/combatEvents';
 import { PlanPanel } from './PlanPanel';
 import { unitName } from './unitNames';
 import { UnitHoverCard } from './UnitHoverCard';
+import { loadViewPrefs, saveViewPrefs, ViewSettings, type ViewPrefs } from './ViewSettings';
 import type { MeterReading } from '../render/battleMeter';
 
 declare global {
@@ -73,6 +74,11 @@ export function App() {
   const [hovered, setHovered] = useState<string | null>(null);
   const [plateHover, setPlateHover] = useState<{ units: UnitView[]; box: DOMRect; container: DOMRect } | null>(null);
   const [colorBlind, setColorBlind] = useState<boolean>(() => localStorage.getItem('frontlinje.colorBlind') === '1');
+  const [viewPrefs, setViewPrefs] = useState<ViewPrefs>(loadViewPrefs);
+  /** Photo mode (docs/kamp.md, section 14): paused, interface hidden, free camera. */
+  const [photoMode, setPhotoMode] = useState(false);
+  const [lockedUnit, setLockedUnit] = useState<string | null>(null);
+  const photoRef = useRef<{ on: boolean; wasPaused: boolean }>({ on: false, wasPaused: true });
   const [moveMode, setMoveMode] = useState(false);
   const [attackMode, setAttackMode] = useState<AttackType | null>(null);
   const [planDraft, setPlanDraft] = useState<PlanDraft | null>(null);
@@ -93,10 +99,10 @@ export function App() {
   const hasOwnSelected = units.some((u) => selectedUnits.has(u.id) && u.side === playerSide);
   const activeAttack = hasOwnSelected ? attackMode : null;
   const activeDraft = hasOwnSelected ? planDraft : null;
-  const live = useRef({ selectedUnits, units, moveMode, playerSide, attackMode: activeAttack, planDraft: activeDraft, control, world });
+  const live = useRef({ selectedUnits, units, moveMode, playerSide, attackMode: activeAttack, planDraft: activeDraft, control, world, clock });
   useEffect(() => {
-    live.current = { selectedUnits, units, moveMode, playerSide, attackMode: activeAttack, planDraft: activeDraft, control, world };
-  }, [selectedUnits, units, moveMode, playerSide, activeAttack, activeDraft, control, world]);
+    live.current = { selectedUnits, units, moveMode, playerSide, attackMode: activeAttack, planDraft: activeDraft, control, world, clock };
+  }, [selectedUnits, units, moveMode, playerSide, activeAttack, activeDraft, control, world, clock]);
 
   const t = useCallback((key: string, params?: Record<string, string | number>) => translate(lang, key, params), [lang]);
 
@@ -241,6 +247,7 @@ export function App() {
     };
     const r = new MapRenderer(mapEl.current, map, {
       cityLabel: (id) => translate(langRef.current, `city.${id}`),
+      compassTitle: translate(langRef.current, 'compass.north'),
       onHover: setHovered,
       onSelect: (id, shift) => {
         if (live.current.moveMode) {
@@ -433,8 +440,58 @@ export function App() {
   }, [world, playerSide, map, provinceIndex]);
 
   useEffect(() => {
-    if (clock) rendererRef.current?.setClock(clock.tick, clock.paused ? 0 : clock.speed);
+    if (clock) rendererRef.current?.setClock(clock.tick, clock.paused ? 0 : clock.speed, clock.date);
   }, [clock]);
+
+  // Levels 4 and 5: graphics level, sound, blood and casualties (section 28.6).
+  useEffect(() => {
+    saveViewPrefs(viewPrefs);
+    const r = rendererRef.current;
+    r?.setGraphicsTier(viewPrefs.graphics);
+    r?.setSound(viewPrefs.sound);
+    r?.setCloseSettings({ blood: viewPrefs.blood, casualties: viewPrefs.casualties });
+  }, [viewPrefs, map]);
+
+  // Alt held shows the sides as rings round the figures (section 16, Lesbart).
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.key === 'Alt') rendererRef.current?.setCloseSettings({ rings: true });
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.key === 'Alt') rendererRef.current?.setCloseSettings({ rings: false });
+    };
+    const blur = () => rendererRef.current?.setCloseSettings({ rings: false });
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', blur);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', blur);
+    };
+  }, []);
+
+  const togglePhoto = useCallback(() => {
+    const ph = photoRef.current;
+    const paused = live.current.clock?.paused ?? true;
+    if (!ph.on) {
+      ph.wasPaused = paused;
+      if (!paused) sendOrder({ type: 'setPaused', paused: true });
+    } else if (!ph.wasPaused) sendOrder({ type: 'setPaused', paused: false });
+    ph.on = !ph.on;
+    setPhotoMode(ph.on);
+  }, [sendOrder]);
+
+  const takePhoto = useCallback(() => {
+    void rendererRef.current?.takePhoto().then((b) => {
+      if (!b) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = `frontlinje-${(live.current.clock?.date ?? 'bilde').replace(/[:T]/g, '-').slice(0, 16)}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    });
+  }, []);
 
   useEffect(() => {
     rendererRef.current?.setPlanDraft(activeDraft);
@@ -468,7 +525,40 @@ export function App() {
         }
         return;
       }
+      if (photoRef.current.on) {
+        // In photo mode only the camera keys work, Enter takes a picture.
+        if (e.code === 'Escape' || e.code === 'KeyF') togglePhoto();
+        else if (e.code === 'Enter') takePhoto();
+        else if (e.code === 'KeyQ') r?.rotateBy(-Math.PI / 12);
+        else if (e.code === 'KeyE') r?.rotateBy(Math.PI / 12);
+        else if (e.code === 'KeyN') r?.setHeading(0);
+        else if (e.code === 'KeyW' || e.code === 'ArrowUp') r?.panBy(0, -PAN_STEP_PX);
+        else if (e.code === 'KeyS' || e.code === 'ArrowDown') r?.panBy(0, PAN_STEP_PX);
+        else if (e.code === 'KeyA' || e.code === 'ArrowLeft') r?.panBy(-PAN_STEP_PX, 0);
+        else if (e.code === 'KeyD' || e.code === 'ArrowRight') r?.panBy(PAN_STEP_PX, 0);
+        e.preventDefault();
+        return;
+      }
       switch (e.code) {
+        case 'KeyQ':
+          r?.rotateBy(-Math.PI / 12);
+          break;
+        case 'KeyE':
+          r?.rotateBy(Math.PI / 12);
+          break;
+        case 'KeyN':
+          r?.setHeading(0);
+          break;
+        case 'KeyL': {
+          // Lock the camera on the selected formation (or release it).
+          const id = r?.followingUnit ? null : ([...live.current.selectedUnits][0] ?? null);
+          r?.followUnit(id);
+          setLockedUnit(id);
+          break;
+        }
+        case 'KeyF':
+          togglePhoto();
+          break;
         case 'Escape':
           if (live.current.planDraft || live.current.attackMode) {
             setPlanDraft(null);
@@ -558,7 +648,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [map, ownSelected, selectUnits, sendOrder, savePlan]);
+  }, [map, ownSelected, selectUnits, sendOrder, savePlan, togglePhoto, takePhoto]);
 
   const selectedProvince = selected && map ? map.provinces[provinceIndex.get(selected) ?? -1] : undefined;
   const selectedIdx = selected ? provinceIndex.get(selected) : undefined;
@@ -593,7 +683,21 @@ export function App() {
   };
 
   return (
-    <div className="app">
+    <div className={photoMode ? 'app photo-mode' : 'app'}>
+      {photoMode && (
+        <div className="photo-bar">
+          <strong>{t('photo.title')}</strong>
+          <button type="button" onClick={takePhoto}>
+            {t('photo.take')}
+          </button>
+          <button type="button" onClick={togglePhoto}>
+            {t('photo.exit')}
+          </button>
+        </div>
+      )}
+      {lockedUnit && !photoMode && (
+        <div className="lock-note">{t('close.locked', { unit: (() => { const u = units.find((x) => x.id === lockedUnit); return u ? unitName(lang, u.side, u.name, u.template) : lockedUnit; })() })}</div>
+      )}
       <TopBar
         t={t}
         lang={lang}
@@ -611,6 +715,22 @@ export function App() {
         setPlayerSide={setPlayerSide}
         colorBlind={colorBlind}
         setColorBlind={setColorBlind}
+        extra={
+          <ViewSettings
+            t={t}
+            prefs={viewPrefs}
+            setPrefs={setViewPrefs}
+            closeStatus={() => rendererRef.current?.closeStatus ?? ''}
+            onShowSlice={() => {
+              const r = rendererRef.current;
+              if (!r) return;
+              // Robotyne (src/render/close/CloseView.ts, SLICES), 1.2 km wide: level 5.
+              r.centerOn(3261.8, -1080.9);
+              r.zoomAt(1.2 / r.viewWidthKm(), window.innerWidth / 2, window.innerHeight / 2);
+              r.centerOn(3261.8, -1080.9);
+            }}
+          />
+        }
       />
       <div className={moveMode || activeAttack || activeDraft ? `map picking${activeAttack ? ' attacking' : ''}` : 'map'} ref={mapEl}>
         {!map && !error && <div className="loading">{t('app.loading')}</div>}

@@ -1,5 +1,124 @@
 # Status mellom øktene
 
+## Fase 3c, økt 2b: landskapet på nivå 4 og 5 i Regiments-stil (desember 2026)
+
+**Modell og innsats:** Opus 5.5 i Claude Code på nett. trym avviste utseendet i PR 8 («ser veldig lav
+kvalitet ut») og ga en prompt med fem steg mot to referansebilder. Ingen stridsvogner, soldater
+eller kampeffekter i denne runden.
+
+### Gjort, steg for steg
+
+1. **Kamera og himmel:** helning opp til 60 grader (trym, 10. desember 2026; kamp.md er oppdatert),
+   synsfelt som går fra 30 grader på kartet til 55 i nærvisningen, så horisonten kommer med. Himmel
+   (`SkyDome.js`, en kopi av three sin SkyMesh med z opp og eksponering) og dis som tar over farge
+   og kontrast med avstanden. En grov grunnflate på 120 km under flisene fyller ut til horisonten.
+2. **Lys:** én sol fra dato, klokke og sted, med kaskaderte skyggekart (`CSMShadowNode`, 3 kaskader),
+   himmellys, bloom og varm fargegradering i en `RenderPipeline`.
+3. **Vegetasjon:** trerekker og hekker langs veier, spor og åkerkanter (der en åker møter noe annet),
+   skogbelter og skog fra OSM, frukttrær i grupper i hagene. Trekronene er klumper med normaler fra
+   kronens midte, så lyset faller mykt, og mørkere farge nederst og inni.
+4. **Bakke:** hver åker har egen farge og striper langs radene (brede vekstbånd, kjørespor og fine
+   rader som tones ut med avstanden); radretningen er åkerens lengste kant. Kantene mellom klassene
+   blandes over fire klassepiksler med litt støy, så de er myke uten trappetrinn. Veiene har mørke
+   grøfter og lyse skuldre. Fototeksturene er høypassfiltrert i `assets-import.py`, så de ikke
+   viser rutemønster der de gjentar seg, og en dreid kopi blandes inn med en flekkete maske.
+5. **Hus og vann:** små hus får saltak med takskjegg på fotavtrykkets rektangel, med takstein,
+   bølgeskifer eller blikk tegnet i shaderen (`houseMaterial.ts`), pussvegger med vinduer og
+   sokkel, gjerder mot veien med port og kjøkkenhager bak husene. Fotavtrykk over 5000 m² er
+   gårdsanlegg tegnet som én bygning i kildedataene og tas ikke med. Vann har små bølger og
+   speiler himmelen i flat vinkel (Fresnel), med solrefleks fra lav ruhet.
+
+### Mer liv (etter trym sin andre gjennomgang)
+
+trym: «ser bedre ut, nå føler jeg bare det mangler sjel, gress og flere 3d-modeller», og bakken var
+for firkantet med brå, rette overganger. Gjort: gress og villblomster i biter på 64 m rundt det
+kameraet ser på (`grass.ts`, antall fra grassPerChunk), trær, busker og gress som svaier i vinden,
+skyskygger som driver over bakken, rundballer på kornåkrene, høystakker i hagene, strømstolper
+med ledninger langs de større veiene og uthus bak husene. Bakken har dobbel oppløsning på
+klassekartet opp til 2 km fliser, kanter som bøyes av glatt støy (ikke veiene), en fillete
+overgang i stedet for en rett, og store flekker av frodig og tørr mark. Fargevariasjonen som før
+ble malt i 10 m blokker (og viste som ruter), lages nå glatt i shaderen.
+
+### Gjenstår
+
+- Steiner fra trym sin BoulderSet: lisensiert, legges inn med Git LFS når repoet er privat.
+- Gresstuster nær kameraet og detaljnivå for trær etter avstand er ikke laget ennå.
+- 60 fps på Høy må måles på trym sin maskin; skyskjermbildene her går i programvare.
+- Ingen merge før trym har sagt ok på skjermbildene (fase3c-land-*.png).
+
+## Fase 3c, økt 2: zoomnivå 4 og 5 (desember 2026)
+
+**Modell og innsats:** Opus 5.5 i Claude Code på nett, én lang økt med to kontekstoppsummeringer.
+Kapittel 71 anbefaler opus på high for 3c.
+
+### Gjort
+
+- **Nærvisningen** (`src/render/close/`): et eget lerret under kartet, tegnet med `WebGPURenderer`
+  fra three/webgpu (faller selv tilbake til WebGL2 der WebGPU mangler). Kartet tones ut mellom
+  nivå 3,7 og 4,0, og grenser, veier og fronten fra papirkartet skjules der, fordi de ville
+  ligget flatt over relieffet. Kameraet følger kartkameraet, vipper til 45 grader mot nivå 5 og går
+  aldri lavere enn 40 meter (seksjon 17).
+- **Terreng i fliser** (`TerrainTiles.ts`): kvadtre fra 65 km ned til 250 m, høyde fra
+  Copernicus DEM GLO-30 rundt Robotyne (filtrert til bar mark) og prosedyrisk relieff ellers, med
+  analytiske normaler så det ikke blir sømmer mellom flisene.
+- **Teksturene dine fra Poly Haven er i bruk** (`npm run assets:import`): 14 bakkelag (pløyd jord,
+  hvete, grønn åker, radkultur, eng, skogbunn, gårdsplass, asfalt, grusvei, vann, militært område,
+  snø, brent mark og gjørme) med albedo, normal og ruhet i teksturarrays, valgt per årstid i
+  `src/data/close-materials.json`. Kratre og skyttergraver males inn etter slitasje og
+  festningsverk. Byggteksturene er laget, men ennå ikke lagt på husene.
+- **Robotyne-utsnittet** (`scripts/fetch-slice.py`): 12 × 12 km med 1 664 bygninger, åkre,
+  skogbelter, dammer og veier fra Overture/OpenStreetMap. Utenfor utsnittet lages åkre, belter og
+  landsbyer prosedyrisk.
+- **Soldater og kjøretøy** (`choreography.ts`, `FigureMeshes.ts`): soldatene kommer fra
+  bataljonens menn og kjøretøyene fra et tenkt utstyrssett per enhetstype ganger utstyrsfyllingen
+  (til fase 4 gir ekte utstyr). Angriperne rykker fram mot forsvarernes grav, tapene vises nøyaktig
+  som simuleringen gir dem (en firedel falne, to tredeler sårede som dras unna, resten savnet), og
+  kjøretøy blir vrak. Sporlys, munningsflammer, røyk, ild, jordsprut, blodflekker og droner.
+  Høyst 200 falne, og de fjernes aldri mens du ser på dem.
+- **Grafikknivå Lav, Middels og Høy** med automatisk valg ved første start og automatisk senking når
+  bildefrekvensen holder seg lav. Visning-menyen øverst har grafikknivå, lyd, blod og forenklede tap.
+- **Lyd som følger zoomen** (`ZoomAudio.ts`): stabsrom, dur, fjern kamp, nær kamp og radio,
+  syntetisert i Web Audio og blandet etter nivå. Lyder på nivå 4 og 5 kommer fra der de skjer.
+- **Kamera og fotomodus:** Q/E roterer, N peker mot nord igjen, kompass øverst til høyre. L låser
+  kameraet på valgt enhet. F gir fotomodus: spillet pauser, grensesnittet forsvinner, Enter tar bilde
+  (PNG), Esc går ut.
+- **Godot 4-testprosjekt** (`godot/robotyne-test/`, 72.7): samme utsnitt med 1 000 soldater,
+  100 kjøretøy, gress, belter, røyk og skygger, med fps-teller. Det kunne ikke kjøres her (nedlastede
+  programmer blokkeres i skyen), så det må kjøres på din maskin. Se README der. Nærvisningen viser
+  fps med `__frontlinje.renderer.closeView.stats()`.
+
+### Port for økten
+
+- Nye tester: `close.test.ts` (10: soldater i forhold til menn, kjøretøy fra utstyret, tak, nøyaktige
+  tap, vrak, regelen for falne, blod av og forenklet, at inndata ikke endres, angriperne rykker fram),
+  `close-sim.test.ts` (simuleringen gir samme sjekksum tikk for tikk med og uten nivå 5 åpent i et
+  helt slag), `close-settings.test.ts` (7: grafikknivå, senking, lyd, vipp 45 grader og 40 meter) og
+  `licenses.test.ts` (hver fil i public/assets og public/slices har lisenslinje).
+  `npm run check` er grønn med 246 tester.
+- Skjermbilder `fase3c-9` til `fase3c-17` i `/mnt/project-files/frontlinje/skjermbilder/`.
+- Ytelse: skyen har ingen GPU (programvaregrafikk, grafikknivå Lav), så 60 fps på Middels og Høy må
+  måles på din maskin, sammen med Godot-prosjektet.
+
+### Valg jeg tok som du bør se på
+
+- **Lisens fra source.txt:** importen godtar en «Lisens:»-linje i source.txt når LICENSE.txt mangler.
+- **Utstyrssettet er tenkt** (`kit` i display.json) til fase 4 gir bataljonene ekte utstyr.
+- **Høydedata er filtrert til bar mark:** Copernicus er en overflatemodell med hus og trær, så en
+  grå-skala-åpning fjerner dem før høyden brukes.
+- **Bare nærvisningen bruker WebGPU.** Kartet på nivå 1–3 er fortsatt WebGL.
+
+### Gjenstår (det fase 3d bygger på)
+
+- Ekte modeller: Blender-skript for kjøretøy og soldater med detaljnivåer og bakte animasjoner
+  (seksjon 15, punkt 6). Nå er figurene enkle plassholdere bygd i koden, og soldatene har ikke
+  animasjonsteksturer ennå. Fase 3d kan bytte geometrien i `models.ts` uten å røre koreografien.
+- Byggteksturene på husene, ruiner, dronenett og fiberkabler, og skarpere kanter mellom åkrene på
+  nivå 4 (klassekartet gir trappetrinn på store fliser).
+- Sprites på Lav, etterbehandling (glød, tilt-shift), himmelbilder, tidsriktig utseende (seksjon 16),
+  dronevisning med varmekamera, portretter og de fire referansescenene.
+- Flere utsnitt med ekte høyde og bygninger enn Robotyne (skriptet tar en hvilken som helst boks).
+- Git LFS før 3D-modeller legges inn (teksturene ligger nå som vanlige filer, ~560 MB i assets/incoming).
+
 ## Fase 3c, økt 1: zoomnivå 1 til 3, brikker og kampmåler (desember 2026)
 
 **Modell og innsats:** Opus 5.5 i Claude Code på nett, én økt (med en pause og kontekstoppsummering

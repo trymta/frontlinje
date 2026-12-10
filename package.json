@@ -18,7 +18,9 @@
     "perf": "tsx scripts/perf-map.ts",
     "check": "npm run lint && npm run typecheck && npm run validate-data && npm run test",
     "build-data": "npm run build-map && npm run build-front && npm run build-scenarios",
-    "screenshots": "tsx scripts/screenshots.ts"
+    "screenshots": "tsx scripts/screenshots.ts",
+    "assets:import": "python3 scripts/assets-import.py",
+    "fetch-slice": "python3 scripts/fetch-slice.py"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "^5.3.0",

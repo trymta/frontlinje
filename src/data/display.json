@@ -9,12 +9,19 @@
       10,
       1.5
     ],
-    "minKm": 5,
+    "minKm": 0.05,
     "maxKm": 3500,
     "tiltDeg": {
       "flatUntilLevel": 2,
       "fullAtLevel": 3,
-      "max": 35
+      "max": 35,
+      "closeFromLevel": 4,
+      "closeFullAtLevel": 5,
+      "closeMax": 60
+    },
+    "fovDeg": {
+      "map": 30,
+      "close": 55
     },
     "paper": {
       "fullUntilLevel": 1,
@@ -26,6 +33,145 @@
     "platesFadeFromLevel": 3.4,
     "platesFadeToLevel": 4,
     "meterFromLevel": 1.5,
-    "meterToLevel": 3.8
+    "meterToLevel": 3.8,
+    "minCameraHeightM": 40,
+    "close": {
+      "_comment": "The close view (levels 4 and 5) is drawn under the map from fromLevel; the paper map's ground fades out between fadeFrom and fadeTo, so the terrain, buildings, trees and figures show through.",
+      "fromLevel": 3.55,
+      "fadeFrom": 3.7,
+      "fadeTo": 4.0
+    }
+  },
+  "kit": {
+    "_comment": "Notional equipment per battalion by unit type, for the figures on levels 4 and 5 (docs/kamp.md, section 14). Graphics only. Phase 4 replaces this with the battalion's real equipment from equipment.json; until then the vehicles shown are this kit times the unit's equipment fill, and the soldiers are the battalion's share of the unit's men.",
+    "mech": {
+      "ifv": 30,
+      "mbt": 4,
+      "truck": 12
+    },
+    "tank": {
+      "mbt": 31,
+      "ifv": 4,
+      "truck": 10
+    },
+    "infantry": {
+      "apc": 12,
+      "truck": 16
+    },
+    "air_assault": {
+      "apc": 10,
+      "truck": 12
+    },
+    "marines": {
+      "ifv": 14,
+      "apc": 10,
+      "truck": 10
+    },
+    "artillery": {
+      "spg": 18,
+      "truck": 20
+    },
+    "rocket": {
+      "mlrs": 12,
+      "truck": 16
+    },
+    "territorial": {
+      "light": 6,
+      "truck": 8
+    },
+    "special": {
+      "light": 8
+    },
+    "engineer": {
+      "engineer": 6,
+      "truck": 10
+    }
+  },
+  "graphics": {
+    "_comment": "Graphics levels (docs/kamp.md, section 14, Ytelse og grafikknivåer). The game picks one at first start and lowers it when the frame rate stays under minFps for lowerAfterS seconds.",
+    "tiers": {
+      "low": {
+        "targetFps": 30,
+        "soldiers": 300,
+        "vehicles": 40,
+        "particles": 500,
+        "shadows": "off",
+        "post": "off",
+        "sprites": true,
+        "grassPerChunk": 0,
+        "treeDensity": 0.4
+      },
+      "medium": {
+        "targetFps": 60,
+        "soldiers": 1000,
+        "vehicles": 100,
+        "particles": 2000,
+        "shadows": "level5",
+        "post": "glow",
+        "sprites": false,
+        "grassPerChunk": 3000,
+        "treeDensity": 0.75
+      },
+      "high": {
+        "targetFps": 60,
+        "soldiers": 3000,
+        "vehicles": 250,
+        "particles": 8000,
+        "shadows": "level4",
+        "post": "all",
+        "sprites": false,
+        "grassPerChunk": 9000,
+        "treeDensity": 1
+      }
+    },
+    "lowerBelowShare": 0.8,
+    "lowerAfterS": 5
+  },
+  "casualties": {
+    "_comment": "Shown on level 4 and 5 (docs/kamp.md, section 28). Split of the losses as in section 5: a quarter killed, two thirds wounded, the rest missing.",
+    "killedShare": 0.25,
+    "woundedShare": 0.67,
+    "maxFallen": 200,
+    "removeFallenAfterMin": 10
+  },
+  "audio": {
+    "_comment": "Sound that follows the zoom (docs/kamp.md, section 14, Lyd som følger zoomen). Gain per layer at each whole level 1-5; between levels it is interpolated like the picture.",
+    "layers": {
+      "staff": [
+        0.5,
+        0.45,
+        0.15,
+        0,
+        0
+      ],
+      "rumble": [
+        0.15,
+        0.25,
+        0.35,
+        0.15,
+        0.05
+      ],
+      "distant": [
+        0,
+        0.05,
+        0.5,
+        0.3,
+        0.1
+      ],
+      "near": [
+        0,
+        0,
+        0.05,
+        0.7,
+        1
+      ],
+      "radio": [
+        0,
+        0,
+        0,
+        0.1,
+        0.35
+      ]
+    }
   }
 }

@@ -173,6 +173,12 @@ export class BattleFxLayer {
   }
 
   /** Draw the effects for this frame. `gameTick` expires wrecks. */
+  /** Hidden on levels 4 and 5, where the close view shows the battle itself. */
+  setHidden(hidden: boolean): void {
+    this.mesh.visible = !hidden;
+    this.staticMesh.visible = !hidden;
+  }
+
   update(now: number, gameTick: number, view: readonly [number, number, number, number]): void {
     this.updateEdgeMarkers(view);
     if (!this.enabled) {

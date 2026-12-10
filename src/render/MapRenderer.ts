@@ -17,7 +17,9 @@ import { OverlayLayer, type OverlayOptions } from './OverlayLayer';
 import { BattleFxLayer, type FxOptions } from './BattleFxLayer';
 import { FigureLayer } from './FigureLayer';
 import type { CombatEvent } from '../sim/types';
-import { frontWidthPx, MAX_VIEW_KM, MIN_VIEW_KM, paperAmount, terrainDetail, tiltDeg, zoomLevel } from './zoom';
+import { closeActive, closeAmount, fovDeg, frontWidthPx, MAX_VIEW_KM, MIN_CAMERA_HEIGHT_M, MIN_VIEW_KM, paperAmount, terrainDetail, tiltDeg, zoomLevel } from './zoom';
+import type { CloseView, CloseSettings } from './close/CloseView';
+import type { TierId } from './close/graphicsTier';
 
 /** Real milliseconds one tick takes at speeds 0–5 (the worker's ticks per second). */
 const TICK_MS = [1000, 1000, 500, 250, 125, 1000 / 24];
@@ -39,6 +41,8 @@ export interface MapRendererOptions {
   fx: FxOptions;
   /** The player dropped a battalion on another anchor in its province. */
   onMoveBattalion?: (unitId: string, battalion: number, anchor: string) => void;
+  /** Tooltip of the compass on levels 4 and 5. */
+  compassTitle?: string;
 }
 
 /** Field colours on level 3: wheat, green crop, ploughed earth, sunflower stubble. */
@@ -71,6 +75,24 @@ export class MapRenderer {
   private readonly animData: Float32Array;
   private readonly t0 = performance.now();
   private controlSeen = false;
+  /** Camera heading in radians (0 = north up), turned on levels 4 and 5 (docs/kamp.md, section 14). */
+  private heading = 0;
+  /** Levels 4 and 5: created the first time the player zooms that far (loaded on demand). */
+  private close: CloseView | null = null;
+  private closeLoading = false;
+  /** How the close view runs: 'loading', 'webgpu', 'webgl2', or 'failed: …' (shown in the View menu). */
+  closeStatus = 'not started';
+  private closeOptions: { tier: TierId | 'auto'; settings: Partial<CloseSettings>; forceWebGL: boolean } = { tier: 'auto', settings: {}, forceWebGL: false };
+  private groundObjects: THREE.Object3D[] = [];
+  private landMaterials: THREE.MeshBasicMaterial[] = [];
+  private lastUnits: UnitView[] = [];
+  private lastBattles: WorldSnapshot['battles'] = [];
+  private lastNight = false;
+  private lastControl: ControlSnapshot | null = null;
+  private clockIso = '';
+  private followUnitId: string | null = null;
+  private readonly compassEl: HTMLButtonElement;
+  private photoRequest: ((b: Blob | null) => void) | null = null;
   /** The previous front line, faded out while the new one fades in (MAP-04). */
   private frontOld!: LineSegments2;
   private frontFadeStart = -1e9;
@@ -115,7 +137,7 @@ export class MapRenderer {
     this.opts = opts;
     map.provinces.forEach((p, i) => this.provinceIndex.set(p.id, i));
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setClearColor(COLORS.waterPaper);
     container.appendChild(this.renderer.domElement);
@@ -140,19 +162,26 @@ export class MapRenderer {
     this.animTex = new THREE.DataTexture(this.animData, DATA_TEX_WIDTH * 2, rows, THREE.RGBAFormat, THREE.FloatType);
     this.animTex.needsUpdate = true;
 
-    this.scene.add(this.buildLand());
+    const land = this.buildLand();
+    this.scene.add(land);
     const fill = this.buildProvinceFill();
     this.fillMaterial = fill.material as THREE.ShaderMaterial;
     this.scene.add(fill);
-    this.scene.add(this.buildLakes());
+    const lakes = this.buildLakes();
+    this.scene.add(lakes);
+    this.landMaterials = [land.material as THREE.MeshBasicMaterial, lakes.material as THREE.MeshBasicMaterial];
     this.pick = new PickGrid(fill.geometry as THREE.BufferGeometry, 20 * map.coordUnitsPerKm);
 
     const borders = this.buildBorders();
     this.hromadaMaterial = borders.hromada.material as LineMaterial;
     for (const l of [borders.hromada, borders.raion, borders.oblast, borders.country]) this.scene.add(l);
-    this.scene.add(this.buildRoads());
-    this.scene.add(this.buildRivers());
-    this.scene.add(this.buildCoast());
+    const roads = this.buildRoads();
+    const rivers = this.buildRivers();
+    const coast = this.buildCoast();
+    this.scene.add(roads, rivers, coast);
+    // Drawn for real by the close view on levels 4 and 5 (borders and the front line would float
+    // flat over the relief there; the trenches mark the front instead).
+    this.groundObjects = [borders.hromada, borders.raion, borders.oblast, borders.country, roads, rivers, coast];
     this.frontOld = this.addLines([], COLORS.grease, 3.0, 9, 0);
     this.frontOld.material.transparent = true;
     this.scene.add(this.frontOld);
@@ -176,6 +205,14 @@ export class MapRenderer {
     this.boxEl = document.createElement('div');
     this.boxEl.className = 'select-box';
     container.appendChild(this.boxEl);
+    // Compass (levels 4 and 5): shows north, a click turns north up again.
+    this.compassEl = document.createElement('button');
+    this.compassEl.className = 'compass';
+    this.compassEl.type = 'button';
+    this.compassEl.innerHTML = '<svg viewBox="-20 -20 40 40" width="40" height="40"><circle r="18" class="compass-ring"/><path d="M0,-15 L5,0 L0,3 L-5,0 Z" class="compass-n"/><path d="M0,15 L5,0 L0,-3 L-5,0 Z" class="compass-s"/><text y="-6.5" class="compass-t">N</text></svg>';
+    this.compassEl.title = opts.compassTitle ?? 'N';
+    this.compassEl.addEventListener('click', () => this.setHeading(0));
+    container.appendChild(this.compassEl);
 
     const [minX, minY, maxX, maxY] = map.bounds;
     this.center.set((minX + maxX) / 2, (minY + maxY) / 2);
@@ -192,6 +229,8 @@ export class MapRenderer {
   // Public API
 
   setControl(c: ControlSnapshot): void {
+    this.lastControl = c;
+    this.close?.setControl(c);
     const n = this.map.provinces.length;
     const now = this.seconds();
     for (let i = 0; i < n; i++) {
@@ -226,22 +265,27 @@ export class MapRenderer {
   }
 
   setUnits(units: UnitView[], playerSide: 'UA' | 'RU'): void {
+    this.lastUnits = units;
+    this.close?.setUnits(units);
     this.units.setUnits(units, playerSide);
     this.overlay.setUnits(units);
     this.figures.setUnits(units, playerSide);
     this.dirty = true;
   }
 
-  /** Game clock, for playback timing and wrecks. */
-  setClock(tick: number, speed: number): void {
+  /** Game clock, for playback timing and wrecks (and the sun and season on levels 4 and 5). */
+  setClock(tick: number, speed: number, iso?: string): void {
     this.gameTick = tick;
     this.speed = speed;
+    if (iso) this.clockIso = iso;
+    this.close?.setClock(tick, this.clockIso, TICK_MS[speed] ?? 1000);
   }
 
   /** Combat events from the worker: played over the next tick (docs/kamp.md, section 6). */
   playEvents(events: CombatEvent[]): void {
     if (!events.length) return;
     const now = performance.now();
+    this.close?.playEvents(events, now);
     const tickMs = TICK_MS[this.speed] ?? 1000;
     const firstTick = events.reduce((m, e) => Math.min(m, e.tick), Infinity);
     const lastTick = events.reduce((m, e) => Math.max(m, e.tick), -Infinity);
@@ -293,6 +337,9 @@ export class MapRenderer {
 
   /** Battles, bridges and battle plans. */
   setWorld(world: WorldSnapshot, playerSide: 'UA' | 'RU'): void {
+    this.lastBattles = world.battles;
+    this.lastNight = world.night;
+    this.close?.setBattles(world.battles, world.night);
     this.overlay.setWorld(world, playerSide);
     this.fx.setWorld(world);
     this.dirty = true;
@@ -313,8 +360,11 @@ export class MapRenderer {
   panBy(dxPx: number, dyPx: number): void {
     this.follow = null;
     const unitsPerPx = this.viewWidth / (this.container.clientWidth || 1);
-    this.center.x += dxPx * unitsPerPx;
-    this.center.y -= dyPx * unitsPerPx;
+    // Screen right and up on the ground, turned with the heading.
+    const c = Math.cos(this.heading);
+    const sn = Math.sin(this.heading);
+    this.center.x += (dxPx * c - dyPx * sn) * unitsPerPx;
+    this.center.y += (-dxPx * sn - dyPx * c) * unitsPerPx;
     this.updateCamera();
   }
 
@@ -362,7 +412,8 @@ export class MapRenderer {
   /** Zoom by a factor around a screen point (used by the wheel and by tests). */
   zoomAt(factor: number, clientX: number, clientY: number): void {
     const before = this.screenToWorld(clientX, clientY);
-    const minW = MIN_VIEW_KM * this.map.coordUnitsPerKm;
+    // The camera never comes lower than MIN_CAMERA_HEIGHT_M over the ground (section 17).
+    const minW = Math.max(MIN_VIEW_KM * this.map.coordUnitsPerKm, this.widthForHeight(MIN_CAMERA_HEIGHT_M / 1000) );
     const maxW = MAX_VIEW_KM * this.map.coordUnitsPerKm;
     this.viewWidth = Math.min(maxW, Math.max(minW, this.viewWidth * factor));
     this.updateCamera();
@@ -372,7 +423,111 @@ export class MapRenderer {
     this.updateCamera();
   }
 
+  // -------------------------------------------------------------------------
+  // Levels 4 and 5 (docs/kamp.md, sections 14 and 17)
+
+  /** Turn the camera (radians, 0 = north up). Only on the close levels; it turns back above them. */
+  setHeading(rad: number): void {
+    this.heading = ((rad % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    this.updateCamera();
+  }
+
+  rotateBy(rad: number): void {
+    if (this.level < 3.5) return;
+    this.setHeading(this.heading + rad);
+  }
+
+  get cameraHeading(): number {
+    return this.heading;
+  }
+
+  /** Lock the camera on a unit and follow it (null stops). */
+  followUnit(id: string | null): void {
+    this.followUnitId = id;
+    if (id) this.follow = null;
+  }
+
+  get followingUnit(): string | null {
+    return this.followUnitId;
+  }
+
+  /** Graphics level for the close view ('auto' chooses and lowers by itself). */
+  setGraphicsTier(t: TierId | 'auto'): void {
+    this.closeOptions.tier = t;
+    this.close?.setTier(t);
+  }
+
+  /** Blood, wounded and fallen, and the side rings (Alt) on levels 4 and 5 (section 28.6). */
+  setCloseSettings(s: Partial<CloseSettings>): void {
+    this.closeOptions.settings = { ...this.closeOptions.settings, ...s };
+    this.close?.setSettings(s);
+  }
+
+  /** Sound on or off (needs a click first in the browser). */
+  setSound(on: boolean): void {
+    if (!this.close) {
+      this.soundWanted = on;
+      return;
+    }
+    if (on) this.close.audio.start();
+    else this.close.audio.stop();
+  }
+
+  private soundWanted = false;
+
+  /** The close view, once loaded (for tests, screenshots and the performance check). */
+  get closeView(): CloseView | null {
+    return this.close;
+  }
+
+  /** Photo mode: the next frame as an image with both layers (the close view and the map). */
+  takePhoto(): Promise<Blob | null> {
+    return new Promise((resolve) => {
+      this.photoRequest = resolve;
+    });
+  }
+
+  private ensureClose(): void {
+    if (this.close || this.closeLoading) return;
+    this.closeLoading = true;
+    this.closeStatus = 'loading';
+    void import('./close/CloseView')
+      .then(async ({ CloseView }) => {
+        const make = (forceWebGL: boolean) =>
+          CloseView.create(this.container, {
+            map: this.map,
+            base: import.meta.env.BASE_URL,
+            provinceAt: (x, y) => this.pick.find(x, y),
+            tier: this.closeOptions.tier,
+            forceWebGL,
+          });
+        let cv;
+        try {
+          cv = await make(this.closeOptions.forceWebGL);
+        } catch (e) {
+          // WebGPU can be there but refuse an adapter (an embedded page, a blocked GPU): WebGL 2.
+          console.warn('close view: WebGPU failed, trying WebGL 2', e);
+          cv = await make(true);
+        }
+        cv.setSettings(this.closeOptions.settings);
+        if (this.lastControl) cv.setControl(this.lastControl);
+        cv.setBattles(this.lastBattles, this.lastNight);
+        cv.setClock(this.gameTick, this.clockIso, TICK_MS[this.speed] ?? 1000);
+        cv.setUnits(this.lastUnits);
+        if (this.soundWanted) cv.audio.start();
+        this.close = cv;
+        this.closeStatus = cv.stats().backend;
+        this.applyCloseFade();
+        this.dirty = true;
+      })
+      .catch((e: unknown) => {
+        this.closeStatus = `failed: ${e instanceof Error ? e.message : String(e)}`.slice(0, 200);
+        console.warn('close view not available', e);
+      });
+  }
+
   dispose(): void {
+    this.close?.dispose();
     cancelAnimationFrame(this.raf);
     this.cleanup.forEach((f) => f());
     this.renderer.dispose();
@@ -468,6 +623,7 @@ export class MapRenderer {
         uKm: { value: this.map.coordUnitsPerKm },
         uTime: { value: 0 },
         uPaper: { value: 1 },
+        uGround: { value: 1 },
         uDetail: { value: 0 },
         // Colours are blended in sRGB like a printed map, so they are passed and written as sRGB.
         uTerrain: { value: TERRAIN_COLORS.map(srgb) },
@@ -496,6 +652,7 @@ export class MapRenderer {
         uniform float uKm;
         uniform float uTime;
         uniform float uPaper;
+        uniform float uGround;
         uniform float uDetail;
         uniform vec3 uTerrain[5];
         uniform vec3 uSides[3];
@@ -603,7 +760,7 @@ export class MapRenderer {
           }
           if ((flags & 2) != 0) col = mix(col, vec3(1.0), 0.22);
           if ((flags & 4) != 0) col = mix(col, uBrass, 0.35);
-          fragColor = vec4(col, 1.0);
+          fragColor = vec4(col, uGround);
         }`,
     });
     const mesh = new THREE.Mesh(g, material);
@@ -774,13 +931,19 @@ export class MapRenderer {
     // the ground there is viewWidth wide, tilted towards the north as the player zooms in.
     const cam = this.camera;
     cam.aspect = w / h;
+    cam.fov = fovDeg(this.level);
     const halfH = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
     const dist = this.viewWidth / (2 * halfH * cam.aspect);
     const tilt = THREE.MathUtils.degToRad(tiltDeg(this.level));
+    // Above the close levels the camera turns back to north up.
+    if (this.level < 3.3 && this.heading !== 0) this.heading = 0;
+    const hd = this.heading;
     cam.near = dist * 0.05;
     cam.far = dist * 6;
-    cam.position.set(this.center.x, this.center.y - dist * Math.sin(tilt), dist * Math.cos(tilt));
-    cam.up.set(0, 1, 0);
+    // Looking towards the heading: the camera stands behind the centre, opposite to it.
+    const back = dist * Math.sin(tilt);
+    cam.position.set(this.center.x - Math.sin(hd) * back, this.center.y - Math.cos(hd) * back, dist * Math.cos(tilt));
+    cam.up.set(Math.sin(hd), Math.cos(hd), 0);
     cam.lookAt(this.center.x, this.center.y, 0);
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
@@ -810,6 +973,10 @@ export class MapRenderer {
     for (let l = 1; l <= 5; l++) this.container.classList.toggle(`zoom-l${l}`, Math.round(this.level) === l);
     this.container.classList.toggle('zoom-tactical', this.level >= 2.4);
     this.container.classList.toggle('zoom-close', this.level >= 3.4);
+    this.container.classList.toggle('zoom-battlefield', closeAmount(this.level) > 0.5);
+    this.compassEl.style.display = this.level >= 3.5 || this.heading !== 0 ? 'block' : 'none';
+    this.compassEl.style.setProperty('--heading', `${(-this.heading * 180) / Math.PI}deg`);
+    this.applyCloseFade();
     this.dirty = true;
   }
 
@@ -838,6 +1005,44 @@ export class MapRenderer {
       this.raycaster.ray.at(this.camera.far, hit);
     }
     return new THREE.Vector2(hit.x, hit.y);
+  }
+
+  /** View width (map units) at which the camera stands `km` over the ground at the current tilt. */
+  private widthForHeight(km: number): number {
+    const w = this.container.clientWidth || 1;
+    const h = this.container.clientHeight || 1;
+    const halfH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const tilt = THREE.MathUtils.degToRad(tiltDeg(5));
+    const dist = (km * this.map.coordUnitsPerKm) / Math.cos(tilt);
+    return dist * 2 * halfH * (w / h);
+  }
+
+  /** Fade the paper map's ground out over the close view (levels 4 and 5). */
+  private applyCloseFade(): void {
+    // Without a close view (it failed or is still loading) the paper map stays.
+    const a = this.close ? closeAmount(this.level) : 0;
+    const ground = 1 - a;
+    const u = this.fillMaterial.uniforms['uGround']!;
+    if (u.value !== ground) {
+      u.value = ground;
+      const transparent = ground < 1;
+      if (this.fillMaterial.transparent !== transparent) {
+        this.fillMaterial.transparent = transparent;
+        this.fillMaterial.needsUpdate = true;
+      }
+      for (const m of this.landMaterials) {
+        m.transparent = transparent;
+        m.opacity = ground;
+        m.needsUpdate = true;
+      }
+      for (const o of this.groundObjects) o.visible = a < 0.6;
+      this.frontLines.visible = a < 0.6;
+      if (a >= 0.6) this.frontOld.visible = false;
+      this.renderer.setClearColor(COLORS.waterPaper, closeActive(this.level) ? ground : 1);
+    }
+    // The figures and effects of the map give way to the close view's soldiers and vehicles.
+    this.figures.setHidden(a > 0.5);
+    this.fx.setHidden(a > 0.5);
   }
 
   private screenToWorld(clientX: number, clientY: number): THREE.Vector2 {
@@ -1003,14 +1208,45 @@ export class MapRenderer {
     this.fillMaterial.uniforms['uTime']!.value = this.seconds();
     const ft = Math.min(1, (now - this.frontFadeStart) / 1000);
     this.frontOld.material.opacity = 1 - ft;
-    this.frontOld.visible = ft < 1;
+    this.frontOld.visible = ft < 1 && closeAmount(this.level) < 0.6;
     this.frontLines.material.opacity = this.controlSeen ? 0.25 + 0.75 * ft : 1;
+    if (this.followUnitId) {
+      const c = this.close?.unitCentre(this.followUnitId) ?? this.figures.positionOf(this.followUnitId, 0) ?? null;
+      if (c) {
+        this.center.x += (c[0] - this.center.x) * 0.15;
+        this.center.y += (c[1] - this.center.y) * 0.15;
+        this.updateCamera();
+      }
+    }
+    if (closeActive(this.level)) this.ensureClose();
+    if (this.close) {
+      const cam = this.camera;
+      this.close.frame(
+        { position: cam.position, quaternion: cam.quaternion, fov: cam.fov, aspect: cam.aspect, target: this.center },
+        this.level,
+        this.viewWidth,
+        closeActive(this.level),
+        now,
+        { w: this.container.clientWidth || 1, h: this.container.clientHeight || 1 },
+      );
+    }
     if (this.units.animate(now)) this.dirty = true;
     if (this.overlay.animate(now)) this.dirty = true;
     this.figures.update(now, view);
     this.fx.update(now, this.gameTick, view);
     // The map is redrawn every frame so the battle effects and the figures move smoothly.
     this.renderer.render(this.scene, this.camera);
+    if (this.photoRequest) {
+      const done = this.photoRequest;
+      this.photoRequest = null;
+      const out = document.createElement('canvas');
+      out.width = this.renderer.domElement.width;
+      out.height = this.renderer.domElement.height;
+      const ctx = out.getContext('2d')!;
+      if (this.close && closeActive(this.level)) ctx.drawImage(this.close.canvas, 0, 0, out.width, out.height);
+      ctx.drawImage(this.renderer.domElement, 0, 0);
+      out.toBlob((b) => done(b), 'image/png');
+    }
     if (this.dirty) {
       this.labelRenderer.render(this.scene, this.camera);
       this.dirty = false;
