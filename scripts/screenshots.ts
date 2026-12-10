@@ -85,6 +85,7 @@ async function main() {
     if (!only || only === 'fase3b') await phase3b(page, shot, errors);
     if (!only || only === 'fase3c') await phase3c(page, shot, errors);
     if (!only || only === 'fase3c' || only === 'fase3c2') await phase3c2(page, shot, errors);
+    if (!only || only === 'fase3c' || only === 'fase3c2' || only === 'fase3c2b') await phase3c2b(page, shot);
 
     if (errors.length) console.log('Errors in the page:\n' + errors.join('\n'));
     console.log(`Screenshots in ${path.relative(ROOT, OUT)}`);
@@ -575,18 +576,13 @@ async function phase3c(page: Page, shot: Shot, errors: string[]) {
   console.log(`fase3c: ${win.from} → ${win.target}, ${turn.from} → ${turn.target}; page errors so far: ${errors.length}`);
 }
 
-async function phase3c2(page: Page, shot: Shot, errors: string[]) {
+function closeHelpers(page: Page) {
   const hooks = 'window.__frontlinje';
-  await page.goto(`http://localhost:${PORT}/?debug`);
-  await page.waitForFunction(`(${hooks}?.units?.() ?? []).length > 0`, undefined, { timeout: 30_000 });
-  await page.waitForTimeout(800);
-  const dbg = (a: object) => page.evaluate(`${hooks}.debug(${JSON.stringify(a)})`);
   // The close view shows the game's date; the scenario starts at 04:00 in February. For the
   // pictures it is held at a summer morning (the Robotyne battles were in June 2023), and at a
   // winter day for the winter picture. Only the view's clock changes, not the game.
   const holdDate = (iso: string) =>
     page.evaluate(`(() => { const r = ${hooks}.renderer; const c = r.closeView; if (!c) return false; if (!c.__orig) { c.__orig = { clock: c.setClock.bind(c), battles: c.setBattles.bind(c) }; c.setClock = (t, _i, ms) => c.__orig.clock(t, c.__date, ms); c.setBattles = (b) => c.__orig.battles(b, false); } c.__date = ${JSON.stringify(iso)}; c.__orig.clock(r.gameTick, c.__date, 1000); c.setBattles(r.lastBattles ?? []); return true; })()`);
-  const SUMMER = '2023-06-08T06:30:00Z';
   const settle = async (ms: number) => {
     for (let i = 0; i < 40; i++) {
       await page.waitForTimeout(500);
@@ -595,6 +591,35 @@ async function phase3c2(page: Page, shot: Shot, errors: string[]) {
     }
     await page.waitForTimeout(1500);
   };
+  return { holdDate, settle };
+}
+
+async function phase3c2b(page: Page, shot: Shot) {
+  const hooks = 'window.__frontlinje';
+  await page.goto(`http://localhost:${PORT}/?debug`);
+  await page.waitForFunction(`(${hooks}?.units?.() ?? []).length > 0`, undefined, { timeout: 30_000 });
+  await page.waitForTimeout(800);
+  const { holdDate, settle } = closeHelpers(page);
+  // Winter: Robotyne under snow.
+  await zoomKm(page, 3261.8, -1080.9, 1.2);
+  await page.waitForFunction(`!!${hooks}.renderer.closeView`, undefined, { timeout: 30_000 });
+  await holdDate('2023-01-20T10:30:00Z');
+  await settle(5000);
+  await shot('fase3c-16-vinter');
+  // The View menu: graphics level, sound, blood, casualties and the keys.
+  await page.click('.view-button');
+  await page.waitForTimeout(500);
+  await shot('fase3c-17-visningsmeny');
+}
+
+async function phase3c2(page: Page, shot: Shot, errors: string[]) {
+  const hooks = 'window.__frontlinje';
+  await page.goto(`http://localhost:${PORT}/?debug`);
+  await page.waitForFunction(`(${hooks}?.units?.() ?? []).length > 0`, undefined, { timeout: 30_000 });
+  await page.waitForTimeout(800);
+  const dbg = (a: object) => page.evaluate(`${hooks}.debug(${JSON.stringify(a)})`);
+  const { holdDate, settle } = closeHelpers(page);
+  const SUMMER = '2023-06-08T06:30:00Z';
   const robotyne: [number, number] = [3261.8, -1080.9];
 
   // Level 4 and 5 over Robotyne: relief from the Copernicus DEM, OSM buildings, roads and fields.
@@ -655,16 +680,6 @@ async function phase3c2(page: Page, shot: Shot, errors: string[]) {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
 
-  // Winter: the same place under snow.
-  await zoomKm(page, bp[0], bp[1], 1.2);
-  await holdDate('2023-01-20T10:30:00Z');
-  await settle(4000);
-  await shot('fase3c-16-vinter');
-
-  // The View menu: graphics level, sound, blood, casualties and the keys.
-  await page.click('.view-button');
-  await page.waitForTimeout(500);
-  await shot('fase3c-17-visningsmeny');
   console.log(`fase3c2: battle at ${bp.join(', ')}; page errors so far: ${errors.length}`);
 }
 
