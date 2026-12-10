@@ -130,6 +130,37 @@ export class Props {
     return prov ? proceduralGround(x, y, prov.terrain) : GROUND.water;
   }
 
+  /**
+   * What grows at a spot (section 16: the steppe is fields broken by tree lines): null for
+   * nothing, -1 for a forest mix, else a kind (0 poplar, 1 broad tree, 3 bush). Woods and
+   * forest belts; orchards in the yards; tree lines and hedges along roads, tracks and field
+   * edges; a lone bush or tree in the grass.
+   */
+  private vegetation(x: number, y: number, prov: ProvinceInfo | undefined): number | null {
+    const g = this.groundAt(x, y, prov);
+    if (g === GROUND.forest) return -1;
+    if (g === GROUND.water || g === GROUND.road || g === GROUND.track || g === GROUND.military) return null;
+    const r = hash01(Math.floor(x * 3.1), Math.floor(y * 2.7), 71);
+    // Gaps along the lines, so they read as planted rows and not as walls.
+    const gap = hash01(Math.floor(x / 40), Math.floor(y / 40), 72) < 0.25;
+    // Gardens: a few fruit trees and bushes, so the houses stay visible.
+    if (g === GROUND.yard) return r < 0.08 ? 1 : r < 0.15 ? 3 : null;
+    const near = (d: number) => {
+      const a = this.groundAt(x + d, y, prov);
+      const b = this.groundAt(x - d, y, prov);
+      const c = this.groundAt(x, y + d, prov);
+      const e = this.groundAt(x, y - d, prov);
+      return [a, b, c, e];
+    };
+    const n6 = near(7);
+    if (!gap && n6.some((k) => k === GROUND.road)) return r < 0.55 ? (r < 0.3 ? 0 : 1) : r < 0.75 ? 3 : null;
+    if (!gap && n6.some((k) => k === GROUND.track)) return r < 0.25 ? 1 : r < 0.5 ? 3 : null;
+    // Field edge: the crop changes within a few metres.
+    if (!gap && n6.some((k) => k !== g && k !== GROUND.road && k !== GROUND.track && k !== GROUND.water)) return r < 0.2 ? 1 : r < 0.55 ? 3 : null;
+    if (g === GROUND.grass) return r < 0.03 ? 3 : r < 0.04 ? 1 : null;
+    return null;
+  }
+
   private build(i: number, j: number): Cell {
     const group = new THREE.Group();
     const x0 = i * CELL;
@@ -144,12 +175,14 @@ export class Props {
       for (let x = x0; x < x0 + CELL && n < MAX_TREES_PER_CELL; x += step) {
         const jx = x + (hash01(Math.floor(x), Math.floor(y), 61) - 0.5) * step;
         const jy = y + (hash01(Math.floor(x), Math.floor(y), 62) - 0.5) * step;
-        if (this.groundAt(jx, jy, prov) !== GROUND.forest) continue;
+        const veg = this.vegetation(jx, jy, prov);
+        if (veg === null) continue;
         const h = hash01(Math.floor(jx), Math.floor(jy), 63);
         // Broken trees with the wear (section 7: over 50 the forest no longer hides).
         const broken = hash01(Math.floor(jx), Math.floor(jy), 64) * 100 < wear * 0.9;
-        const kind = broken ? 2 : h < 0.45 ? 0 : h < 0.9 ? 1 : 3;
-        spots[kind]!.push([jx, jy, 0.7 + 0.6 * hash01(Math.floor(jx), Math.floor(jy), 65), hash01(Math.floor(jx), Math.floor(jy), 66) * Math.PI * 2]);
+        const kind = broken ? 2 : veg >= 0 ? veg : h < 0.45 ? 0 : h < 0.9 ? 1 : 3;
+        const size = kind === 3 ? 0.6 + 0.8 * hash01(Math.floor(jx), Math.floor(jy), 65) : 0.7 + 0.6 * hash01(Math.floor(jx), Math.floor(jy), 65);
+        spots[kind]!.push([jx, jy, size, hash01(Math.floor(jx), Math.floor(jy), 66) * Math.PI * 2]);
         n++;
       }
     const m = new THREE.Matrix4();

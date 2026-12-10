@@ -63,6 +63,8 @@ export class TerrainTiles {
   /** Origin of the scene in metres (all meshes are placed relative to it). */
   origin: [number, number] = [0, 0];
   season: Season = 'summer';
+  /** Tiles built per frame; photo mode and the screenshots raise it to build everything at once. */
+  budget = BUILD_PER_FRAME;
   private frame = 0;
   private readonly material: THREE.MeshStandardMaterial;
   private patterns: Record<string, HTMLCanvasElement> | null = null;
@@ -181,7 +183,7 @@ export class TerrainTiles {
     for (const w of want) {
       const key = `${w.x},${w.y},${w.size}`;
       let t = this.tiles.get(key);
-      if (!t && built < BUILD_PER_FRAME) {
+      if (!t && built < this.budget) {
         t = this.build(w.x, w.y, w.size);
         this.tiles.set(key, t);
         built++;

@@ -7,7 +7,10 @@
 // and routes stay on top. It reads snapshots and events and never changes the game state.
 
 import * as THREE from 'three';
-import { WebGPURenderer } from 'three/webgpu';
+import { RenderPipeline, WebGPURenderer } from 'three/webgpu';
+import { pass, vec3, vec4, float, dot, mix, uniform } from 'three/tsl';
+import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
+import { CSMShadowNode } from 'three/examples/jsm/csm/CSMShadowNode.js';
 import display from '../../data/display.json';
 import type { MapData } from '../../sim/mapTypes';
 import type { CombatEvent } from '../../sim/types';
@@ -54,6 +57,10 @@ export class CloseView {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(30, 1, 1, 50_000);
   private readonly sun = new THREE.DirectionalLight(0xfff2dd, 2.6);
+  private readonly csm: CSMShadowNode;
+  private readonly post: RenderPipeline;
+  /** 0: no grading or bloom (Lav), 1: full. */
+  private readonly gradeAmount = uniform(1);
   /** Physical sky with clouds; follows the camera. */
   private readonly sky = new SkyDome();
   private readonly hemi = new THREE.HemisphereLight(0xc8d4e0, 0x5a4a38, 1.1);
@@ -131,6 +138,21 @@ export class CloseView {
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.6;
+    // Cascaded shadow maps: sharp shadows near the camera and long ones to the horizon.
+    this.csm = new CSMShadowNode(this.sun, { cascades: 3, maxFar: 6000, mode: 'practical', lightMargin: 600 });
+    this.csm.fade = true;
+    this.sun.shadow.shadowNode = this.csm;
+    // Warm grading and a little bloom (section 16: light and colour), on Middels and Høy.
+    const scenePass = pass(this.scene, this.camera);
+    const col = scenePass.getTextureNode('output');
+    const glow = bloom(col, 0.22, 0.35, 0.9);
+    const lit = col.add(glow);
+    const luma = dot(lit.rgb, vec3(0.2126, 0.7152, 0.0722));
+    // A touch more colour, warmer highlights, slightly cooler shadows.
+    const sat = mix(vec3(luma), lit.rgb, float(1.12));
+    const graded = sat.mul(mix(vec3(0.97, 0.99, 1.03), vec3(1.06, 1.0, 0.9), luma.clamp(0, 1)));
+    this.post = new RenderPipeline(this.renderer);
+    this.post.outputNode = vec4(mix(lit.rgb, graded, this.gradeAmount), 1);
     this.scene.add(this.sun, this.sun.target, this.hemi);
     this.scene.fog = new THREE.Fog(0xb9c2c6, 4000, 30_000);
     this.scene.background = new THREE.Color(0xb9c2c6);
@@ -442,6 +464,12 @@ export class CloseView {
     }
     this.props.update({ x: tx, y: ty }, Math.min(6000, Math.max(1500, dist * 2.5)));
     this.lightFor(tx, ty, dist, shadows);
+    // Cascades out to a few times the view distance (long shadows towards the horizon).
+    const maxFar = Math.min(12_000, Math.max(1500, dist * 5));
+    if (Math.abs(maxFar - this.csm.maxFar) > this.csm.maxFar * 0.2) {
+      this.csm.maxFar = maxFar;
+      if (this.csm.mainFrustum) this.csm.updateFrustums();
+    }
     // Figures: from the choreography, with the game time for the rule on the fallen.
     if (moved) this.syncChoreo();
     const gameMin = this.gameTick * 60;
@@ -450,7 +478,8 @@ export class CloseView {
     this.figures.setShadows(shadows);
     this.figures.draw(this.choreo, { origin: [ox, oy], height: (x, y) => this.terrain.height(x, y), camera: c, now, scale, rings: this.settings.rings, blood: this.settings.blood, night: this.night });
     this.audio.update(now, this.choreo.effects, this.where, this.viewM);
-    this.renderer.render(this.scene, c);
+    if (t.post === 'off') this.renderer.render(this.scene, c);
+    else this.post.render();
     const dt = this.lastFrame ? (now - this.lastFrame) / 1000 : 0;
     this.lastFrame = now;
     if (dt > 0 && dt < 1) this.fps += (1 / dt - this.fps) * 0.05;
@@ -489,8 +518,8 @@ export class CloseView {
     } else {
       // Warmer and weaker near the horizon (morning light).
       this.sun.color.setRGB(1, 0.82 + 0.15 * low, 0.66 + 0.28 * low);
-      this.sun.intensity = 1.2 + 1.8 * low;
-      this.hemi.intensity = 0.7 + 0.5 * low;
+      this.sun.intensity = 2.2 + 1.4 * low;
+      this.hemi.intensity = 0.55 + 0.25 * low;
       // Haze close to the sky's colour at the horizon, so the ground melts into it.
       const haze = this.terrain.season === 'winter' ? 0xc4ccd4 : low < 0.5 ? 0xc9c4b8 : 0xb4c0cb;
       (this.scene.background as THREE.Color).set(haze);
