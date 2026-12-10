@@ -213,3 +213,15 @@ describe('slice heights', () => {
     expect(hs.map((_, i) => demFromRgba(rgba.slice(i * 4, i * 4 + 4), 1)[0])).toEqual(hs);
   });
 });
+
+describe('field rows', () => {
+  it('run along the longest edge of the field, as 0–255 for 0–180 degrees', async () => {
+    const { rowAngleByte } = await import('../../src/render/close/terrain');
+    // 400 m east–west by 100 m: rows run east–west (0).
+    expect(rowAngleByte([0, 0, 400, 0, 400, 100, 0, 100])).toBe(0);
+    // 100 m by 400 m north–south: 90 degrees, half way.
+    expect(rowAngleByte([0, 0, 100, 0, 100, 400, 0, 400])).toBe(128);
+    // A field turned 45 degrees, its long edge from (0,0) to (300,300).
+    expect(rowAngleByte([0, 0, 300, 300, 250, 350, -50, 50])).toBe(64);
+  });
+});

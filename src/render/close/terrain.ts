@@ -196,15 +196,16 @@ export function fieldAt(x: number, y: number): { i: number; j: number; belt: boo
  * `cell` metres with the lower left corner at (ox, oy) in slice metres (row 0 south). Used at
  * 10 m for the whole slice, and at tile resolution for the ground textures, so edges stay sharp.
  */
-export function rasterizeSlice(d: SliceData, g: Uint8Array, n: number, ox: number, oy: number, cell: number): void {
+export function rasterizeSlice(d: SliceData, g: Uint8Array, n: number, ox: number, oy: number, cell: number, field?: Uint8Array): void {
   g.fill(GROUND.grass);
+  field?.fill(0);
   const bb = bboxes(d);
   const x1 = ox + n * cell;
   const y1 = oy + n * cell;
   const near = (b: readonly number[]) => b[2]! >= ox - 20 && b[0]! <= x1 + 20 && b[3]! >= oy - 20 && b[1]! <= y1 + 20;
   const toI = (v: number) => (v - ox) / cell;
   const toJ = (v: number) => (v - oy) / cell;
-  const fill = (rings: number[][], cls: Ground) => {
+  const fill = (rings: number[][], cls: Ground, f?: readonly [number, number]) => {
     // Even-odd scanline fill over the rings' cells.
     let y0 = Infinity;
     let y1 = -Infinity;
@@ -231,7 +232,13 @@ export function rasterizeSlice(d: SliceData, g: Uint8Array, n: number, ox: numbe
       for (let k = 0; k + 1 < xs.length; k += 2) {
         const i0 = Math.max(0, Math.ceil(toI(xs[k]!) - 0.5));
         const i1 = Math.min(n - 1, Math.floor(toI(xs[k + 1]!) - 0.5));
-        for (let i = i0; i <= i1; i++) g[j * n + i] = cls;
+        for (let i = i0; i <= i1; i++) {
+          g[j * n + i] = cls;
+          if (field && f) {
+            field[(j * n + i) * 2] = f[0];
+            field[(j * n + i) * 2 + 1] = f[1];
+          }
+        }
       }
     }
   };
@@ -259,7 +266,7 @@ export function rasterizeSlice(d: SliceData, g: Uint8Array, n: number, ox: numbe
   const crops: Ground[] = [GROUND.wheat, GROUND.soil, GROUND.green, GROUND.sunflower, GROUND.wheat];
   d.areas.forEach((a, idx) => {
     if (!a.r || !near(bb.areas[idx]!)) return;
-    if (a.c === 'farmland') fill(a.r, crops[Math.floor(hash01(idx, 7, 31) * crops.length)]!);
+    if (a.c === 'farmland') fill(a.r, crops[Math.floor(hash01(idx, 7, 31) * crops.length)]!, [1 + Math.floor(hash01(idx, 7, 32) * 254), rowAngleByte(a.r[0]!)]);
   });
   for (const [k, a] of d.areas.entries()) if (a.r && near(bb.areas[k]!) && (a.c === 'grassland' || a.c === 'meadow' || a.c === 'grass' || a.s === 'shrub')) fill(a.r, GROUND.grass);
   for (const [k, a] of d.areas.entries()) if (a.r && near(bb.areas[k]!) && (a.c === 'cemetery' || a.c === 'school' || a.c === 'industrial' || a.c === 'brownfield')) fill(a.r, GROUND.yard);
@@ -292,6 +299,27 @@ export function rasterizeSlice(d: SliceData, g: Uint8Array, n: number, ox: numbe
     if (r.c === 'rail' || r.c === 'footway' || r.c === 'path') continue;
     line(r.l, ROAD_W[r.c] ?? 5, r.c === 'track' ? GROUND.track : GROUND.road);
   }
+}
+
+/**
+ * The direction the rows of a field run, as a byte (0–255 for 0–180 degrees): along the longest
+ * edge of its outer ring, as fields are ploughed along their length. Render only, so Math is fine.
+ */
+export function rowAngleByte(ring: readonly number[]): number {
+  let best = -1;
+  let angle = 0;
+  const m = ring.length / 2;
+  for (let k = 0; k < m; k++) {
+    const dx = ring[2 * ((k + 1) % m)]! - ring[2 * k]!;
+    const dy = ring[2 * ((k + 1) % m) + 1]! - ring[2 * k + 1]!;
+    const len = dx * dx + dy * dy;
+    if (len > best) {
+      best = len;
+      angle = Math.atan2(dy, dx);
+    }
+  }
+  if (angle < 0) angle += Math.PI;
+  return Math.min(255, Math.round((angle / Math.PI) * 255));
 }
 
 interface Bboxes {

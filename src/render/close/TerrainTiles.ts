@@ -250,19 +250,23 @@ export class TerrainTiles {
     m.dispose();
   }
 
-  /** Layer index per pixel for the photo textures (row 0 at the tile's south edge). */
+  /**
+   * Per pixel for the photo textures (row 0 at the tile's south edge): R the layer, G a hash per
+   * field (0 = not a field) and B the direction its rows run (0–255 for 0–180 degrees).
+   */
   private classMap(x0: number, y0: number, size: number): THREE.DataTexture {
     // Finer for the small tiles near the camera, so field and road edges stay sharp.
     const n = size <= 1000 ? CLS * 2 : CLS;
     const cell = size / n;
     const cls = new Uint8Array(n * n);
+    const field = new Uint8Array(n * n * 2);
     const layer = layersFor(this.season);
     let done = false;
     for (const s of this.env.slices) {
       const h = s.sizeM / 2;
       // A tile wholly inside the slice is drawn from its vectors at tile resolution.
       if (x0 >= s.origin[0] - h && x0 + size <= s.origin[0] + h && y0 >= s.origin[1] - h && y0 + size <= s.origin[1] + h && size <= 4000) {
-        rasterizeSlice(s, cls, n, x0 - s.origin[0], y0 - s.origin[1], cell);
+        rasterizeSlice(s, cls, n, x0 - s.origin[0], y0 - s.origin[1], cell, field);
         done = true;
       }
     }
@@ -279,13 +283,24 @@ export class TerrainTiles {
             c = prov ? proceduralGround(x, y, prov.terrain) : GROUND.water;
           }
           cls[j * n + i] = c;
+          const f = fieldAt(x, y);
+          let a = f.angle + Math.PI / 2;
+          if (a < 0) a += Math.PI;
+          if (a >= Math.PI) a -= Math.PI;
+          field[(j * n + i) * 2] = 1 + Math.floor(hash01(f.i, f.j, 42) * 254);
+          field[(j * n + i) * 2 + 1] = Math.round((a / Math.PI) * 255);
         }
     }
-    const data = new Uint8Array(n * n);
-    for (let k = 0; k < n * n; k++) data[k] = layer[cls[k]!] ?? 0;
-    const t = new THREE.DataTexture(data, n, n, THREE.RedFormat, THREE.UnsignedByteType);
-    t.unpackAlignment = 1;
+    const data = new Uint8Array(n * n * 4);
+    for (let k = 0; k < n * n; k++) {
+      data[k * 4] = layer[cls[k]!] ?? 0;
+      data[k * 4 + 1] = field[k * 2]!;
+      data[k * 4 + 2] = field[k * 2 + 1]!;
+      data[k * 4 + 3] = 255;
+    }
+    const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat, THREE.UnsignedByteType);
     t.minFilter = t.magFilter = THREE.NearestFilter;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
     t.generateMipmaps = false;
     t.needsUpdate = true;
     return t;
@@ -351,7 +366,7 @@ export class TerrainTiles {
       const mod = new THREE.CanvasTexture(this.paint(x0, y0, size, true));
       mod.wrapS = mod.wrapT = THREE.ClampToEdgeWrapping;
       const cm = this.classMap(x0, y0, size);
-      mat = groundMaterial(this.textures, cm, mod);
+      mat = groundMaterial(this.textures, cm, mod, cm.image.width);
       (mat as unknown as { ownTextures: THREE.Texture[] }).ownTextures = [cm, mod];
     } else {
       const tex = new THREE.CanvasTexture(this.paint(x0, y0, size));
@@ -479,6 +494,38 @@ export class TerrainTiles {
             ctx.globalAlpha = 0.35;
             stroke(r.l, 0.6, '#3e3226');
             ctx.globalAlpha = 1;
+          }
+        }
+      }
+    }
+    // 3b. For the photo ground: darker ditches and lighter shoulders along the roads, worn edges
+    // along the tracks (grey 128 leaves the photo as it is).
+    if (inSlice && mpp < 8 && modulate) {
+      const W: Record<string, number> = { primary: 12, secondary: 10, tertiary: 8, residential: 7, unclassified: 6, service: 5, track: 4 };
+      for (const s of this.env.slices) {
+        const stroke = (pts: number[], w: number, grey: number) => {
+          ctx.beginPath();
+          for (let k = 0; k + 1 < pts.length; k += 2) {
+            const [px, py] = toPx(s.origin[0] + pts[k]!, s.origin[1] + pts[k + 1]!);
+            if (k === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = `rgb(${grey},${grey},${Math.round(grey * 0.97)})`;
+          ctx.lineWidth = Math.max(0.6, w / mpp);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+        };
+        for (const r of s.roads) {
+          if (r.c === 'rail' || r.c === 'footway' || r.c === 'path') continue;
+          const w = W[r.c] ?? 5;
+          if (r.c === 'track') {
+            stroke(r.l, w + 1.5, 112);
+            stroke(r.l, w - 0.5, 128);
+          } else {
+            stroke(r.l, w + 8, 98);
+            stroke(r.l, w + 3, 150);
+            stroke(r.l, w, 128);
           }
         }
       }

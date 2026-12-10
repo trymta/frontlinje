@@ -54,7 +54,9 @@ export class Props {
     this.sliceBuildings.length = 0;
     for (const s of this.env.slices) {
       this.sliceBuildings.push(
-        s.buildings.map((b) => {
+        // Footprints over 5000 m² are farm complexes outlined as one building in the source
+        // data; drawn as one huge flat roof they cover whole fields, so they are left out.
+        s.buildings.filter((b) => ringArea(b.r[0]!) <= 5000).map((b) => {
           const r = b.r[0]!;
           let x = 0;
           let y = 0;
@@ -342,4 +344,12 @@ function rect(x: number, y: number, w: number, d: number, ang: number): number[]
   const out: number[] = [];
   for (const [u, v] of [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]] as const) out.push(x + u * c - v * s, y + u * s + v * c);
   return out;
+}
+
+/** Area of a flat ring [x0, y0, x1, y1, …] in square metres (shoelace). */
+function ringArea(r: readonly number[]): number {
+  let a = 0;
+  const m = r.length / 2;
+  for (let k = 0; k < m; k++) a += r[2 * k]! * r[2 * ((k + 1) % m) + 1]! - r[2 * ((k + 1) % m)]! * r[2 * k + 1]!;
+  return Math.abs(a) / 2;
 }

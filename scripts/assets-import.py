@@ -20,7 +20,8 @@ import os
 import re
 import sys
 
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INCOMING = os.path.join(ROOT, "assets", "incoming")
@@ -61,6 +62,23 @@ def load(path, size, mode="RGB"):
     return im.resize((size, size), Image.LANCZOS)
 
 
+def flatten(im):
+    """Take out the photo's large-scale light and colour drift (a high-pass that keeps the mean), so
+    one repeat has no bright corner or dark band that shows as a grid when it tiles. The blur
+    runs on a 3 x 3 tiling so the texture still wraps seamlessly. Large-scale variation comes
+    from the ground shader instead."""
+    w, h = im.size
+    big = Image.new("RGB", (w * 3, h * 3))
+    for i in range(3):
+        for j in range(3):
+            big.paste(im, (i * w, j * h))
+    blur = big.filter(ImageFilter.GaussianBlur(radius=w / 10)).crop((w, h, 2 * w, 2 * h))
+    a = np.asarray(im, dtype=np.float32)
+    b = np.asarray(blur, dtype=np.float32)
+    out = a - b + a.reshape(-1, 3).mean(axis=0)
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGB")
+
+
 def main():
     cfg = json.load(open(os.path.join(ROOT, "src", "data", "close-materials.json"), encoding="utf8"))
     resources = {}
@@ -82,7 +100,8 @@ def main():
             p = find(os.path.join(INCOMING, layer["source"]), keys)
             if not p:
                 sys.exit(f"Stopped: {layer['source']} has no {kind} map")
-            strip.paste(load(p, size, mode), (0, i * size))
+            img = load(p, size, mode)
+            strip.paste(flatten(img) if kind != "roughness" else img, (0, i * size))
         out = os.path.join(PUBLIC, "terrain", f"{kind}.jpg")
         strip.save(out, quality=88 if kind != "normal" else 92)
         built.append((out, sorted({l["source"] for l in layers})))
