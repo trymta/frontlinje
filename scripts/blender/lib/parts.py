@@ -51,23 +51,35 @@ def hull_parts(sp, d):
     sw = h['sponson_half_width']
     deck = h['deck_z']
     out = []
-    out.append(tag(S.prism_x('hull_lower', prof, -lw, lw, d, bev=0.03), 'paint'))
+    # The lower hull between the tracks stops just above the top of the sponsons' floor, so its
+    # faces never lie in the same plane as the upper hull's (that renders as dark z-fighting).
+    lower = [(y, -z) for y, z in clip_profile([(y, -z) for y, z in prof], -1.14)]
+    out.append(tag(S.prism_x('hull_lower', lower, -lw, lw, d, bev=0.03), 'paint'))
     upper = clip_profile(prof, 1.12)
     out.append(tag(S.prism_x('hull_upper', upper, -sw, sw, d, bev=0.025), 'paint'))
 
-    # Front armour module of the 2A7: a thick block over the nose with recesses for the lights,
-    # and the slanted mud guards at both front corners over the tracks.
-    out.append(tag(S.hull_of('front_module', [(-1.18, 3.5, 1.58), (1.18, 3.5, 1.58), (-1.18, 3.98, 1.5), (1.18, 3.98, 1.5), (-1.18, 4.02, 1.12), (1.18, 4.02, 1.12), (-1.18, 3.82, 1.02), (1.18, 3.82, 1.02)], d, bev=0.03), 'paint'))
+    # Front of the 2A7: a wide, nearly upright armour plate across the nose with the headlights
+    # at its top edge under the deck, and big box-shaped mud guards at both front corners over the
+    # tracks, standing out ahead of the plate.
+    out.append(tag(S.hull_of('front_module', [(-1.2, 3.86, 1.62), (1.2, 3.86, 1.62), (-1.2, 4.0, 1.6), (1.2, 4.0, 1.6), (-1.2, 4.04, 1.14), (1.2, 4.04, 1.14), (-1.2, 3.9, 1.04), (1.2, 3.9, 1.04)], d, bev=0.025), 'paint'))
+    # Lower nose beam under the plate (the dark band in the photo).
+    out.append(tag(S.box('nose_beam', (0, 3.88, 0.98), (2.3, 0.22, 0.16), d, bev=0.02), 'paint'))
     for sx in (-1, 1):
-        out.append(tag(S.hull_of('front_guard', [(sx * 1.2, 3.35, 1.66), (sx * 1.9, 3.35, 1.66), (sx * 1.2, 3.98, 1.58), (sx * 1.9, 3.98, 1.58), (sx * 1.2, 4.05, 1.12), (sx * 1.9, 4.05, 1.12), (sx * 1.2, 3.9, 1.06), (sx * 1.9, 3.9, 1.06)], d, bev=0.035), 'paint'))
-        # Headlight housings with lenses.
-        for x in (0.62, 0.95):
-            out.append(tag(S.box('light_box', (sx * x, 4.02, 1.42), (0.26, 0.12, 0.16), d, bev=0.012), 'paint'))
-            out.append(tag(S.box('light_lens', (sx * x + sx * 0.02, 4.085, 1.42), (0.15, 0.02, 0.1), d, bev=0.004), 'lamp'))
-        # Front tow hooks.
-        out.append(tag(S.box('tow_hook', (sx * 0.55, 4.06, 1.0), (0.1, 0.16, 0.18), d, bev=0.02), 'steel_dark'))
+        # Mud guard over the track: a thick plate whose top slopes down to the front.
+        g = [(sx * 1.16, 3.25, 1.72), (sx * 1.93, 3.25, 1.72), (sx * 1.16, 4.2, 1.64), (sx * 1.93, 4.2, 1.64),
+             (sx * 1.16, 4.22, 1.5), (sx * 1.93, 4.22, 1.5), (sx * 1.16, 3.25, 1.56), (sx * 1.93, 3.25, 1.56)]
+        out.append(tag(S.hull_of('front_guard', g, d, bev=0.03), 'paint'))
+        # Heavy front flap hanging from the guard in front of the track, leaning back a little.
+        out.append(tag(S.hull_of('guard_flap', [(sx * 1.17, 4.19, 1.52), (sx * 1.92, 4.19, 1.52), (sx * 1.17, 4.25, 1.52), (sx * 1.92, 4.25, 1.52),
+                                                (sx * 1.17, 4.12, 1.08), (sx * 1.92, 4.12, 1.08), (sx * 1.17, 4.18, 1.08), (sx * 1.92, 4.18, 1.08)], d, bev=0.015), 'paint'))
+        # Headlight housing with its lens and a smaller lamp box beside it, under the deck edge.
+        out.append(tag(S.box('light_box', (sx * 0.86, 4.02, 1.5), (0.5, 0.1, 0.19), d, bev=0.015), 'paint'))
+        out.append(tag(S.box('light_lens', (sx * 0.94, 4.075, 1.5), (0.17, 0.02, 0.11), d, bev=0.004), 'lamp'))
+        out.append(tag(S.box('ir_lamp', (sx * 0.74, 4.075, 1.5), (0.12, 0.03, 0.12), d, bev=0.006), 'steel_dark'))
+        # Front tow hooks on the nose beam.
+        out.append(tag(S.box('tow_hook', (sx * 0.6, 4.02, 0.95), (0.12, 0.14, 0.2), d, bev=0.02), 'steel_dark'))
         # Marker lights on the guards.
-        out.append(tag(S.box('marker', (sx * 1.75, 3.9, 1.7), (0.08, 0.08, 0.07), d, bev=0.01), 'lamp_amber'))
+        out.append(tag(S.box('marker', (sx * 1.8, 4.05, 1.72), (0.08, 0.08, 0.07), d, bev=0.01), 'lamp_amber'))
         # Rear tail light clusters and rear mud flaps.
         out.append(tag(S.box('tail_light', (sx * 1.45, -3.9, 1.6), (0.22, 0.08, 0.12), d, bev=0.01), 'lamp_red'))
         out.append(tag(S.box('rear_flap', (sx * 1.53, -3.82, 1.0), (0.66, 0.03, 0.75), d, bev=0.01), 'rubber'))
@@ -83,8 +95,10 @@ def hull_parts(sp, d):
     for sx in (-1, 1):
         out.append(tag(S.box('intake', (sx * 0.82, -1.35, deck + 0.07), (0.9, 0.55, 0.1), d, bev=0.012), 'paint'))
         out.append(tag(S.box('exhaust_grille', (sx * 1.2, -3.88, 1.42), (0.7, 0.06, 0.4), d, bev=0.01), 'steel_dark'))
-        # Side louvre over the rear skirt (auxiliary power unit and cooling).
-        out.append(tag(S.box('louvre', (sx * 1.915, -1.55, 1.5), (0.04, 0.9, 0.34), d, bev=0.008), 'paint'))
+        # Two louvred grilles on the sponson side above the skirt (auxiliary power unit and cooling).
+        for gy in (-1.15, -1.5):
+            out.append(tag(S.box('louvre', (sx * 1.8, gy, 1.62), (0.05, 0.3, 0.3), d, bev=0.008), 'steel_dark'))
+        out.append(tag(S.box('side_box', (sx * 1.81, -2.3, 1.62), (0.06, 0.6, 0.28), d, bev=0.01), 'paint'))
     # Tool and cable stowage along the deck edges.
     for sx in (-1, 1):
         out.append(tag(S.box('tool_box', (sx * 1.55, -0.2, deck + 0.08), (0.36, 1.2, 0.16), d, bev=0.015), 'paint'))
@@ -102,13 +116,15 @@ def hull_detail_hi(sp):
     # Bolt rows around the front module and the guards.
     for i in range(12):
         x = -1.1 + i * 0.2
-        bolts.append(S.cyl('bolt', (x, 3.995, 1.54), 0.018, 0.02, 'y', 'hi', segs=8, bev=0))
+        bolts.append(S.cyl('bolt', (x, 4.035, 1.22), 0.018, 0.02, 'y', 'hi', segs=8, bev=0))
     for sx in (-1, 1):
         for i in range(4):
-            bolts.append(S.cyl('bolt', (sx * (1.3 + i * 0.16), 3.99, 1.6), 0.02, 0.02, 'y', 'hi', segs=8, bev=0))
+            for zz in (1.55, 1.12):
+                bolts.append(S.cyl('bolt', (sx * (1.28 + i * 0.18), 4.18 if zz > 1.3 else 4.165, zz), 0.02, 0.02, 'y', 'hi', segs=8, bev=0))
         # Louvre slats.
-        for i in range(8):
-            out.append(S.box('slat', (sx * 1.94, -1.94 + i * 0.11, 1.5), (0.02, 0.06, 0.3), 'hi', bev=0.004, rot=('Z', sx * 0.5)))
+        for gy in (-1.15, -1.5):
+            for i in range(6):
+                out.append(tag(S.box('slat', (sx * 1.83, gy, 1.5 + i * 0.045), (0.02, 0.27, 0.025), 'hi', bev=0.004, rot=('Y', sx * 0.6)), 'steel_dark'))
         # Intake mesh: crossed bars.
         for i in range(9):
             out.append(S.box('mesh_bar', (sx * 0.82, -1.6 + i * 0.062, deck + 0.125), (0.86, 0.012, 0.012), 'hi', bev=0))
@@ -121,7 +137,7 @@ def hull_detail_hi(sp):
     for i in range(14):
         out.append(S.box('deck_slat', (0, -1.3 - i * 0.17, deck + 0.065), (2.4, 0.04, 0.012), 'hi', bev=0.003))
     # Weld seams along the glacis edges.
-    out.append(S.cyl('weld', (0, 3.54, 1.57), 0.012, 2.36, 'x', 'hi', segs=6, bev=0))
+    out.append(S.cyl('weld', (0, 3.88, 1.62), 0.012, 2.36, 'x', 'hi', segs=6, bev=0))
     out.append(S.cyl('weld', (0, 2.05, deck + 0.005), 0.012, 3.5, 'x', 'hi', segs=6, bev=0))
     for b in bolts:
         out.append(b)
@@ -136,54 +152,58 @@ def hull_detail_hi(sp):
 # --------------------------------------------------------------------------------------------
 
 
-def road_wheel(name, center, r, w, d, side):
-    """A dual road wheel with rubber tyres and a domed hub, axis along x. side=+1 for the right."""
+def road_wheel(name, center, r, w, d, side, hub=True):
+    """A dual road wheel with rubber tyres, dished steel discs and a hub cap, axis along x.
+    side=+1 for the right; the outer face (with the hub) looks away from the hull."""
     cx, cy, cz = center
-    segs = 40 if d == 'hi' else 14
     half = w / 2
-    gap = 0.035
-    rings = [
-        (-half, 0.0),
-        (-half, r * 0.55),
-        (-half - 0.004, r * 0.8),
-        (-half, r - 0.035),
-        (-half + 0.012, r),
-        (-gap - 0.01, r),
-        (-gap, r - 0.04),
-        (-gap, r * 0.82),
-        (gap, r * 0.82),
-        (gap, r - 0.04),
-        (gap + 0.01, r),
-        (half - 0.012, r),
-        (half, r - 0.035),
-        (half + 0.004, r * 0.8),
-        (half, r * 0.55),
-        (half + 0.02, r * 0.3),
-        (half + 0.07, r * 0.2),
-        (half + 0.075, 0.0),
-    ]
+    if d == 'hi':
+        segs = 40
+        gap = 0.03
+        rings = [
+            (-half, 0.0), (-half, r * 0.5), (-half - 0.006, r * 0.62), (-half - 0.006, r - 0.07),
+            (-half, r - 0.055), (-half, r - 0.035), (-half + 0.012, r), (-gap - 0.012, r), (-gap, r - 0.035),
+            (-gap, r - 0.06), (gap, r - 0.06), (gap, r - 0.035), (gap + 0.012, r), (half - 0.012, r),
+            (half, r - 0.035), (half, r - 0.055),
+            # Steel disc: a raised rim ring, then dished in towards the hub.
+            (half + 0.008, r - 0.065), (half + 0.008, r - 0.085), (half - 0.012, r * 0.72), (half - 0.018, r * 0.5),
+            (half - 0.01, r * 0.4), (half + 0.03, r * 0.36), (half + 0.035, r * 0.3), (half + 0.055, r * 0.25),
+            (half + 0.07, r * 0.16), (half + 0.075, 0.0),
+        ]
+    else:
+        segs = 12
+        rings = [
+            (-half, 0.0), (-half, r), (half, r), (half, r - 0.045),
+            (half - 0.018, r * 0.45), (half + 0.04, r * 0.34), (half + 0.07, r * 0.18), (half + 0.07, 0.0),
+        ]
+    if not hub:
+        rings = [(t, rr) for t, rr in rings if t <= half + 0.01] + [(half, 0.0)]
     if side < 0:
         rings = [(-t, rr) for t, rr in reversed(rings)]
     ob = S.lathe(name, (cx, cy, cz), rings, 'x', d, segs=segs)
-    S.smooth(ob, 30)
+    S.smooth(ob, 40)
     out = [tag(ob, 'wheel')]
     if d == 'hi':
-        hx = cx + side * (half + 0.01)
+        # Bolt circle on the hub and the gap between the twin tyres reads in the normal map.
+        hx = cx + side * (half + 0.035)
         for i in range(10):
             a = 2 * math.pi * i / 10
-            out.append(tag(S.cyl('wbolt', (hx, cy + math.cos(a) * r * 0.42, cz + math.sin(a) * r * 0.42), 0.016, 0.03, 'x', 'hi', segs=6, bev=0), 'wheel'))
+            out.append(tag(S.cyl('wbolt', (hx, cy + math.cos(a) * r * 0.3, cz + math.sin(a) * r * 0.3), 0.014, 0.03, 'x', 'hi', segs=6, bev=0), 'wheel'))
+        for i in range(8):
+            a = 2 * math.pi * i / 8 + 0.2
+            out.append(tag(S.cyl('wbolt', (cx + side * (half + 0.006), cy + math.cos(a) * (r - 0.075), cz + math.sin(a) * (r - 0.075)), 0.012, 0.02, 'x', 'hi', segs=6, bev=0), 'wheel'))
     return out
 
 
 def sprocket(name, center, r, teeth, w, d, side):
     cx, cy, cz = center
     out = []
-    n = teeth * (6 if d == 'hi' else 2)
+    n = teeth * (8 if d == 'hi' else 4)
     prof = []
     for i in range(n):
         a = 2 * math.pi * i / n
         k = (i % (n // teeth)) / (n // teeth)
-        rr = r + (0.07 if 0.25 <= k < 0.75 else 0.0) if d == 'hi' else r + (0.05 if i % 2 == 0 else 0.0)
+        rr = r + (0.075 if 0.3 <= k < 0.7 else (0.035 if 0.15 <= k < 0.85 and d == 'hi' else 0.0))
         prof.append((cy + math.cos(a) * rr, cz + math.sin(a) * rr))
     for off in (-w / 2 + 0.04, w / 2 - 0.04):
         out.append(tag(S.prism_x(name + '_ring', prof, cx + off - 0.035, cx + off + 0.035, d, bev=0.006), 'steel_dark'))
@@ -202,7 +222,12 @@ def running_gear(sp, d, side):
         out += road_wheel(f'wheel{i}', (x, y, wz), r, rg['wheel_width'], d, side)
         # Torsion bar arm from the hull side to the hub (trailing arm, pointing back).
         out.append(tag(S.hull_of('arm', [(side * 1.2, y + 0.36, wz + 0.16), (side * 1.2, y + 0.36, wz + 0.02), (side * 1.36, y + 0.36, wz + 0.16), (side * 1.36, y + 0.36, wz + 0.02), (side * 1.2, y, wz + 0.06), (side * 1.36, y, wz + 0.06), (side * 1.2, y, wz - 0.06), (side * 1.36, y, wz - 0.06)], d, bev=0.015), 'steel_dark'))
-        # Bump stop above every wheel.
+        # Bump stops (the U-shaped brackets under the skirt) over some of the stations.
+        if i in (1, 3, 5):
+            bx = x + side * 0.12
+            for dy in (-0.12, 0.12):
+                out.append(tag(S.box('stop_leg', (bx, y + dy, 0.9), (0.05, 0.04, 0.14), d, bev=0.008), 'steel_dark'))
+            out.append(tag(S.box('stop_bar', (bx, y, 0.96), (0.07, 0.3, 0.04), d, bev=0.008), 'steel_dark'))
     idl = rg['idler']
     out += road_wheel('idler', (x, idl['y'], idl['z']), idl['r'], rg['wheel_width'], d, side)
     sp_ = rg['sprocket']
@@ -389,11 +414,13 @@ def horns_lo(name, loop, x, th, pitch, total):
         (y, z), ((ty, tz), (ny, nz)) = loop[i], fr[i]
         base = th / 2
         top = th / 2 + 0.09
+        # A wedge: four corners at the base and a ridge across the track at the top.
         pts = []
-        for h, half in ((base, 0.05), (top, 0.025)):
-            for a in (-1, 1):
-                for b in (-1, 1):
-                    pts.append(bm.verts.new((x + a * (0.04 if h == base else 0.022), y + ty * b * half - ny * h, z + tz * b * half - nz * h)))
+        for a in (-1, 1):
+            for b in (-1, 1):
+                pts.append(bm.verts.new((x + a * 0.04, y + ty * b * 0.05 - ny * base, z + tz * b * 0.05 - nz * base)))
+        for a in (-1, 1):
+            pts.append(bm.verts.new((x + a * 0.022, y - ny * top, z - nz * top)))
         bmesh.ops.convex_hull(bm, input=pts)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     ob = S.obj_from_bm(name, bm)
@@ -454,52 +481,60 @@ def track_tile(sp, d):
 
 
 def skirts(sp, d, side):
+    """Side skirts as on the 2A7: one row of panels of equal height hung from a rail along the
+    sponson edge, heavy armoured panels at the front (the first with a slanted nose), lighter
+    panels behind. The road wheels stay almost fully visible below them."""
     sk = sp['skirts']
     x = side * sk['x']
+    top = sk['top_z']
     out = []
-    # Heavy armoured skirt panels at the front: three thick panels, the first slanted forward.
-    edges = [sk['front_y'], sk['front_y'] - 0.82, sk['front_y'] - 1.62, sk['front_y'] - sk['heavy_front']]
-    for i in range(3):
+    # The rail the panels hang from, with a lip on top.
+    rail_y0, rail_y1 = sk['front_y'] + 0.05, sk['rear_y'] - 0.02
+    out.append(tag(S.box('skirt_rail', (x + side * 0.03, (rail_y0 + rail_y1) / 2, top + 0.025), (0.12, rail_y0 - rail_y1, 0.05), d, bev=0.01), 'paint'))
+    # Heavy armoured panels at the front.
+    hb = sk['bottom_z']
+    nh = 2
+    edges = [sk['front_y'] - k * sk['heavy_front'] / nh for k in range(nh + 1)]
+    t = 0.1
+    for i in range(nh):
         y0, y1 = edges[i], edges[i + 1]
-        t = 0.1
         if i == 0:
-            prof = [(y1 + 0.01, sk['bottom_z'] - 0.04), (y0 - 0.25, sk['bottom_z'] - 0.04), (y0, sk['bottom_z'] + 0.35), (y0 + 0.08, sk['top_z'] - 0.06), (y1 + 0.01, sk['top_z'])]
+            prof = [(y1 + 0.01, hb), (y0 - 0.35, hb), (y0, hb + 0.3), (y0 + 0.05, top - 0.04), (y1 + 0.01, top)]
         else:
-            prof = [(y1 + 0.01, sk['bottom_z'] - 0.04), (y0 - 0.01, sk['bottom_z'] - 0.04), (y0 - 0.01, sk['top_z']), (y1 + 0.01, sk['top_z'])]
-        xin = x - side * 0.04
+            prof = [(y1 + 0.01, hb), (y0 - 0.01, hb), (y0 - 0.01, top), (y1 + 0.01, top)]
+        xin = x - side * 0.03
         xout = x + side * t
-        out.append(tag(S.prism_x('skirt_heavy', prof, min(xin, xout), max(xin, xout), d, bev=0.02), 'paint'))
+        out.append(tag(S.prism_x('skirt_heavy', prof, min(xin, xout), max(xin, xout), d, bev=0.025), 'paint'))
         if d == 'hi':
-            # Bolt rows along the top and the bottom.
             for k in range(5):
-                yy = y1 + 0.08 + k * (y0 - y1 - 0.16) / 4
-                for zz in (sk['top_z'] - 0.07, sk['bottom_z'] + 0.05):
-                    out.append(tag(S.cyl('sbolt', (x + side * (t + 0.006), yy, zz), 0.022, 0.025, 'x', 'hi', segs=8, bev=0), 'paint'))
-            # A shallow hexagonal cover plate in the middle.
-            hexp = []
-            cy = (y0 + y1) / 2
-            cz = (sk['top_z'] + sk['bottom_z']) / 2 + 0.05
-            for k in range(6):
-                a = math.pi / 3 * k
-                hexp.append((cy + math.cos(a) * 0.3, cz + math.sin(a) * 0.24))
-            out.append(tag(S.prism_x('hexplate', hexp, min(x + side * t, x + side * (t + 0.012)), max(x + side * t, x + side * (t + 0.012)), 'hi', bev=0.004), 'paint'))
-    # Light skirt panels behind: thin steel with a rubber strip under them, wavy cut at the rear.
-    light = []
+                yy = y1 + 0.08 + k * (y0 - y1 - 0.16 - (0.3 if i == 0 else 0)) / 4
+                for zz in (top - 0.06, hb + 0.05):
+                    out.append(tag(S.cyl('sbolt', (x + side * (t + 0.006), yy, zz), 0.02, 0.025, 'x', 'hi', segs=8, bev=0), 'paint'))
+            # Lifting lug on the panel.
+            out.append(tag(S.box('lug', (x + side * (t + 0.02), (y0 + y1) / 2, top - 0.12), (0.03, 0.1, 0.06), 'hi', bev=0.008), 'paint'))
+    # Light panels behind, each with a bolted seam strip.
+    lb = sk.get('light_bottom_z', hb + 0.15)
     y = edges[-1]
     n = 5
     step = (y - sk['rear_y']) / n
     for i in range(n):
         y0 = y - i * step
-        y1 = y0 - step + 0.03
-        bot = sk.get('light_bottom_z', sk['bottom_z'] + 0.1) + 0.1 + (0.08 if i == n - 1 else 0)
-        light.append(tag(S.box('skirt_light', (x + side * 0.015, (y0 + y1) / 2, (sk['top_z'] + bot) / 2), (0.03, abs(y0 - y1), sk['top_z'] - bot), d, bev=0.008), 'paint'))
-        light.append(tag(S.box('skirt_rubber', (x + side * 0.015, (y0 + y1) / 2, bot - 0.06), (0.025, abs(y0 - y1), 0.12), d, bev=0.006), 'rubber'))
+        y1 = y0 - step + 0.015
+        bot = lb + (0.06 if i == n - 1 else 0)
+        if i == n - 1:
+            # The last panel is cut away at the bottom rear over the sprocket.
+            prof = [(y1 + 0.25, bot), (y0, bot), (y0, top), (y1, top), (y1, bot + 0.25)]
+        else:
+            prof = [(y1, bot), (y0, bot), (y0, top), (y1, top)]
+        out.append(tag(S.prism_x('skirt_light', prof, min(x, x + side * 0.04), max(x, x + side * 0.04), d, bev=0.008), 'paint'))
+        out.append(tag(S.box('seam_strip', (x + side * 0.05, y1 + 0.02, (top + bot) / 2), (0.02, 0.07, top - bot - 0.02), d, bev=0.005), 'paint'))
         if d == 'hi':
-            for k in range(4):
-                yy = y1 + 0.06 + k * (y0 - y1 - 0.12) / 3
-                light.append(tag(S.cyl('sbolt', (x + side * 0.032, yy, sk['top_z'] - 0.05), 0.016, 0.02, 'x', 'hi', segs=8, bev=0), 'paint'))
-            light.append(tag(S.box('rib', (x + side * 0.034, (y0 + y1) / 2, sk['top_z'] - 0.2), (0.008, abs(y0 - y1) - 0.06, 0.03), 'hi', bev=0.003), 'paint'))
-    out += light
+            for k in range(5):
+                zz = bot + 0.05 + k * (top - bot - 0.1) / 4
+                out.append(tag(S.cyl('sbolt', (x + side * 0.062, y1 + 0.02, zz), 0.014, 0.02, 'x', 'hi', segs=8, bev=0), 'paint'))
+            for k in range(6):
+                yy = y1 + 0.08 + k * (y0 - y1 - 0.16) / 5
+                out.append(tag(S.cyl('sbolt', (x + side * 0.044, yy, bot + 0.035), 0.012, 0.02, 'x', 'hi', segs=8, bev=0), 'paint'))
     return out
 
 
