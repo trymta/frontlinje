@@ -12,11 +12,12 @@ import bpy
 
 CAMO = {
     # NATO three-colour as on German tanks: bronze green, tar black, leather brown (RAL 6031, 9021, 8027).
-    'nato_3tone': {'base': '#4d5a3c', 'dark': '#222420', 'third': '#5a4c3c', 'dark_share': 0.36, 'third_share': 0.2, 'scale': 0.36},
+    'nato_3tone': {'base': '#56623f', 'dark': '#2c2e2b', 'third': '#4e4536', 'dark_share': 0.42, 'third_share': 0.1, 'scale': 0.3},
 }
 
-MUD = '#6e604c'
-DUST = '#9a8c74'
+MUD = '#5e4f3d'
+MUD_WET = '#3a3026'
+DUST = '#8c7f68'
 
 
 def srgb(h, a=1.0):
@@ -71,6 +72,11 @@ class G:
             else:
                 self.l.new(v, nd.inputs[sock])
         return nd.outputs['Result']
+
+    def node_out_z(self, geo):
+        sep = self.node('ShaderNodeSeparateXYZ')
+        self.link(geo.outputs['Normal'], sep.inputs['Vector'])
+        return sep.outputs['Z']
 
     def noise(self, vec, scale, detail=4.0, rough=0.55, dist=0.0, w=None):
         nd = self.n.new('ShaderNodeTexNoise')
@@ -157,7 +163,7 @@ def _grime(g, coord, geo, base, mud_height=1.3, mud_amount=1.0, dust_amount=1.0,
     mudmask = g.math('MULTIPLY', g.math('MULTIPLY', mudmask, 2.6), mud_amount, clamp=True)
     spl = g.math('MULTIPLY', g.math('SUBTRACT', n_spl.outputs['Fac'], 0.58, clamp=True), g.math('MULTIPLY', hfac, 5.0), clamp=True)
     mudmask = g.math('MAXIMUM', mudmask, g.math('MULTIPLY', spl, mud_amount))
-    mudcol = g.mix(g.noise(coord, 6.0, 3.0).outputs['Fac'], srgb(MUD), srgb('#4a3e30'))
+    mudcol = g.mix(g.noise(coord, 6.0, 3.0).outputs['Fac'], srgb(MUD), srgb(MUD_WET))
     # Dust on faces looking up.
     n_dust = g.noise(coord, 1.7, 5.0, 0.6)
     dustmask = g.math('MULTIPLY', g.math('MULTIPLY', up, g.math('SUBTRACT', n_dust.outputs['Fac'], 0.3, clamp=True)), 0.9 * dust_amount, clamp=True)
@@ -165,14 +171,18 @@ def _grime(g, coord, geo, base, mud_height=1.3, mud_amount=1.0, dust_amount=1.0,
     ao = g.node('ShaderNodeAmbientOcclusion', Distance=0.25)
     ao.samples = 12
     ao_dark = g.math('SUBTRACT', 1.0, ao.outputs['AO'])
-    col = g.mix(dustmask, base, srgb(DUST))
+    # A dusty film on the lower body, thrown up by the tracks.
+    low = g.math('SUBTRACT', 1.0, g.math('DIVIDE', z, 1.7), clamp=True)
+    lowdust = g.math('MULTIPLY', g.math('MULTIPLY', low, g.math('ADD', 0.4, n_dust.outputs['Fac'])), 0.32 * dust_amount, clamp=True)
+    col = g.mix(lowdust, base, srgb(DUST))
+    col = g.mix(dustmask, col, srgb(DUST))
     col = g.mix(g.math('MULTIPLY', ao_dark, ao_amount, clamp=True), col, srgb('#2a241c'))
     col = g.mix(mudmask, col, mudcol)
     rough_add = g.math('ADD', g.math('MULTIPLY', mudmask, 0.3), g.math('MULTIPLY', dustmask, 0.15))
     return col, rough_add, mudmask
 
 
-def paint(name, camo='nato_3tone', gun=False):
+def paint(name, camo='nato_3tone', gun=False, mud_height=0.8, mud_amount=0.55, dust=0.8):
     cfg = CAMO[camo]
     m = _new(name)
     g = G(m)
@@ -194,7 +204,7 @@ def paint(name, camo='nato_3tone', gun=False):
     base = g.mix(dark, base, srgb(cfg['dark']))
     # Faded and uneven paint: low-frequency brightness variation and fine speckle.
     fade = g.noise(coord, 2.2, 6.0, 0.6)
-    base = g.mix(g.math('MULTIPLY', fade.outputs['Fac'], 0.35), base, srgb('#8a8a78'), 'MIX')
+    base = g.mix(g.math('MULTIPLY', fade.outputs['Fac'], 0.16), base, srgb('#7a7c6c'), 'MIX')
     speck = g.noise(coord, 90.0, 2.0, 0.5)
     base = g.mix(g.math('MULTIPLY', speck.outputs['Fac'], 0.25), base, srgb('#1a1a16'), 'MULTIPLY')
     # Worn edges: where the rounded normal bends away from the flat one, the paint is rubbed off.
@@ -207,9 +217,17 @@ def paint(name, camo='nato_3tone', gun=False):
     edge = g.math('MULTIPLY', edge, 30.0, clamp=True)
     wn = g.noise(coord, 18.0, 6.0, 0.7)
     wear = g.math('MULTIPLY', edge, g.math('MULTIPLY', g.math('SUBTRACT', wn.outputs['Fac'], 0.35, clamp=True), 3.0, clamp=True), clamp=True)
-    base = g.mix(g.math('MULTIPLY', wear, 0.55), base, srgb('#6b6a5c'))
+    base = g.mix(g.math('MULTIPLY', wear, 0.75), base, srgb('#7d7c6a'))
+    # Rain and dirt streaks running down the vertical faces.
+    sv = g.node('ShaderNodeVectorMath', _operation='MULTIPLY')
+    g.link(coord, sv.inputs[0])
+    sv.inputs[1].default_value = (9.0, 9.0, 0.35)
+    streak = g.noise(sv.outputs[0], 1.0, 3.0, 0.6)
+    vert = g.math('SUBTRACT', 1.0, g.math('ABSOLUTE', g.node_out_z(geo)))
+    smask = g.math('MULTIPLY', g.math('MULTIPLY', g.math('SUBTRACT', streak.outputs['Fac'], 0.52, clamp=True), 4.0, clamp=True), vert)
+    base = g.mix(g.math('MULTIPLY', smask, 0.35), base, srgb('#2a2820'))
     base = g.mix(g.math('MULTIPLY', g.math('SUBTRACT', wear, 0.7, clamp=True), 2.0), base, srgb('#3d3c38'))
-    col, rough_add, mud = _grime(g, coord, geo, base, mud_height=(0.0 if gun else 1.35), mud_amount=(0.0 if gun else 1.0), dust_amount=(0.5 if gun else 1.0))
+    col, rough_add, mud = _grime(g, coord, geo, base, mud_height=(1.0 if gun else mud_height), mud_amount=(0.0 if gun else mud_amount), dust_amount=(0.4 if gun else dust))
     rough = g.math('ADD', 0.6, g.math('ADD', rough_add, g.math('MULTIPLY', fade.outputs['Fac'], 0.1)))
     rough = g.math('SUBTRACT', rough, g.math('MULTIPLY', wear, 0.25))
     metal = g.math('MULTIPLY', g.math('SUBTRACT', wear, 0.7, clamp=True), 1.5, clamp=True)
@@ -273,7 +291,7 @@ def build_all(camo='nato_3tone'):
     return {
         'paint': paint('paint', camo),
         'paint_gun': paint('paint_gun', camo, gun=True),
-        'wheel': paint('wheel', camo),
+        'wheel': paint('wheel', camo, mud_height=1.05, mud_amount=1.6, dust=1.6),
         'tarp': simple('tarp', '#4e5236', 0.95, noise_scale=8.0, noise_amt=0.3),
         'aps': simple('aps', '#3e4434', 0.7, grime=True, mud=0.0),
         'rubber': simple('rubber', '#1c1c1a', 0.88, noise_scale=40.0),

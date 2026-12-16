@@ -75,8 +75,8 @@ def make_ground():
     nt.links.new(tc.outputs['Object'], n1.inputs['Vector'])
     nt.links.new(tc.outputs['Object'], n2.inputs['Vector'])
     ramp = nt.nodes.new('ShaderNodeValToRGB')
-    ramp.color_ramp.elements[0].color = (0.33, 0.27, 0.19, 1)
-    ramp.color_ramp.elements[1].color = (0.55, 0.47, 0.36, 1)
+    ramp.color_ramp.elements[0].color = (0.2, 0.16, 0.11, 1)
+    ramp.color_ramp.elements[1].color = (0.42, 0.35, 0.25, 1)
     nt.links.new(n1.outputs['Fac'], ramp.inputs['Fac'])
     mix = nt.nodes.new('ShaderNodeMix')
     mix.data_type = 'RGBA'
@@ -116,6 +116,8 @@ def render(cam, path):
 # Views for the four-angle check, the 45-degree game view and the reference photo match.
 VIEWS = {
     'ref2': dict(loc=(-3.7, 8.9, 1.75), target=(0.45, 0.2, 1.25), lens=28),
+    'closeup': dict(loc=(-3.4, 6.6, 2.5), target=(0.0, 2.2, 1.5), lens=35),
+    'closeup_side': dict(loc=(-5.5, -0.5, 1.3), target=(-1.6, -1.2, 0.9), lens=35),
     'front_left': dict(loc=(-9.5, 10.5, 3.2), target=(0, 0.3, 1.2), lens=40),
     'rear_right': dict(loc=(9.5, -10.5, 3.2), target=(0, -0.3, 1.2), lens=40),
     'side_left': dict(loc=(-16, 1.2, 1.6), target=(0, 1.2, 1.3), lens=50),

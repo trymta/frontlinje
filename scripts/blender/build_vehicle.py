@@ -91,6 +91,9 @@ def main(argv):
     ap.add_argument('--bake', action='store_true')
     ap.add_argument('--export', default='')
     ap.add_argument('--tag', default='')
+    ap.add_argument('--lod', default='0')
+    ap.add_argument('--atlas', type=int, default=0)
+    ap.add_argument('--glb', default='', help='render an exported file instead of building')
     a = ap.parse_args(argv)
     from lib import stage
 
@@ -98,18 +101,31 @@ def main(argv):
     clear()
     sp = load(a.spec)
     os.makedirs(a.out, exist_ok=True)
+    if a.glb:
+        from lib import lod
+        res = tuple(int(x) for x in a.res.split('x'))
+        stage.setup(res=res, samples=a.samples, overcast=0.7)
+        for level in [int(x) for x in str(a.lod).split(',')]:
+            lod.show_glb(a.glb, level, a.traverse, a.elevation)
+            for v in a.preview.split(','):
+                cam = stage.camera(v, **stage.VIEWS[v])
+                stage.render(cam, os.path.join(a.out, f'{a.tag}glb_lod{level}_{v}.png'))
+        print(f'done in {time.time() - t0:.0f} s')
+        return
     if a.bake or a.export:
         from lib import bake, lod
-        result = bake.bake_vehicle(sp, a.out)
+        result = bake.bake_vehicle(sp, a.out, atlas=a.atlas or None)
         if a.export:
             lod.export(sp, result, a.export)
         if a.preview:
             res = tuple(int(x) for x in a.res.split('x'))
             stage.setup(res=res, samples=a.samples, overcast=0.7)
-            lod.pose(result, sp, a.traverse, a.elevation)
-            for v in a.preview.split(','):
-                cam = stage.camera(v, **stage.VIEWS[v])
-                stage.render(cam, os.path.join(a.out, f'{a.tag}baked_{v}.png'))
+            levels = [int(x) for x in str(a.lod).split(',')]
+            for level in levels:
+                lod.pose(result, sp, a.traverse, a.elevation, level)
+                for v in a.preview.split(','):
+                    cam = stage.camera(v, **stage.VIEWS[v])
+                    stage.render(cam, os.path.join(a.out, f'{a.tag}baked_lod{level}_{v}.png'))
         print(f'done in {time.time() - t0:.0f} s')
         return
     parts, _ = assemble(sp, a.detail, traverse_deg=a.traverse, elevation_deg=a.elevation)
