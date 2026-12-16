@@ -2,6 +2,7 @@
 ground and cameras (docs/kamp.md, section 19, step 13)."""
 
 import math
+import os
 
 import bpy
 from mathutils import Vector
@@ -16,8 +17,10 @@ def setup(res=(1280, 920), samples=64, sky=True, ground=True, sun_elev=38.0, sun
     sc.render.resolution_x, sc.render.resolution_y = res
     sc.render.film_transparent = False
     sc.view_settings.view_transform = 'AgX'
-    sc.view_settings.exposure = -0.9
-    sc.view_settings.look = 'AgX - Base Contrast' if 'AgX - Base Contrast' in [i.identifier for i in sc.view_settings.bl_rna.properties['look'].enum_items] else 'None'
+    sc.view_settings.exposure = float(os.environ.get('STAGE_EXPOSURE', '-1.5'))
+    looks = [i.identifier for i in sc.view_settings.bl_rna.properties['look'].enum_items]
+    want = os.environ.get('STAGE_LOOK', 'AgX - Punchy')
+    sc.view_settings.look = want if want in looks else ('AgX - Base Contrast' if 'AgX - Base Contrast' in looks else 'None')
     w = bpy.data.worlds.new('sky')
     sc.world = w
     w.use_nodes = True
@@ -115,7 +118,7 @@ def render(cam, path):
 
 # Views for the four-angle check, the 45-degree game view and the reference photo match.
 VIEWS = {
-    'ref2': dict(loc=(-3.7, 8.9, 1.75), target=(0.45, 0.2, 1.25), lens=28),
+    'ref2': dict(loc=(-4.0, 10.6, 2.2), target=(0.7, 0.1, 1.4), lens=35),
     'closeup': dict(loc=(-3.4, 6.6, 2.5), target=(0.0, 2.2, 1.5), lens=35),
     'closeup_side': dict(loc=(-5.5, -0.5, 1.3), target=(-1.6, -1.2, 0.9), lens=35),
     'front_left': dict(loc=(-9.5, 10.5, 3.2), target=(0, 0.3, 1.2), lens=40),

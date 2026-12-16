@@ -13,6 +13,8 @@
     "length": 7.72,
     "belly_z": 0.54,
     "deck_z": 1.8,
+    "deck_target": 1.64,
+    "squash_from": 1.12,
     "lower_half_width": 1.2,
     "sponson_half_width": 1.79,
     "profile": [[-3.86, 0.62], [-3.86, 1.74], [-3.8, 1.8], [2.1, 1.8], [3.45, 1.64], [3.9, 1.6], [3.94, 1.1], [3.25, 0.56], [-3.6, 0.54]]
@@ -69,14 +71,14 @@
   "turret": {
     "type": "welded_wedge",
     "ring_y": 0.25,
-    "base_z": 1.8,
-    "roof_z": 2.66,
+    "base_z": 1.64,
+    "roof_z": 2.62,
     "half_width": 1.76,
     "front_y": 1.7,
     "rear_y": -2.15,
     "wedge_tip_y": 2.95,
-    "wedge_tip_z": 2.35,
-    "wedge_bottom_z": 2.16,
+    "wedge_tip_z": 2.55,
+    "wedge_bottom_z": 2.02,
     "mantlet_half_width": 0.44,
     "trunnion": [0, 1.5, 2.24]
   },

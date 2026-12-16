@@ -570,9 +570,9 @@ def turret_parts(sp, d):
         pts = [
             (sx * mw, fy - 0.02, z1), (sx * hw, fy - 0.02, z1 - 0.02),
             (sx * mw, fy - 0.02, wb), (sx * hw, fy - 0.02, wb),
-            (sx * mw, tip, tz), (sx * mw, tip - 0.05, tz - 0.2),
-            (sx * hw, fy + 0.32, z1 - 0.1), (sx * hw, fy + 0.28, wb + 0.02),
-            (sx * (mw + 0.25), tip - 0.18, tz + 0.03),
+            (sx * mw, tip, tz), (sx * mw, tip - 0.06, wb + 0.06),
+            (sx * hw, fy + 0.32, z1 - 0.06), (sx * hw, fy + 0.28, wb + 0.02),
+            (sx * (mw + 0.25), tip - 0.18, tz + 0.02), (sx * (mw + 0.25), tip - 0.22, wb + 0.05),
         ]
         out.append(tag(S.hull_of('wedge', pts, d, bev=0.02), 'paint'))
         # Side armour module: a thick slab on the front two thirds of each turret side, its
@@ -772,9 +772,24 @@ def gun_parts(sp, d):
     return out
 
 
+def squash_upper_hull(obs, z_from, k):
+    """Scale the hull above z_from by k in height: sets the deck height from 'deck_target'
+    without moving the running gear (the parts are laid out for a 1.8 m deck)."""
+    for ob in obs:
+        for v in ob.data.vertices:
+            if v.co.z > z_from:
+                v.co.z = z_from + (v.co.z - z_from) * k
+        ob.data.update()
+
+
 def build(sp, d):
+    hull = hull_parts(sp, d) + skirts(sp, d, 1) + skirts(sp, d, -1)
+    h = sp['hull']
+    if 'deck_target' in h:
+        z_from = h.get('squash_from', 1.12)
+        squash_upper_hull(hull, z_from, (h['deck_target'] - z_from) / (h['deck_z'] - z_from))
     parts = {
-        'hull': hull_parts(sp, d) + skirts(sp, d, 1) + skirts(sp, d, -1),
+        'hull': hull,
         'wheels_r': running_gear(sp, d, 1),
         'wheels_l': running_gear(sp, d, -1),
         'turret': turret_parts(sp, d),
