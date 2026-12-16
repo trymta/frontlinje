@@ -1,0 +1,167 @@
+{
+  "id": "leopard2a7",
+  "family": "mbt",
+  "side": "UA",
+  "source": "estimate from open data (KNDS, Army Recognition) and reference photos; metres, x right, y forward, z up, origin on the ground under the hull centre",
+  "check": {
+    "hull_length": 7.72,
+    "length_gun_forward": 10.97,
+    "width": 3.77,
+    "roof_height": 2.56
+  },
+  "hull": {
+    "length": 7.72,
+    "belly_z": 0.54,
+    "deck_z": 1.8,
+    "lower_half_width": 1.2,
+    "sponson_half_width": 1.79,
+    "profile": [
+      [
+        -3.86,
+        0.62
+      ],
+      [
+        -3.86,
+        1.74
+      ],
+      [
+        -3.8,
+        1.8
+      ],
+      [
+        2.05,
+        1.8
+      ],
+      [
+        3.55,
+        1.56
+      ],
+      [
+        3.86,
+        1.48
+      ],
+      [
+        3.86,
+        1.08
+      ],
+      [
+        3.0,
+        0.56
+      ],
+      [
+        -3.6,
+        0.54
+      ]
+    ]
+  },
+  "running_gear": {
+    "road_wheels": 7,
+    "wheel_d": 0.7,
+    "wheel_y": [
+      2.5,
+      1.68,
+      0.86,
+      0.04,
+      -0.78,
+      -1.6,
+      -2.42
+    ],
+    "wheel_width": 0.29,
+    "track_width": 0.635,
+    "track_x": 1.535,
+    "track_thickness": 0.09,
+    "link_pitch": 0.184,
+    "idler": {
+      "y": 3.38,
+      "z": 0.66,
+      "r": 0.3
+    },
+    "sprocket": {
+      "y": -3.32,
+      "z": 0.72,
+      "r": 0.36,
+      "teeth": 11
+    },
+    "return_rollers": {
+      "y": [
+        2.0,
+        0.6,
+        -0.8,
+        -2.2
+      ],
+      "z": 0.98,
+      "r": 0.1
+    },
+    "top_run_z": 1.12
+  },
+  "skirts": {
+    "x": 1.86,
+    "top_z": 1.7,
+    "bottom_z": 0.55,
+    "heavy_front": 2.4,
+    "front_y": 3.62,
+    "rear_y": -3.7,
+    "light_bottom_z": 0.78
+  },
+  "turret": {
+    "type": "welded_wedge",
+    "ring_y": 0.25,
+    "base_z": 1.8,
+    "roof_z": 2.56,
+    "half_width": 1.72,
+    "front_y": 1.75,
+    "rear_y": -2.15,
+    "wedge_tip_y": 2.75,
+    "mantlet_half_width": 0.46,
+    "trunnion": [
+      0,
+      1.55,
+      2.2
+    ]
+  },
+  "gun": {
+    "caliber_mm": 120,
+    "muzzle_y": 7.11,
+    "barrel_r": 0.088,
+    "sleeve_r": 0.118,
+    "evacuator": {
+      "at": 0.42,
+      "r": 0.16,
+      "length": 0.95
+    },
+    "mantlet_y": 2.05
+  },
+  "fittings": [
+    "front_armour_module",
+    "headlights",
+    "driver_hatch",
+    "engine_deck_grilles",
+    "side_louvre",
+    "tow_hooks",
+    "rear_lights",
+    "emes_doghouse",
+    "peri_sight",
+    "rws_flw200",
+    "aps_panels",
+    "smoke_launchers_8",
+    "bustle_baskets",
+    "antennas_2",
+    "muzzle_reference"
+  ],
+  "camo": "nato_3tone",
+  "variants": [
+    "base"
+  ],
+  "lod_tris": [
+    20000,
+    3000,
+    600
+  ],
+  "textures": {
+    "atlas": 2048,
+    "track_tile": [
+      512,
+      512
+    ]
+  }
+}
