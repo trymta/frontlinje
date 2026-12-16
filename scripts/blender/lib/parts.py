@@ -516,76 +516,133 @@ def turret_parts(sp, d):
     fy = t['front_y']
     ry = t['rear_y']
     mw = t['mantlet_half_width']
+    tip = t['wedge_tip_y']
+    tz = t.get('wedge_tip_z', z1 - 0.25)
+    wb = t.get('wedge_bottom_z', z0 + 0.12)
     out = []
-    # Main body: flat sides, chamfered roof edges, bustle to the rear.
+    # Main body: flat, slightly inward-leaning sides, chamfered roof edges, long bustle.
     body = [
-        (-hw + 0.06, fy, z0), (hw - 0.06, fy, z0), (-hw + 0.06, ry, z0 + 0.06), (hw - 0.06, ry, z0 + 0.06),
-        (-hw, fy, z1 - 0.1), (hw, fy, z1 - 0.1), (-hw, ry + 0.05, z1 - 0.1), (hw, ry + 0.05, z1 - 0.1),
-        (-hw + 0.1, fy - 0.05, z1), (hw - 0.1, fy - 0.05, z1), (-hw + 0.1, ry + 0.12, z1), (hw - 0.1, ry + 0.12, z1),
+        (-hw + 0.08, fy, z0), (hw - 0.08, fy, z0), (-hw + 0.08, ry, z0 + 0.08), (hw - 0.08, ry, z0 + 0.08),
+        (-hw, fy, z1 - 0.08), (hw, fy, z1 - 0.08), (-hw, ry + 0.04, z1 - 0.08), (hw, ry + 0.04, z1 - 0.08),
+        (-hw + 0.08, fy - 0.04, z1), (hw - 0.08, fy - 0.04, z1), (-hw + 0.08, ry + 0.1, z1), (hw - 0.08, ry + 0.1, z1),
     ]
     out.append(tag(S.hull_of('turret_body', body, d, bev=0.03), 'paint'))
     # Turret ring skirt under the body.
     out.append(tag(S.cyl('ring', (0, t['ring_y'], t['base_z'] + 0.05), 1.25, 0.1, 'z', d, segs=(48 if d == 'hi' else 16), bev=0.01), 'paint'))
-    # Spaced-armour wedges on both sides of the mantlet (2A5 and later).
-    tip = t['wedge_tip_y']
     for sx in (-1, 1):
+        # Spaced-armour wedge (2A5 and later): an arrowhead plate block on each side of the
+        # mantlet, its top sloping down to a sharp front edge, open and dark underneath.
         pts = [
-            (sx * mw, fy - 0.02, z1 + 0.0), (sx * hw, fy - 0.02, z1 - 0.02), (sx * mw, fy - 0.02, z0 + 0.02), (sx * hw, fy - 0.02, z0 + 0.02),
-            (sx * mw, tip, z1 - 0.22), (sx * mw, tip - 0.08, z0 + 0.12),
-            (sx * hw, fy + 0.28, z1 - 0.08), (sx * hw, fy + 0.25, z0 + 0.04),
+            (sx * mw, fy - 0.02, z1), (sx * hw, fy - 0.02, z1 - 0.02),
+            (sx * mw, fy - 0.02, wb), (sx * hw, fy - 0.02, wb),
+            (sx * mw, tip, tz), (sx * mw, tip - 0.05, tz - 0.2),
+            (sx * hw, fy + 0.32, z1 - 0.1), (sx * hw, fy + 0.28, wb + 0.02),
+            (sx * (mw + 0.25), tip - 0.18, tz + 0.03),
         ]
-        out.append(tag(S.hull_of('wedge', pts, d, bev=0.025), 'paint'))
-        # Side armour modules with the cover plates, the front part of each turret side.
-        out.append(tag(S.box('side_module', (sx * (hw + 0.045), 0.55, (z0 + z1) / 2 + 0.01), (0.09, 2.3, z1 - z0 - 0.08), d, bev=0.02), 'paint'))
-        # Stowage baskets on the bustle sides.
-        out.append(tag(S.box('side_basket', (sx * (hw + 0.13), -1.35, z0 + 0.22), (0.26, 1.35, 0.42), d, bev=0.03), 'tarp'))
-        # Smoke grenade launchers: a block of four tubes on each side, behind the side modules.
+        out.append(tag(S.hull_of('wedge', pts, d, bev=0.02), 'paint'))
+        # Side armour module: a thick slab on the front two thirds of each turret side, its
+        # front end cut back at an angle to meet the wedge.
+        xs = sx * (hw + 0.12)
+        side = [
+            (sx * hw, fy + 0.26, wb + 0.02), (sx * hw, fy + 0.3, z1 - 0.1),
+            (xs, fy + 0.06, wb + 0.02), (xs, fy + 0.1, z1 - 0.1),
+            (sx * hw, -0.55, z0 + 0.04), (sx * hw, -0.55, z1 - 0.06),
+            (xs, -0.55, z0 + 0.04), (xs, -0.55, z1 - 0.06),
+            (sx * hw, fy - 0.3, z0 + 0.04), (xs, fy - 0.3, z0 + 0.04),
+        ]
+        out.append(tag(S.hull_of('side_module', side, d, bev=0.02), 'paint'))
+        # Stowage baskets on the bustle sides (tarp-covered).
+        out.append(tag(S.box('side_basket', (sx * (hw + 0.14), -1.45, z0 + 0.24), (0.28, 1.25, 0.44), d, bev=0.04), 'tarp'))
+        # Smoke grenade launchers: a row of four tubes on the roof edge behind the side module,
+        # pointing forward, up and out.
+        out.append(tag(S.box('smoke_base', (sx * (hw - 0.1), -0.82, z1 + 0.05), (0.2, 0.5, 0.1), d, bev=0.012), 'paint'))
         for k in range(4):
-            yy = -0.72 - k * 0.12
-            ang = 0.7
-            c = (sx * (hw + 0.17), yy, z1 - 0.12)
-            tube = S.cyl('smoke', (0, 0, 0), 0.042, 0.32, 'z', d, segs=(16 if d == 'hi' else 6), bev=0.004)
-            tube.data.transform(Matrix.Translation(c) @ Matrix.Rotation(-sx * ang, 4, 'Y') @ Matrix.Translation((0, 0, 0.12)))
+            yy = -0.64 - k * 0.12
+            tube = S.cyl('smoke', (0, 0, 0), 0.045, 0.26, 'y', d, segs=(16 if d == 'hi' else 6), bev=0.004)
+            tube.data.transform(Matrix.Translation((sx * (hw - 0.08), yy, z1 + 0.15)) @ Matrix.Rotation(sx * -0.35, 4, 'Z') @ Matrix.Rotation(0.5, 4, 'X') @ Matrix.Translation((0, 0.08, 0)))
             out.append(tag(tube, 'steel_dark'))
-        out.append(tag(S.box('smoke_base', (sx * (hw + 0.12), -0.9, z1 - 0.18), (0.12, 0.55, 0.1), d, bev=0.012), 'paint'))
-    # Mantlet and the gun shield.
-    out.append(tag(S.box('mantlet', (0, fy + 0.18, (z0 + z1) / 2 + 0.03), (2 * mw, 0.5, z1 - z0 - 0.1), d, bev=0.03), 'paint'))
+    # Mantlet between the wedges, and the gun's armoured collar is part of the gun.
+    # The mantlet sits low in the V between the wedges; the gun comes out of its middle.
+    mz0, mz1 = wb - 0.04, z1 - 0.22
+    out.append(tag(S.hull_of('mantlet', [(-mw, fy, mz0), (mw, fy, mz0), (-mw, fy, mz1 + 0.1), (mw, fy, mz1 + 0.1), (-mw + 0.06, fy + 0.4, mz0 + 0.04), (mw - 0.06, fy + 0.4, mz0 + 0.04), (-mw + 0.06, fy + 0.34, mz1), (mw - 0.06, fy + 0.34, mz1)], d, bev=0.03), 'paint'))
     # Rear stowage box across the bustle.
-    out.append(tag(S.box('rear_box', (0, ry - 0.22, z0 + 0.25), (2 * hw - 0.3, 0.42, 0.42), d, bev=0.03), 'paint'))
-    out.append(tag(S.box('rear_tarp', (0, ry - 0.22, z0 + 0.5), (2 * hw - 0.45, 0.38, 0.14), d, bev=0.05), 'tarp'))
+    out.append(tag(S.box('rear_box', (0, ry - 0.22, z0 + 0.27), (2 * hw - 0.3, 0.44, 0.46), d, bev=0.03), 'paint'))
+    out.append(tag(S.box('rear_tarp', (0, ry - 0.22, z0 + 0.54), (2 * hw - 0.45, 0.4, 0.16), d, bev=0.05), 'tarp'))
     # Roof: hatches, gunner's sight (EMES) doghouse, commander's PERI, the remote weapon station.
-    out.append(tag(S.cyl('hatch_cdr', (0.72, -0.35, z1 + 0.04), 0.36, 0.08, 'z', d, segs=(40 if d == 'hi' else 12), bev=0.015), 'paint'))
-    out.append(tag(S.cyl('hatch_ldr', (-0.75, -0.2, z1 + 0.04), 0.36, 0.08, 'z', d, segs=(40 if d == 'hi' else 12), bev=0.015), 'paint'))
-    out.append(tag(S.hull_of('emes', [(0.42, fy - 0.55, z1), (1.0, fy - 0.55, z1), (0.42, fy + 0.06, z1), (1.0, fy + 0.06, z1), (0.45, fy - 0.5, z1 + 0.34), (0.97, fy - 0.5, z1 + 0.34), (0.45, fy - 0.08, z1 + 0.34), (0.97, fy - 0.08, z1 + 0.28)], d, bev=0.02), 'paint'))
-    out.append(tag(S.box('emes_glass', (0.71, fy - 0.03, z1 + 0.18), (0.36, 0.03, 0.18), d, bev=0.005, rot=('X', 0.25)), 'glass'))
-    # PERI R17: a sight head on a short column, the head turned slightly to the front right.
-    out.append(tag(S.cyl('peri_col', (0.98, 0.42, z1 + 0.15), 0.12, 0.3, 'z', d, bev=0.01), 'paint'))
-    out.append(tag(S.box('peri_head', (0.98, 0.42, z1 + 0.5), (0.5, 0.46, 0.42), d, bev=0.025), 'paint'))
-    out.append(tag(S.box('peri_glass', (0.98, 0.66, z1 + 0.52), (0.36, 0.03, 0.26), d, bev=0.006), 'glass'))
-    out.append(tag(S.box('peri_hood', (0.98, 0.62, z1 + 0.735), (0.52, 0.16, 0.04), d, bev=0.008), 'paint'))
-    # Remote weapon station (FLW 200 type) over the loader's hatch: pedestal, cradle, sensor box, MG.
-    rx, ry_, rz = -0.78, -0.62, z1
-    out.append(tag(S.cyl('rws_ped', (rx, ry_, rz + 0.12), 0.2, 0.24, 'z', d, bev=0.012), 'paint'))
-    out.append(tag(S.box('rws_yoke', (rx, ry_, rz + 0.36), (0.62, 0.36, 0.26), d, bev=0.02), 'paint'))
-    out.append(tag(S.box('rws_sensor', (rx + 0.34, ry_ + 0.1, rz + 0.6), (0.2, 0.42, 0.32), d, bev=0.02), 'paint'))
-    out.append(tag(S.cyl('rws_lens1', (rx + 0.34, ry_ + 0.32, rz + 0.66), 0.055, 0.03, 'y', d, bev=0.004), 'glass'))
-    out.append(tag(S.cyl('rws_lens2', (rx + 0.34, ry_ + 0.32, rz + 0.53), 0.04, 0.03, 'y', d, bev=0.004), 'glass'))
-    out.append(tag(S.box('rws_receiver', (rx, ry_ + 0.05, rz + 0.58), (0.18, 0.75, 0.18), d, bev=0.015), 'steel_dark'))
-    out.append(tag(S.cyl('rws_barrel', (rx, ry_ + 0.95, rz + 0.6), 0.024, 1.1, 'y', d, segs=(16 if d == 'hi' else 6), bev=0.003), 'steel_dark'))
-    out.append(tag(S.box('rws_ammo', (rx - 0.26, ry_ - 0.02, rz + 0.55), (0.24, 0.4, 0.3), d, bev=0.015), 'paint'))
-    # Active protection: four radar panels standing at the corners of the roof.
-    for sx, sy in ((-1, 1), (1, 1), (-1, -1), (1, -1)):
-        px, py = sx * (hw - 0.22), (fy - 0.25) if sy > 0 else (ry + 0.45)
-        out.append(tag(S.box('aps_post', (px, py, z1 + 0.12), (0.12, 0.12, 0.24), d, bev=0.01), 'paint'))
-        pan = S.box('aps_panel', (0, 0, 0), (0.46, 0.08, 0.38), d, bev=0.015)
-        pan.data.transform(Matrix.Translation((px, py, z1 + 0.42)) @ Matrix.Rotation(math.atan2(sx, sy) * -1, 4, 'Z'))
-        out.append(tag(pan, 'aps'))
-    # Antennas.
+    out.append(tag(S.cyl('hatch_cdr', (0.72, -0.45, z1 + 0.04), 0.36, 0.08, 'z', d, segs=(40 if d == 'hi' else 12), bev=0.015), 'paint'))
+    out.append(tag(S.cyl('hatch_ldr', (-0.75, -0.25, z1 + 0.04), 0.36, 0.08, 'z', d, segs=(40 if d == 'hi' else 12), bev=0.015), 'paint'))
+    ex0, ex1 = mw + 0.06, mw + 0.66
+    # The doghouse is a tall armoured box with an open front frame around the sight window.
+    out.append(tag(S.hull_of('emes', [(ex0, fy - 0.62, z1), (ex1, fy - 0.62, z1), (ex0, fy - 0.12, z1), (ex1, fy - 0.12, z1), (ex0 + 0.02, fy - 0.6, z1 + 0.52), (ex1 - 0.02, fy - 0.6, z1 + 0.52), (ex0 + 0.02, fy - 0.12, z1 + 0.52), (ex1 - 0.02, fy - 0.12, z1 + 0.52)], d, bev=0.02), 'paint'))
+    out.append(tag(S.box('emes_glass', ((ex0 + ex1) / 2, fy - 0.1, z1 + 0.27), (0.42, 0.03, 0.3), d, bev=0.005), 'glass'))
     for sx in (-1, 1):
-        out.append(tag(S.cyl('ant_base', (sx * 1.25, -1.55, z1 + 0.06), 0.05, 0.12, 'z', d, segs=(12 if d == 'hi' else 6), bev=0.005), 'steel_dark'))
-        out.append(tag(S.cyl('antenna', (sx * 1.25, -1.55, z1 + 1.3), 0.009, 2.4, 'z', d, segs=(6 if d == 'hi' else 3), bev=0, r2=0.005), 'black'))
+        out.append(tag(S.box('emes_frame', ((ex0 + ex1) / 2 + sx * 0.27, fy - 0.02, z1 + 0.26), (0.06, 0.2, 0.52), d, bev=0.01), 'paint'))
+    out.append(tag(S.box('emes_lid', ((ex0 + ex1) / 2, fy - 0.02, z1 + 0.5), (0.6, 0.2, 0.05), d, bev=0.01), 'paint'))
+    out.append(tag(S.box('emes_sill', ((ex0 + ex1) / 2, fy - 0.02, z1 + 0.05), (0.6, 0.2, 0.1), d, bev=0.01), 'paint'))
+    # PERI R17: a tall sight head on a short neck, right of centre behind the EMES.
+    px, py = 0.42, 0.62
+    ph = 0.3
+    out.append(tag(S.cyl('peri_base', (px, py, z1 + 0.05), 0.24, 0.1, 'z', d, bev=0.01), 'paint'))
+    out.append(tag(S.cyl('peri_col', (px, py, z1 + 0.1 + ph / 2), 0.13, ph, 'z', d, bev=0.01), 'paint'))
+    hz = z1 + 0.1 + ph + 0.25
+    out.append(tag(S.box('peri_head', (px, py, hz), (0.52, 0.46, 0.5), d, bev=0.025), 'paint'))
+    out.append(tag(S.box('peri_glass', (px, py + 0.235, hz + 0.02), (0.36, 0.03, 0.3), d, bev=0.006), 'glass'))
+    out.append(tag(S.box('peri_hood', (px, py + 0.22, hz + 0.27), (0.56, 0.16, 0.04), d, bev=0.008), 'paint'))
+    for sx in (-1, 1):
+        out.append(tag(S.box('peri_cheek', (px + sx * 0.26, py + 0.25, hz + 0.02), (0.04, 0.1, 0.5), d, bev=0.008), 'paint'))
+    out += turret_rws(sp, d)
+    # Active protection: four radar panels standing upright at the corners of the roof.
+    for sx, sy in ((-1, 1), (1, 1), (-1, -1), (1, -1)):
+        px_, py_ = sx * (hw - 0.2), (fy - 0.2) if sy > 0 else (ry + 0.4)
+        out.append(tag(S.box('aps_post', (px_, py_, z1 + 0.11), (0.1, 0.1, 0.22), d, bev=0.01), 'paint'))
+        pan = S.box('aps_panel', (0, 0, 0), (0.4, 0.09, 0.5), d, bev=0.015)
+        pan.data.transform(Matrix.Translation((px_, py_, z1 + 0.47)) @ Matrix.Rotation(-math.atan2(sx, sy), 4, 'Z'))
+        out.append(tag(pan, 'aps'))
+    # Antennas on the rear corners.
+    for sx in (-1, 1):
+        out.append(tag(S.cyl('ant_base', (sx * 1.3, -1.75, z1 + 0.06), 0.05, 0.12, 'z', d, segs=(12 if d == 'hi' else 6), bev=0.005), 'steel_dark'))
+        out.append(tag(S.cyl('antenna', (sx * 1.3, -1.75, z1 + 1.3), 0.009, 2.4, 'z', d, segs=(6 if d == 'hi' else 3), bev=0, r2=0.005), 'black'))
     if d == 'hi':
         out += turret_detail_hi(sp)
+    return out
+
+
+def turret_rws(sp, d):
+    """Remote weapon station (FLW 200 type) over the loader's hatch: pedestal, turning base, a
+    yoke with the sensor pack on one arm and the ammunition box on the other, and the machine
+    gun on the cradle between them, raised a little."""
+    t = sp['turret']
+    z1 = t['roof_z']
+    rx, ry_ = -0.78, -0.62
+    out = []
+    out.append(tag(S.cyl('rws_ped', (rx, ry_, z1 + 0.1), 0.22, 0.2, 'z', d, bev=0.012), 'paint'))
+    out.append(tag(S.box('rws_base', (rx, ry_, z1 + 0.27), (0.66, 0.6, 0.14), d, bev=0.02), 'paint'))
+    for sx in (-1, 1):
+        out.append(tag(S.box('rws_arm', (rx + sx * 0.29, ry_ - 0.02, z1 + 0.56), (0.07, 0.42, 0.46), d, bev=0.015), 'paint'))
+    # Sensor pack: day and thermal cameras and the laser range finder, on the outer (left) arm.
+    sxp = rx - 0.47
+    out.append(tag(S.box('rws_sensor', (sxp, ry_ + 0.02, z1 + 0.66), (0.3, 0.48, 0.5), d, bev=0.025), 'paint'))
+    out.append(tag(S.cyl('rws_ring1', (sxp, ry_ + 0.27, z1 + 0.76), 0.1, 0.05, 'y', d, bev=0.006), 'steel_dark'))
+    out.append(tag(S.cyl('rws_lens1', (sxp, ry_ + 0.29, z1 + 0.76), 0.075, 0.04, 'y', d, bev=0.004), 'glass'))
+    out.append(tag(S.cyl('rws_ring2', (sxp, ry_ + 0.27, z1 + 0.55), 0.075, 0.05, 'y', d, bev=0.006), 'steel_dark'))
+    out.append(tag(S.cyl('rws_lens2', (sxp, ry_ + 0.29, z1 + 0.55), 0.055, 0.04, 'y', d, bev=0.004), 'glass'))
+    out.append(tag(S.cyl('rws_lens3', (sxp + 0.1, ry_ + 0.27, z1 + 0.86), 0.03, 0.03, 'y', d, bev=0.003), 'glass'))
+    out.append(tag(S.box('rws_hood', (sxp, ry_ + 0.24, z1 + 0.93), (0.32, 0.12, 0.03), d, bev=0.006), 'paint'))
+    # Ammunition box on the inner (right) arm.
+    out.append(tag(S.box('rws_ammo', (rx + 0.45, ry_ - 0.04, z1 + 0.56), (0.24, 0.42, 0.34), d, bev=0.015), 'paint'))
+    # Cradle and machine gun, raised about 15 degrees around the yoke pivot.
+    piv = Vector((rx, ry_, z1 + 0.62))
+    m = Matrix.Translation(piv) @ Matrix.Rotation(0.26, 4, 'X') @ Matrix.Translation(-piv)
+    gun = [
+        tag(S.box('rws_cradle', (rx, ry_ + 0.02, z1 + 0.66), (0.48, 0.5, 0.2), d, bev=0.02), 'paint'),
+        tag(S.box('rws_receiver', (rx, ry_ + 0.05, z1 + 0.82), (0.16, 0.85, 0.17), d, bev=0.015), 'steel_dark'),
+        tag(S.cyl('rws_barrel', (rx, ry_ + 1.05, z1 + 0.84), 0.026, 1.2, 'y', d, segs=(16 if d == 'hi' else 6), bev=0.003), 'steel_dark'),
+        tag(S.cyl('rws_jacket', (rx, ry_ + 0.62, z1 + 0.84), 0.042, 0.34, 'y', d, segs=(16 if d == 'hi' else 6), bev=0.003), 'steel_dark'),
+        tag(S.cyl('rws_muzzle', (rx, ry_ + 1.66, z1 + 0.84), 0.035, 0.1, 'y', d, segs=(12 if d == 'hi' else 6), bev=0.003), 'steel_dark'),
+    ]
+    for o in gun:
+        o.data.transform(m)
+    out += gun
     return out
 
 
@@ -598,36 +655,41 @@ def turret_detail_hi(sp):
     out = []
     # Cover plates on the side modules: elongated hexagons with bolt circles (as in the photo).
     for sx in (-1, 1):
-        x = sx * (hw + 0.09)
-        for cy in (1.05, 0.0):
+        x = sx * (hw + 0.12)
+        cz = (z0 + z1) / 2 + 0.03
+        for cy in (fy - 0.45, -0.05):
             hexp = []
-            cz = (z0 + z1) / 2 + 0.02
             for k in range(6):
                 a = math.pi / 3 * k + math.pi / 6
-                hexp.append((cy + math.cos(a) * 0.5, cz + math.sin(a) * 0.24))
-            out.append(tag(S.prism_x('hexplate', hexp, min(x, x + sx * 0.012), max(x, x + sx * 0.012), 'hi', bev=0.004), 'paint'))
+                hexp.append((cy + math.cos(a) * 0.5, cz + math.sin(a) * 0.26))
+            out.append(tag(S.prism_x('hexplate', hexp, min(x, x + sx * 0.014), max(x, x + sx * 0.014), 'hi', bev=0.004), 'paint'))
             for k in range(6):
                 a = math.pi / 3 * k + math.pi / 6
-                out.append(tag(S.cyl('hbolt', (x + sx * 0.016, cy + math.cos(a) * 0.43, cz + math.sin(a) * 0.19), 0.015, 0.02, 'x', 'hi', segs=8, bev=0), 'paint'))
+                out.append(tag(S.cyl('hbolt', (x + sx * 0.018, cy + math.cos(a) * 0.42, cz + math.sin(a) * 0.2), 0.016, 0.02, 'x', 'hi', segs=8, bev=0), 'paint'))
+        # Bolt rows along the top and the bottom of the side module.
+        for k in range(10):
+            yy = fy - 0.2 - k * 0.24
+            for zz in (z0 + 0.1, z1 - 0.12):
+                out.append(tag(S.cyl('sbolt', (x + sx * 0.006, yy, zz), 0.014, 0.02, 'x', 'hi', segs=8, bev=0), 'paint'))
         # Grab handles along the roof edge.
-        for y in (0.9, -0.6):
+        for y in (0.9, -1.0):
             out.append(tag(S.box('handle', (sx * (hw - 0.05), y, z1 + 0.05), (0.03, 0.5, 0.03), 'hi', bev=0.006), 'paint'))
-        # Bolts along the wedge edges.
+        # Bolts along the wedge top.
         for k in range(6):
-            out.append(tag(S.cyl('wbolt', (sx * (t['mantlet_half_width'] + 0.12 + k * 0.2), fy + 0.25 - k * 0.04, z1 - 0.07), 0.016, 0.02, 'z', 'hi', segs=8, bev=0), 'paint'))
-    # Roof plate seams and a hinge on each hatch.
+            out.append(tag(S.cyl('wbolt', (sx * (t['mantlet_half_width'] + 0.14 + k * 0.2), fy + 0.12, z1 - 0.02), 0.016, 0.02, 'z', 'hi', segs=8, bev=0), 'paint'))
+    # Roof plate seams and a hinge and handle on each hatch.
     out.append(tag(S.box('seam', (0, 0.2, z1 + 0.004), (2 * hw - 0.3, 0.02, 0.01), 'hi', bev=0.003), 'paint'))
-    out.append(tag(S.box('seam', (0, -1.2, z1 + 0.004), (2 * hw - 0.3, 0.02, 0.01), 'hi', bev=0.003), 'paint'))
-    for x, y in ((0.72, -0.35), (-0.75, -0.2)):
+    out.append(tag(S.box('seam', (0, -1.3, z1 + 0.004), (2 * hw - 0.3, 0.02, 0.01), 'hi', bev=0.003), 'paint'))
+    for x, y in ((0.72, -0.45), (-0.75, -0.25)):
         out.append(tag(S.cyl('hinge', (x, y - 0.38, z1 + 0.06), 0.035, 0.3, 'x', 'hi', segs=12, bev=0), 'paint'))
         out.append(tag(S.box('hatch_handle', (x, y + 0.15, z1 + 0.1), (0.18, 0.025, 0.025), 'hi', bev=0.006), 'paint'))
     # Ribs on the rear box.
     for k in range(5):
-        out.append(tag(S.box('rib', (-1.2 + k * 0.6, t['rear_y'] - 0.435, z0 + 0.25), (0.03, 0.012, 0.38), 'hi', bev=0.003), 'paint'))
+        out.append(tag(S.box('rib', (-1.2 + k * 0.6, t['rear_y'] - 0.445, z0 + 0.27), (0.03, 0.012, 0.4), 'hi', bev=0.003), 'paint'))
     # Straps over the baskets.
     for sx in (-1, 1):
-        for y in (-0.9, -1.35, -1.8):
-            out.append(tag(S.box('strap', (sx * (hw + 0.265), y, t['base_z'] + 0.3), (0.012, 0.05, 0.4), 'hi', bev=0.003), 'black'))
+        for y in (-1.0, -1.45, -1.9):
+            out.append(tag(S.box('strap', (sx * (hw + 0.285), y, t['base_z'] + 0.32), (0.012, 0.05, 0.42), 'hi', bev=0.003), 'black'))
     return out
 
 
@@ -642,37 +704,36 @@ def gun_parts(sp, d):
     sr = g['sleeve_r']
     ev = g['evacuator']
     ey = y0 + ev['at'] * L
+    # Armoured collar coming out of the mantlet, tapering into the thermal sleeve.
     rings = [
-        (y0 - 0.15, 0.0), (y0 - 0.15, 0.25), (y0 + 0.05, 0.25), (y0 + 0.1, 0.2), (y0 + 0.2, 0.17), (y0 + 0.45, 0.15),
-        (y0 + 0.5, sr + 0.01), (y0 + 0.62, sr),
+        (y0 - 0.2, 0.0), (y0 - 0.2, 0.31), (y0 + 0.08, 0.31), (y0 + 0.12, 0.27), (y0 + 0.3, 0.22), (y0 + 0.55, 0.18),
+        (y0 + 0.6, sr + 0.012), (y0 + 0.7, sr),
     ]
     # Thermal sleeve with clamping bands, the bore evacuator, then sleeve again to the muzzle.
-    band_ys = [y0 + 1.0, ey - ev['length'] / 2 - 0.25, ey + ev['length'] / 2 + 0.6, y1 - 1.3, y1 - 0.55]
-    pos = y0 + 0.62
+    band_ys = [y0 + 1.15, ey - ev['length'] / 2 - 0.3, ey + ev['length'] / 2 + 0.65, y1 - 1.35]
     seq = []
     for b in band_ys:
-        seq.append((b - 0.03, sr))
-        seq.append((b - 0.025, sr + 0.012))
-        seq.append((b + 0.025, sr + 0.012))
-        seq.append((b + 0.03, sr))
-    seq += [(ey - ev['length'] / 2 - 0.08, sr), (ey - ev['length'] / 2, ev['r']), (ey + ev['length'] / 2, ev['r']), (ey + ev['length'] / 2 + 0.08, sr)]
+        seq += [(b - 0.035, sr), (b - 0.03, sr + 0.014), (b + 0.03, sr + 0.014), (b + 0.035, sr)]
+    seq += [(ey - ev['length'] / 2 - 0.1, sr), (ey - ev['length'] / 2, ev['r']), (ey + ev['length'] / 2, ev['r']), (ey + ev['length'] / 2 + 0.1, sr)]
     seq.sort()
     rings += seq
-    rings += [(y1 - 0.25, sr), (y1 - 0.22, br + 0.012), (y1 - 0.02, br + 0.012), (y1, br - 0.005), (y1, 0.06), (y1 - 0.35, 0.06), (y1 - 0.35, 0.0)]
-    segs = 40 if d == 'hi' else 14
+    # Bare barrel for the last half metre with the muzzle, and the bore.
+    rings += [(y1 - 0.5, sr), (y1 - 0.47, br + 0.01), (y1 - 0.03, br + 0.01), (y1, br - 0.008), (y1, 0.06), (y1 - 0.4, 0.06), (y1 - 0.4, 0.0)]
+    segs = 40 if d == 'hi' else 16
     barrel = S.lathe('gun_barrel', (0, 0, 0), rings, 'y', d, segs=segs, cap=False)
     barrel.data.transform(Matrix.Translation((0, 0, tz)))
     out = [tag(barrel, 'paint_gun')]
-    # Muzzle reference sensor on top of the muzzle.
-    out.append(tag(S.box('mrs', (0, y1 - 0.18, tz + br + 0.05), (0.07, 0.16, 0.07), d, bev=0.01), 'steel_dark'))
+    # Muzzle reference sensor on top of the muzzle, on a small bracket.
+    out.append(tag(S.box('mrs', (0, y1 - 0.2, tz + br + 0.06), (0.08, 0.18, 0.08), d, bev=0.01), 'steel_dark'))
+    out.append(tag(S.box('mrs_bracket', (0, y1 - 0.2, tz + br + 0.01), (0.05, 0.06, 0.04), d, bev=0.005), 'steel_dark'))
     # Coaxial MG port beside the gun.
-    out.append(tag(S.cyl('coax', (0.32, y0 + 0.05, tz - 0.02), 0.035, 0.2, 'y', d, segs=(12 if d == 'hi' else 6), bev=0.004), 'steel_dark'))
+    out.append(tag(S.cyl('coax', (0.3, t['front_y'] + 0.36, tz - 0.04), 0.04, 0.16, 'y', d, segs=(12 if d == 'hi' else 6), bev=0.004), 'steel_dark'))
     if d == 'hi':
-        # Clamp bolts on the sleeve bands.
+        # Clamp bolts on the sleeve bands and a seam along the top of the sleeve.
         for b in band_ys:
             for k in range(4):
                 a = math.pi / 2 * k + math.pi / 4
-                out.append(tag(S.cyl('cbolt', (math.cos(a) * (sr + 0.016), b, tz + math.sin(a) * (sr + 0.016)), 0.012, 0.03, 'y', 'hi', segs=6, bev=0), 'paint_gun'))
+                out.append(tag(S.cyl('cbolt', (math.cos(a) * (sr + 0.018), b, tz + math.sin(a) * (sr + 0.018)), 0.012, 0.03, 'y', 'hi', segs=6, bev=0), 'paint_gun'))
     return out
 
 
