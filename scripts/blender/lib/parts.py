@@ -174,7 +174,7 @@ def road_wheel(name, center, r, w, d, side, hub=True):
         segs = 12
         rings = [
             (-half, 0.0), (-half, r), (half, r), (half, r - 0.045),
-            (half - 0.015, r * 0.7), (half - 0.015, r * 0.42), (half + 0.04, r * 0.34), (half + 0.07, r * 0.18), (half + 0.07, 0.0),
+            (half - 0.018, r * 0.45), (half + 0.04, r * 0.34), (half + 0.07, r * 0.18), (half + 0.07, 0.0),
         ]
     if not hub:
         rings = [(t, rr) for t, rr in rings if t <= half + 0.01] + [(half, 0.0)]
@@ -414,11 +414,13 @@ def horns_lo(name, loop, x, th, pitch, total):
         (y, z), ((ty, tz), (ny, nz)) = loop[i], fr[i]
         base = th / 2
         top = th / 2 + 0.09
+        # A wedge: four corners at the base and a ridge across the track at the top.
         pts = []
-        for h, half in ((base, 0.05), (top, 0.025)):
-            for a in (-1, 1):
-                for b in (-1, 1):
-                    pts.append(bm.verts.new((x + a * (0.04 if h == base else 0.022), y + ty * b * half - ny * h, z + tz * b * half - nz * h)))
+        for a in (-1, 1):
+            for b in (-1, 1):
+                pts.append(bm.verts.new((x + a * 0.04, y + ty * b * 0.05 - ny * base, z + tz * b * 0.05 - nz * base)))
+        for a in (-1, 1):
+            pts.append(bm.verts.new((x + a * 0.022, y - ny * top, z - nz * top)))
         bmesh.ops.convex_hull(bm, input=pts)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     ob = S.obj_from_bm(name, bm)
