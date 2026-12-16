@@ -51,7 +51,10 @@ def hull_parts(sp, d):
     sw = h['sponson_half_width']
     deck = h['deck_z']
     out = []
-    out.append(tag(S.prism_x('hull_lower', prof, -lw, lw, d, bev=0.03), 'paint'))
+    # The lower hull between the tracks stops just above the top of the sponsons' floor, so its
+    # faces never lie in the same plane as the upper hull's (that renders as dark z-fighting).
+    lower = [(y, -z) for y, z in clip_profile([(y, -z) for y, z in prof], -1.14)]
+    out.append(tag(S.prism_x('hull_lower', lower, -lw, lw, d, bev=0.03), 'paint'))
     upper = clip_profile(prof, 1.12)
     out.append(tag(S.prism_x('hull_upper', upper, -sw, sw, d, bev=0.025), 'paint'))
 
@@ -170,7 +173,7 @@ def road_wheel(name, center, r, w, d, side, hub=True):
     else:
         segs = 12
         rings = [
-            (-half, 0.0), (-half, r - 0.035), (-half + 0.015, r), (half - 0.015, r), (half, r - 0.035),
+            (-half, 0.0), (-half, r), (half, r), (half, r - 0.045),
             (half - 0.015, r * 0.7), (half - 0.015, r * 0.42), (half + 0.04, r * 0.34), (half + 0.07, r * 0.18), (half + 0.07, 0.0),
         ]
     if not hub:
