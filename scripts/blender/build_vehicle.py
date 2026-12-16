@@ -104,7 +104,7 @@ def main(argv):
     if a.glb:
         from lib import lod
         res = tuple(int(x) for x in a.res.split('x'))
-        stage.setup(res=res, samples=a.samples, overcast=0.7)
+        stage.setup(res=res, samples=a.samples, overcast=0.95)
         for level in [int(x) for x in str(a.lod).split(',')]:
             lod.show_glb(a.glb, level, a.traverse, a.elevation)
             for v in a.preview.split(','):
@@ -119,7 +119,7 @@ def main(argv):
             lod.export(sp, result, a.export)
         if a.preview:
             res = tuple(int(x) for x in a.res.split('x'))
-            stage.setup(res=res, samples=a.samples, overcast=0.7)
+            stage.setup(res=res, samples=a.samples, overcast=0.95)
             levels = [int(x) for x in str(a.lod).split(',')]
             for level in levels:
                 lod.pose(result, sp, a.traverse, a.elevation, level)
@@ -132,7 +132,7 @@ def main(argv):
     report(parts)
     if a.preview:
         res = tuple(int(x) for x in a.res.split('x'))
-        stage.setup(res=res, samples=a.samples, overcast=0.7)
+        stage.setup(res=res, samples=a.samples, overcast=0.95)
         for v in a.preview.split(','):
             cam = stage.camera(v, **stage.VIEWS[v])
             stage.render(cam, os.path.join(a.out, f'{a.tag}{a.detail}_{v}.png'))

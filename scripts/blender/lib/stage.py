@@ -8,18 +8,19 @@ import bpy
 from mathutils import Vector
 
 
-def setup(res=(1280, 920), samples=64, sky=True, ground=True, sun_elev=38.0, sun_rot=150.0, overcast=0.0):
+def setup(res=(1280, 920), samples=64, sky=True, ground=True, sun_elev=float(os.environ.get('STAGE_SUN_ELEV', '45')), sun_rot=float(os.environ.get('STAGE_SUN_ROT', '-60')), overcast=0.0):
     sc = bpy.context.scene
+    overcast = float(os.environ.get('STAGE_OVERCAST', overcast))
     sc.render.engine = 'CYCLES'
     sc.cycles.device = 'CPU'
     sc.cycles.samples = samples
     sc.cycles.use_denoising = True
     sc.render.resolution_x, sc.render.resolution_y = res
     sc.render.film_transparent = False
-    sc.view_settings.view_transform = 'AgX'
-    sc.view_settings.exposure = float(os.environ.get('STAGE_EXPOSURE', '-1.5'))
+    sc.view_settings.view_transform = os.environ.get('STAGE_VIEW', 'Khronos PBR Neutral')
+    sc.view_settings.exposure = float(os.environ.get('STAGE_EXPOSURE', '-0.7'))
     looks = [i.identifier for i in sc.view_settings.bl_rna.properties['look'].enum_items]
-    want = os.environ.get('STAGE_LOOK', 'AgX - Punchy')
+    want = os.environ.get('STAGE_LOOK', 'None')
     sc.view_settings.look = want if want in looks else ('AgX - Base Contrast' if 'AgX - Base Contrast' in looks else 'None')
     w = bpy.data.worlds.new('sky')
     sc.world = w

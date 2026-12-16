@@ -227,7 +227,7 @@ def paint(name, camo='nato_3tone', gun=False, mud_height=0.8, mud_amount=0.55, d
     smask = g.math('MULTIPLY', g.math('MULTIPLY', g.math('SUBTRACT', streak.outputs['Fac'], 0.52, clamp=True), 4.0, clamp=True), vert)
     base = g.mix(g.math('MULTIPLY', smask, 0.35), base, srgb('#2a2820'))
     base = g.mix(g.math('MULTIPLY', g.math('SUBTRACT', wear, 0.7, clamp=True), 2.0), base, srgb('#3d3c38'))
-    col, rough_add, mud = _grime(g, coord, geo, base, mud_height=(1.0 if gun else mud_height), mud_amount=(0.0 if gun else mud_amount), dust_amount=(0.4 if gun else dust))
+    col, rough_add, mud = _grime(g, coord, geo, base, mud_height=(1.0 if gun else mud_height), mud_amount=(0.0 if gun else mud_amount), dust_amount=(0.1 if gun else dust * 0.45))
     rough = g.math('ADD', 0.6, g.math('ADD', rough_add, g.math('MULTIPLY', fade.outputs['Fac'], 0.1)))
     rough = g.math('SUBTRACT', rough, g.math('MULTIPLY', wear, 0.25))
     metal = g.math('MULTIPLY', g.math('SUBTRACT', wear, 0.7, clamp=True), 1.5, clamp=True)
