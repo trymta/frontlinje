@@ -112,8 +112,8 @@
     "front_y": 1.7,
     "rear_y": -2.15,
     "wedge_tip_y": 2.95,
-    "wedge_tip_z": 2.32,
-    "wedge_bottom_z": 2.1,
+    "wedge_tip_z": 2.35,
+    "wedge_bottom_z": 2.16,
     "mantlet_half_width": 0.44,
     "trunnion": [0, 1.5, 2.24]
   },
