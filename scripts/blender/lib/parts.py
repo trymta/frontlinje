@@ -542,7 +542,7 @@ def turret_parts(sp, d):
         out.append(tag(S.hull_of('wedge', pts, d, bev=0.02), 'paint'))
         # Side armour module: a thick slab on the front two thirds of each turret side, its
         # front end cut back at an angle to meet the wedge.
-        xs = sx * (hw + 0.1)
+        xs = sx * (hw + 0.12)
         side = [
             (sx * hw, fy + 0.26, wb + 0.02), (sx * hw, fy + 0.3, z1 - 0.1),
             (xs, fy + 0.06, wb + 0.02), (xs, fy + 0.1, z1 - 0.1),
@@ -562,7 +562,9 @@ def turret_parts(sp, d):
             tube.data.transform(Matrix.Translation((sx * (hw - 0.08), yy, z1 + 0.15)) @ Matrix.Rotation(sx * -0.35, 4, 'Z') @ Matrix.Rotation(0.5, 4, 'X') @ Matrix.Translation((0, 0.08, 0)))
             out.append(tag(tube, 'steel_dark'))
     # Mantlet between the wedges, and the gun's armoured collar is part of the gun.
-    out.append(tag(S.box('mantlet', (0, fy + 0.16, (wb + z1) / 2 - 0.02), (2 * mw, 0.36, z1 - wb - 0.12), d, bev=0.03), 'paint'))
+    # The mantlet sits low in the V between the wedges; the gun comes out of its middle.
+    mz0, mz1 = wb - 0.04, z1 - 0.22
+    out.append(tag(S.hull_of('mantlet', [(-mw, fy, mz0), (mw, fy, mz0), (-mw, fy, mz1 + 0.1), (mw, fy, mz1 + 0.1), (-mw + 0.06, fy + 0.4, mz0 + 0.04), (mw - 0.06, fy + 0.4, mz0 + 0.04), (-mw + 0.06, fy + 0.34, mz1), (mw - 0.06, fy + 0.34, mz1)], d, bev=0.03), 'paint'))
     # Rear stowage box across the bustle.
     out.append(tag(S.box('rear_box', (0, ry - 0.22, z0 + 0.27), (2 * hw - 0.3, 0.44, 0.46), d, bev=0.03), 'paint'))
     out.append(tag(S.box('rear_tarp', (0, ry - 0.22, z0 + 0.54), (2 * hw - 0.45, 0.4, 0.16), d, bev=0.05), 'tarp'))
@@ -653,7 +655,7 @@ def turret_detail_hi(sp):
     out = []
     # Cover plates on the side modules: elongated hexagons with bolt circles (as in the photo).
     for sx in (-1, 1):
-        x = sx * (hw + 0.1)
+        x = sx * (hw + 0.12)
         cz = (z0 + z1) / 2 + 0.03
         for cy in (fy - 0.45, -0.05):
             hexp = []
