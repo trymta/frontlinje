@@ -11,3 +11,4 @@ reports/
 perf/results/
 *.log
 .DS_Store
+__pycache__/
