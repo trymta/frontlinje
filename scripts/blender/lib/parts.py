@@ -570,17 +570,24 @@ def turret_parts(sp, d):
     out.append(tag(S.cyl('hatch_cdr', (0.72, -0.45, z1 + 0.04), 0.36, 0.08, 'z', d, segs=(40 if d == 'hi' else 12), bev=0.015), 'paint'))
     out.append(tag(S.cyl('hatch_ldr', (-0.75, -0.25, z1 + 0.04), 0.36, 0.08, 'z', d, segs=(40 if d == 'hi' else 12), bev=0.015), 'paint'))
     ex0, ex1 = mw + 0.06, mw + 0.66
-    out.append(tag(S.hull_of('emes', [(ex0, fy - 0.6, z1), (ex1, fy - 0.6, z1), (ex0, fy + 0.04, z1), (ex1, fy + 0.04, z1), (ex0 + 0.03, fy - 0.56, z1 + 0.4), (ex1 - 0.03, fy - 0.56, z1 + 0.4), (ex0 + 0.03, fy - 0.08, z1 + 0.4), (ex1 - 0.03, fy - 0.08, z1 + 0.34)], d, bev=0.02), 'paint'))
-    out.append(tag(S.box('emes_glass', ((ex0 + ex1) / 2, fy - 0.01, z1 + 0.2), (0.4, 0.03, 0.2), d, bev=0.005, rot=('X', 0.25)), 'glass'))
-    out.append(tag(S.box('emes_door', ((ex0 + ex1) / 2, fy + 0.02, z1 + 0.36), (0.48, 0.05, 0.08), d, bev=0.01), 'paint'))
+    # The doghouse is a tall armoured box with an open front frame around the sight window.
+    out.append(tag(S.hull_of('emes', [(ex0, fy - 0.62, z1), (ex1, fy - 0.62, z1), (ex0, fy - 0.12, z1), (ex1, fy - 0.12, z1), (ex0 + 0.02, fy - 0.6, z1 + 0.52), (ex1 - 0.02, fy - 0.6, z1 + 0.52), (ex0 + 0.02, fy - 0.12, z1 + 0.52), (ex1 - 0.02, fy - 0.12, z1 + 0.52)], d, bev=0.02), 'paint'))
+    out.append(tag(S.box('emes_glass', ((ex0 + ex1) / 2, fy - 0.1, z1 + 0.27), (0.42, 0.03, 0.3), d, bev=0.005), 'glass'))
+    for sx in (-1, 1):
+        out.append(tag(S.box('emes_frame', ((ex0 + ex1) / 2 + sx * 0.27, fy - 0.02, z1 + 0.26), (0.06, 0.2, 0.52), d, bev=0.01), 'paint'))
+    out.append(tag(S.box('emes_lid', ((ex0 + ex1) / 2, fy - 0.02, z1 + 0.5), (0.6, 0.2, 0.05), d, bev=0.01), 'paint'))
+    out.append(tag(S.box('emes_sill', ((ex0 + ex1) / 2, fy - 0.02, z1 + 0.05), (0.6, 0.2, 0.1), d, bev=0.01), 'paint'))
     # PERI R17: a tall sight head on a short neck, right of centre behind the EMES.
     px, py = 0.42, 0.62
-    out.append(tag(S.cyl('peri_col', (px, py, z1 + 0.09), 0.17, 0.18, 'z', d, bev=0.01), 'paint'))
-    out.append(tag(S.box('peri_head', (px, py, z1 + 0.42), (0.5, 0.46, 0.5), d, bev=0.025), 'paint'))
-    out.append(tag(S.box('peri_glass', (px, py + 0.235, z1 + 0.44), (0.36, 0.03, 0.3), d, bev=0.006), 'glass'))
-    out.append(tag(S.box('peri_hood', (px, py + 0.22, z1 + 0.69), (0.54, 0.14, 0.04), d, bev=0.008), 'paint'))
+    ph = 0.3
+    out.append(tag(S.cyl('peri_base', (px, py, z1 + 0.05), 0.24, 0.1, 'z', d, bev=0.01), 'paint'))
+    out.append(tag(S.cyl('peri_col', (px, py, z1 + 0.1 + ph / 2), 0.13, ph, 'z', d, bev=0.01), 'paint'))
+    hz = z1 + 0.1 + ph + 0.25
+    out.append(tag(S.box('peri_head', (px, py, hz), (0.52, 0.46, 0.5), d, bev=0.025), 'paint'))
+    out.append(tag(S.box('peri_glass', (px, py + 0.235, hz + 0.02), (0.36, 0.03, 0.3), d, bev=0.006), 'glass'))
+    out.append(tag(S.box('peri_hood', (px, py + 0.22, hz + 0.27), (0.56, 0.16, 0.04), d, bev=0.008), 'paint'))
     for sx in (-1, 1):
-        out.append(tag(S.box('peri_cheek', (px + sx * 0.25, py + 0.24, z1 + 0.44), (0.04, 0.1, 0.46), d, bev=0.008), 'paint'))
+        out.append(tag(S.box('peri_cheek', (px + sx * 0.26, py + 0.25, hz + 0.02), (0.04, 0.1, 0.5), d, bev=0.008), 'paint'))
     out += turret_rws(sp, d)
     # Active protection: four radar panels standing upright at the corners of the roof.
     for sx, sy in ((-1, 1), (1, 1), (-1, -1), (1, -1)):
@@ -612,10 +619,13 @@ def turret_rws(sp, d):
         out.append(tag(S.box('rws_arm', (rx + sx * 0.29, ry_ - 0.02, z1 + 0.56), (0.07, 0.42, 0.46), d, bev=0.015), 'paint'))
     # Sensor pack: day and thermal cameras and the laser range finder, on the outer (left) arm.
     sxp = rx - 0.47
-    out.append(tag(S.box('rws_sensor', (sxp, ry_ + 0.02, z1 + 0.62), (0.26, 0.46, 0.42), d, bev=0.025), 'paint'))
-    out.append(tag(S.cyl('rws_lens1', (sxp, ry_ + 0.26, z1 + 0.7), 0.075, 0.04, 'y', d, bev=0.004), 'glass'))
-    out.append(tag(S.cyl('rws_lens2', (sxp, ry_ + 0.26, z1 + 0.52), 0.055, 0.04, 'y', d, bev=0.004), 'glass'))
-    out.append(tag(S.cyl('rws_lens3', (sxp + 0.08, ry_ + 0.26, z1 + 0.81), 0.03, 0.03, 'y', d, bev=0.003), 'glass'))
+    out.append(tag(S.box('rws_sensor', (sxp, ry_ + 0.02, z1 + 0.66), (0.3, 0.48, 0.5), d, bev=0.025), 'paint'))
+    out.append(tag(S.cyl('rws_ring1', (sxp, ry_ + 0.27, z1 + 0.76), 0.1, 0.05, 'y', d, bev=0.006), 'steel_dark'))
+    out.append(tag(S.cyl('rws_lens1', (sxp, ry_ + 0.29, z1 + 0.76), 0.075, 0.04, 'y', d, bev=0.004), 'glass'))
+    out.append(tag(S.cyl('rws_ring2', (sxp, ry_ + 0.27, z1 + 0.55), 0.075, 0.05, 'y', d, bev=0.006), 'steel_dark'))
+    out.append(tag(S.cyl('rws_lens2', (sxp, ry_ + 0.29, z1 + 0.55), 0.055, 0.04, 'y', d, bev=0.004), 'glass'))
+    out.append(tag(S.cyl('rws_lens3', (sxp + 0.1, ry_ + 0.27, z1 + 0.86), 0.03, 0.03, 'y', d, bev=0.003), 'glass'))
+    out.append(tag(S.box('rws_hood', (sxp, ry_ + 0.24, z1 + 0.93), (0.32, 0.12, 0.03), d, bev=0.006), 'paint'))
     # Ammunition box on the inner (right) arm.
     out.append(tag(S.box('rws_ammo', (rx + 0.45, ry_ - 0.04, z1 + 0.56), (0.24, 0.42, 0.34), d, bev=0.015), 'paint'))
     # Cradle and machine gun, raised about 15 degrees around the yoke pivot.
