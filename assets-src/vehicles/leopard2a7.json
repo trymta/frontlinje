@@ -107,28 +107,22 @@
     "type": "welded_wedge",
     "ring_y": 0.25,
     "base_z": 1.8,
-    "roof_z": 2.56,
-    "half_width": 1.72,
-    "front_y": 1.75,
+    "roof_z": 2.62,
+    "half_width": 1.74,
+    "front_y": 1.7,
     "rear_y": -2.15,
-    "wedge_tip_y": 2.75,
-    "mantlet_half_width": 0.46,
-    "trunnion": [
-      0,
-      1.55,
-      2.2
-    ]
+    "wedge_tip_y": 2.9,
+    "wedge_tip_z": 2.36,
+    "wedge_bottom_z": 2.02,
+    "mantlet_half_width": 0.44,
+    "trunnion": [0, 1.5, 2.24]
   },
   "gun": {
     "caliber_mm": 120,
     "muzzle_y": 7.11,
-    "barrel_r": 0.088,
-    "sleeve_r": 0.118,
-    "evacuator": {
-      "at": 0.42,
-      "r": 0.16,
-      "length": 0.95
-    },
+    "barrel_r": 0.09,
+    "sleeve_r": 0.128,
+    "evacuator": { "at": 0.4, "r": 0.175, "length": 1.0 },
     "mantlet_y": 2.05
   },
   "fittings": [
